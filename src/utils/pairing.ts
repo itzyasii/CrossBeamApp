@@ -14,7 +14,7 @@ export const parsePairingPayload = (
   try {
     payload = JSON.parse(value);
   } catch {
-    throw new Error("This pairing code is not valid JSON.");
+    throw new Error("Scan the pairing code shown in CrossBeam on your other device.");
   }
 
   if (!payload || typeof payload !== "object") {
@@ -50,7 +50,7 @@ export const parsePairingPayload = (
     throw new Error("This pairing code is incomplete or malformed.");
   }
   if (candidate.expiresAt <= now) {
-    throw new Error("This pairing code has expired.");
+    throw new Error("This pairing code has expired. Scan the new code on your other device.");
   }
 
   return candidate as NativePairingPayload;

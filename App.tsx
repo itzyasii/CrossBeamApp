@@ -162,6 +162,7 @@ export default function App() {
   const positionedInitialTab = useRef(false);
 
   const goToTab = useCallback((idx: number) => {
+    setShowQrPairing(false);
     pendingTab.current = idx;
     setTabIndex(idx);
     if (!Platform.isTV) pagerRef.current?.scrollToIndex({ index: idx, animated: true });
@@ -478,7 +479,7 @@ export default function App() {
   }, [selectedFiles]);
 
   // Main app swipe gesture (new API)
-  const mainSwipeGesture = Gesture.Pan().enabled(!Platform.isTV)
+  const mainSwipeGesture = Gesture.Pan().enabled(!Platform.isTV && !showQrPairing).runOnJS(true)
     .onEnd((event) => {
       if (isLocked) return;
       const { translationX, translationY, velocityX, velocityY, x, y } = event;
@@ -569,30 +570,18 @@ export default function App() {
             </FocusablePressable>
           </View>
 
-          {showQrPairing && Platform.isTV && (
+          {showQrPairing && !isLocked && !activeApproval && !showDevicePicker && (
             <Modal visible animationType="fade" onRequestClose={() => setShowQrPairing(false)}>
               <React.Suspense fallback={<View style={[S.root, { backgroundColor: colors.background }]} />}>
-                <QRPairingScreen onBack={() => setShowQrPairing(false)} />
+                <QRPairingScreen
+                  onBack={() => setShowQrPairing(false)}
+                  onPaired={() => {
+                    goToTab(TABS.findIndex((tab) => tab.id === "discover"));
+                    void handleStartDiscovery();
+                  }}
+                />
               </React.Suspense>
             </Modal>
-          )}
-
-          {showQrPairing && !Platform.isTV && (
-            <React.Suspense
-              fallback={
-                <View style={{ padding: 24 }}>
-                  <Text>Loading scanner…</Text>
-                </View>
-              }
-            >
-              <QRPairingScreen
-                onBack={() => setShowQrPairing(false)}
-                onPaired={() => {
-                  void handleStartDiscovery();
-                  goToTab(TABS.findIndex((tab) => tab.id === "discover"));
-                }}
-              />
-            </React.Suspense>
           )}
 
           <FlatList

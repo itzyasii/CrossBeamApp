@@ -68,7 +68,7 @@ const withAndroidReleaseConfig = (config) => {
       application.$["android:fullBackupContent"] = "false";
       application.$["android:requestLegacyExternalStorage"] = "false";
 
-      const mainActivity = AndroidConfig.Manifest.getMainActivityOrThrow(manifest);
+      const mainActivity = AndroidConfig.Manifest.getMainActivityOrThrow(manifestConfig.modResults);
       AndroidConfig.Manifest.addMetaDataItemToMainApplication(
         mainActivity,
         "android.app.shortcuts",

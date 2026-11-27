@@ -6,6 +6,10 @@ import {
 import { Camera, CameraView } from "expo-camera";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { CrossBeamLogo } from "@/components/CrossBeamLogo";
+import { PairingFrame } from "@/components/PairingFrame";
+import { useTheme } from "@/hooks/useTheme";
+import { darkColors } from "@/theme/colors";
 import { X } from "lucide-react-native";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
 import { haptics } from "@/services/haptics";
@@ -38,6 +42,7 @@ export function MobileQrScanner(props: Props) {
 }
 
 function ScannerSession({ onBack, onPaired, isCurrent }: Props & { isCurrent: () => boolean }) {
+  const { colors } = useTheme();
   const [phase, setPhase] = useState<Phase>("checking");
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
@@ -127,14 +132,15 @@ function ScannerSession({ onBack, onPaired, isCurrent }: Props & { isCurrent: ()
           />
         )}
         <SafeAreaView style={styles.content}>
-          <View style={styles.header}>
+          <View style={[styles.header, { backgroundColor: colors.background }]}>
+            <CrossBeamLogo size={32} animate={false} />
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Scan a device</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Close scanner" onPress={close} style={styles.close}>
-              <X color="white" size={24} />
+              <X color={colors.textPrimary} size={24} />
             </Pressable>
-            <Text style={styles.title}>Scan a device</Text>
           </View>
           <ScrollView contentContainerStyle={styles.center} keyboardShouldPersistTaps="handled">
-            {phase === "preview" && <View pointerEvents="none" style={[styles.frame, { width: size, height: size }]} />}
+            {phase === "preview" && <PairingFrame size={size} />}
             <View style={styles.panel}>
               {(phase === "checking" || phase === "pairing" || (phase === "preview" && !ready)) && <ActivityIndicator color="white" />}
               <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text>
@@ -162,16 +168,15 @@ function ScannerSession({ onBack, onPaired, isCurrent }: Props & { isCurrent: ()
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#101519" },
+  screen: { flex: 1, backgroundColor: darkColors.backgroundElevated },
   content: { flex: 1 },
-  header: { flexDirection: "row", alignItems: "center", gap: 12, padding: 8, backgroundColor: "#101519E8" },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 6 },
   close: { width: 48, height: 48, justifyContent: "center", alignItems: "center" },
-  title: { color: "white", fontSize: 20, fontWeight: "700" },
+  title: { flex: 1, fontSize: 20, fontWeight: "700" },
   center: { flexGrow: 1, justifyContent: "center", alignItems: "center", padding: 16, gap: 20 },
-  frame: { borderWidth: 3, borderColor: "#82ECDF", borderRadius: 18 },
-  panel: { width: "100%", maxWidth: 360, alignItems: "center", gap: 10, backgroundColor: "#101519EE", borderRadius: 14, padding: 16 },
+  panel: { width: "100%", maxWidth: 360, alignItems: "center", gap: 10, backgroundColor: darkColors.backgroundElevated, borderRadius: 14, padding: 16 },
   message: { color: "white", textAlign: "center", fontSize: 16, fontWeight: "600" },
-  hint: { color: "#CAD8D7", textAlign: "center", fontSize: 14 },
-  action: { justifyContent: "center", minHeight: 48, borderRadius: 10, paddingHorizontal: 20, backgroundColor: "#82ECDF" },
-  actionText: { color: "#102722", fontWeight: "700", fontSize: 16 },
+  hint: { color: darkColors.textSecondary, textAlign: "center", fontSize: 14 },
+  action: { justifyContent: "center", minHeight: 48, borderRadius: 10, paddingHorizontal: 20, backgroundColor: darkColors.accentLight },
+  actionText: { color: darkColors.textInverse, fontWeight: "700", fontSize: 16 },
 });

@@ -8,15 +8,17 @@ import {
   useWindowDimensions,
 } from "react-native";
 import QRCode from "react-native-qrcode-svg";
-import { ShieldCheck } from "lucide-react-native";
+import { CrossBeamWordmark } from "@/components/CrossBeamLogo";
+import { PairingFrame } from "@/components/PairingFrame";
+import { darkColors } from "@/theme/colors";
 import { MobileQrScanner } from "./MobileQrScanner";
 import { FocusablePressable } from "@/components/FocusablePressable";
 import { useTheme } from "@/hooks/useTheme";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
 import { Device } from "@/types/domain";
 
-const QR_LIGHT_SURFACE = "#F2FDFF";
-const QR_DARK_MODULE = "#02070A";
+const QR_LIGHT_SURFACE = darkColors.textPrimary;
+const QR_DARK_MODULE = darkColors.background;
 const QR_CODE_SIZE = 400;
 const QR_QUIET_ZONE = 32;
 
@@ -34,7 +36,7 @@ const TvPairingScreen = ({ onBack }: Pick<PairingProps, "onBack">) => {
   const [qrGeneration, setQrGeneration] = useState(0);
   const { width, height } = useWindowDimensions();
   const qrSize = Math.min(QR_CODE_SIZE, Math.round(width * 0.4), Math.round(height * 0.55));
-  const frameSize = Math.round(qrSize * 1.26);
+  const frameSize = qrSize + 20;
   const [pairingError, setPairingError] = useState<string | null>(null);
 
   const refreshQr = useCallback(() => setQrGeneration((value) => value + 1), []);
@@ -58,59 +60,54 @@ const TvPairingScreen = ({ onBack }: Pick<PairingProps, "onBack">) => {
   }, [qrGeneration, refreshQr]);
 
   return (
-    <View style={[S.container, S.tvScreen, { backgroundColor: colors.background }]}>
+    <View style={[S.container, { backgroundColor: colors.background }]}>
       <View style={S.tvLayout}>
         <View style={S.tvContent}>
+          <CrossBeamWordmark width={168} />
           <Text style={[S.tvTitle, { color: colors.textPrimary }]}>
-            PAIR WITH THIS TV
+            Pair with this TV
           </Text>
           <Text style={[S.tvSub, { color: colors.textSecondary }]}>
-            Scan with CrossBeam to connect instantly.
+            Open the scanner in CrossBeam on your phone and aim it at this code.
           </Text>
 
           <View style={S.tvStatusRow}>
             <View
               style={[S.statusDot, { backgroundColor: qrData ? colors.success : colors.warning }]}
             />
-            <Text style={[S.statusText, { color: colors.textMuted }]}>
+            <Text style={[S.statusText, { color: colors.textSecondary }]}>
               {qrData ? "Ready to scan" : pairingError ? "Code unavailable" : "Creating code…"}
             </Text>
           </View>
-        </View>
-
-        <View style={[S.tvQrWrapper, { width: frameSize, height: frameSize }]}>
-          <View style={[S.qrContainer, { backgroundColor: QR_LIGHT_SURFACE }]}>
-            {qrData ? (
-              <QRCode
-                value={qrData}
-                size={qrSize}
-                color={QR_DARK_MODULE}
-                backgroundColor={QR_LIGHT_SURFACE}
-                quietZone={Math.round(qrSize * QR_QUIET_ZONE / QR_CODE_SIZE)}
-                ecl="H"
-              />
-            ) : pairingError ? null : (
-              <ActivityIndicator size="large" color={colors.accent} />
+          <Text style={[S.tvSub, { color: colors.textSecondary }]}>
+            {pairingError ?? "Use the same local network on both devices."}
+          </Text>
+          <View style={S.actions}>
+            {pairingError && (
+              <FocusablePressable hasTVPreferredFocus onPress={refreshQr} style={[S.permissionButton, { borderColor: colors.accent }]}>
+                <Text style={{ color: colors.textPrimary }}>Try again</Text>
+              </FocusablePressable>
             )}
+            <FocusablePressable hasTVPreferredFocus={!pairingError} onPress={onBack} style={[S.permissionButton, { borderColor: colors.accent }]}>
+              <Text style={{ color: colors.textPrimary }}>Back</Text>
+            </FocusablePressable>
           </View>
         </View>
-      </View>
 
-      <View style={S.tvFooter}>
-        <ShieldCheck size={20} color={colors.success} />
-        <Text style={[S.footerText, { color: colors.textMuted }]}>
-          {pairingError ?? "Both devices need to be on the same local network."}
-        </Text>
-      </View>
-      <View style={S.tvFooter}>
-        {pairingError && (
-          <FocusablePressable hasTVPreferredFocus onPress={refreshQr} style={S.permissionButton}>
-            <Text style={{ color: colors.textPrimary }}>Try again</Text>
-          </FocusablePressable>
-        )}
-        <FocusablePressable hasTVPreferredFocus={!pairingError} onPress={onBack} style={S.permissionButton}>
-          <Text style={{ color: colors.textPrimary }}>Back</Text>
-        </FocusablePressable>
+        <PairingFrame size={frameSize}>
+          {qrData ? (
+            <QRCode
+              value={qrData}
+              size={qrSize}
+              color={QR_DARK_MODULE}
+              backgroundColor={QR_LIGHT_SURFACE}
+              quietZone={Math.round(qrSize * QR_QUIET_ZONE / QR_CODE_SIZE)}
+              ecl="H"
+            />
+          ) : pairingError ? null : (
+            <ActivityIndicator size="large" color={colors.accent} />
+          )}
+        </PairingFrame>
       </View>
     </View>
   );
@@ -126,7 +123,6 @@ const S = StyleSheet.create({
   },
 
   // TV Styles
-  tvScreen: { backgroundColor: "#080E12" },
   tvLayout: {
     flex: 1,
     flexDirection: "row",
@@ -136,39 +132,11 @@ const S = StyleSheet.create({
     paddingHorizontal: 32,
     paddingVertical: 16,
   },
-  tvContent: { flex: 1, alignItems: "center", gap: 12 },
-  tvTitle: { fontSize: 30, fontWeight: "900", letterSpacing: 2, textAlign: "center" },
-  tvSub: { fontSize: 18, lineHeight: 26, opacity: 0.8, textAlign: "center" },
+  tvContent: { flex: 1, maxWidth: 450, alignItems: "flex-start", gap: 12 },
+  tvTitle: { fontSize: 30, fontWeight: "900", letterSpacing: 2 },
+  tvSub: { fontSize: 18, lineHeight: 26, opacity: 0.8 },
   tvStatusRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
   statusText: { fontSize: 14, fontWeight: "800", letterSpacing: 2 },
-  tvQrWrapper: {
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#02070A",
-    borderRadius: 34,
-    borderWidth: 1,
-    borderColor: "rgba(57, 217, 238, 0.18)",
-    shadowOpacity: 0.9,
-    shadowRadius: 28,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 16,
-  },
-  qrContainer: {
-    padding: 14,
-    borderRadius: 8,
-    zIndex: 1,
-    position: "relative",
-    borderWidth: 1,
-    borderColor: "rgba(112, 232, 244, 0.56)",
-  },
-  tvFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    justifyContent: "center",
-    paddingBottom: 12,
-  },
-  footerText: { fontSize: 14, fontWeight: "800", letterSpacing: 2 },
-
+  actions: { flexDirection: "row", gap: 12 },
 });

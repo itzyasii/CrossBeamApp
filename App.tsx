@@ -106,7 +106,12 @@ type TabConfig = { id: Tab; icon: any; label: string; desc: string };
 const ANDROID_NAVIGATION = Platform.OS === "android";
 const NAVIGATION_ITEMS: TabConfig[] = [
   { id: "discover", icon: Radar, label: "FIND", desc: "Nearby devices" },
-  { id: "devices", icon: Users, label: "SAVED", desc: "Remembered devices" },
+  {
+    id: "devices",
+    icon: Users,
+    label: ANDROID_NAVIGATION ? "DEVICES" : "SAVED",
+    desc: ANDROID_NAVIGATION ? "Nearby and saved devices" : "Remembered devices",
+  },
   { id: "home", icon: Home, label: "HOME", desc: "Send and receive" },
   {
     id: "history",
@@ -123,6 +128,9 @@ const NAVIGATION_ITEMS: TabConfig[] = [
 ];
 const TABS = ANDROID_NAVIGATION
   ? NAVIGATION_ITEMS.filter(({ id }) => id !== "discover" && id !== "settings")
+  : NAVIGATION_ITEMS;
+const DRAWER_ITEMS = ANDROID_NAVIGATION
+  ? NAVIGATION_ITEMS.filter(({ id }) => id !== "discover")
   : NAVIGATION_ITEMS;
 const HOME_TAB_INDEX = TABS.findIndex((tab) => tab.id === "home");
 
@@ -194,7 +202,7 @@ export default function App() {
   const [bottomNavHeight, setBottomNavHeight] = useState(0);
   const bottomNavGap = Math.max(insets.bottom, 10);
   const [tabIndex, setTabIndex] = useState(HOME_TAB_INDEX);
-  const [devicesSectionRequest, setDevicesSectionRequest] = useState<{ section: "nearby" | "saved" }>({ section: "nearby" });
+  const [devicesScrollRequest, setDevicesScrollRequest] = useState(0);
   const [activeHistoryRequest, setActiveHistoryRequest] = useState(0);
   const pendingTab = useRef(HOME_TAB_INDEX);
   const [launcherAction, setLauncherAction] = useState<LauncherAction | null>(null);
@@ -574,10 +582,14 @@ export default function App() {
     }
   }, [sharedFiles, addSelectedFiles, setSharedFiles, goToTab]);
 
+  const openNearbyDevices = () => {
+    if (ANDROID_NAVIGATION) setDevicesScrollRequest((request) => request + 1);
+    goToTab(DISCOVERY_TAB_INDEX);
+  };
+
   const handleDiscoveryPress = () => {
     void haptics.medium();
-    if (ANDROID_NAVIGATION) setDevicesSectionRequest({ section: "nearby" });
-    goToTab(DISCOVERY_TAB_INDEX);
+    openNearbyDevices();
   };
 
   const finishPairing = (paired: boolean) => {
@@ -586,8 +598,7 @@ export default function App() {
       pairingForPicker.current = false;
       setShowDevicePicker(true);
     } else if (paired) {
-      if (ANDROID_NAVIGATION) setDevicesSectionRequest({ section: "nearby" });
-      goToTab(DISCOVERY_TAB_INDEX);
+      openNearbyDevices();
     }
     if (paired) void handleStartDiscovery();
   };
@@ -898,7 +909,7 @@ export default function App() {
                     >
                       <DevicesScreen
                         onPairDevice={() => setShowQrPairing(true)}
-                        sectionRequest={ANDROID_NAVIGATION ? devicesSectionRequest : undefined}
+                        scrollToTopRequest={devicesScrollRequest}
                         nearby={ANDROID_NAVIGATION ? {
                           devices,
                           isRefreshing,
@@ -1250,15 +1261,11 @@ export default function App() {
               {/* Navigation */}
               <View style={S.drawerSection}>
                 <View style={S.drawerList}>
-                  {NAVIGATION_ITEMS.map((t) => {
-                    const section = t.id === "discover" ? "nearby" : t.id === "devices" ? "saved" : null;
-                    const routeIndex = ANDROID_NAVIGATION && section
-                      ? DISCOVERY_TAB_INDEX
-                      : TABS.findIndex((tab) => tab.id === t.id);
+                  {DRAWER_ITEMS.map((t) => {
+                    const routeIndex = TABS.findIndex((tab) => tab.id === t.id);
                     const isActive = ANDROID_NAVIGATION && t.id === "settings"
                       ? showSettings
-                      : tabIndex === routeIndex &&
-                        (!ANDROID_NAVIGATION || !section || devicesSectionRequest.section === section);
+                      : tabIndex === routeIndex;
                     const Icon = t.icon;
                     return (
                       <FocusablePressable
@@ -1270,8 +1277,8 @@ export default function App() {
                             setShowSettings(true);
                             return;
                           }
-                          if (ANDROID_NAVIGATION && section) setDevicesSectionRequest({ section });
-                          goToTab(routeIndex);
+                          if (ANDROID_NAVIGATION && t.id === "devices") openNearbyDevices();
+                          else goToTab(routeIndex);
                         }}
                         style={[
                           S.drawerItem,

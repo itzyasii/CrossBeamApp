@@ -31,24 +31,18 @@ const platformLabel: Record<Device['platform'], string> = {
 type Props = {
   onPairDevice?: () => void;
   nearby?: NearbyDevicesProps;
-  sectionRequest?: { section: 'nearby' | 'saved' };
+  scrollToTopRequest?: number;
 };
 
-export function DevicesScreen({ onPairDevice, nearby, sectionRequest }: Props) {
+export function DevicesScreen({ onPairDevice, nearby, scrollToTopRequest = 0 }: Props) {
   const { colors } = useTheme();
   const [devices, setDevices] = useState<Device[]>([]);
   const [refreshing, setRefreshing] = useState(false);
-  const [savedOffset, setSavedOffset] = useState<number | null>(null);
   const scrollView = useRef<ScrollView>(null);
-  const lastSectionRequest = useRef<Props['sectionRequest']>(undefined);
 
   useEffect(() => {
-    if (!sectionRequest || lastSectionRequest.current === sectionRequest) return;
-    const target = sectionRequest.section === 'saved' ? savedOffset : 0;
-    if (target === null) return;
-    lastSectionRequest.current = sectionRequest;
-    scrollView.current?.scrollTo({ y: target, animated: false });
-  }, [savedOffset, sectionRequest]);
+    if (scrollToTopRequest) scrollView.current?.scrollTo({ y: 0, animated: false });
+  }, [scrollToTopRequest]);
 
   const loadData = useCallback(async () => {
     setRefreshing(true);
@@ -102,7 +96,6 @@ export function DevicesScreen({ onPairDevice, nearby, sectionRequest }: Props) {
           <NearbyDevicesSection {...nearby} compact onScanQr={Platform.isTV ? undefined : onPairDevice} />
           <Text
             accessibilityRole="header"
-            onLayout={({ nativeEvent }) => setSavedOffset(nativeEvent.layout.y)}
             style={[S.emptyTitle, { color: colors.textPrimary, textAlign: 'left' }]}
           >
             Saved devices

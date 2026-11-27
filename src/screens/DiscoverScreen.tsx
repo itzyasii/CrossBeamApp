@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { RefreshCcw, Send, ShieldCheck, Smartphone, Tablet, Tv, Wifi } from 'lucide-react-native';
+import { Radar, RefreshCcw, ScanLine, Send, ShieldCheck, Smartphone, Tablet, Tv, Wifi } from 'lucide-react-native';
 
 import { GlassCard } from '@/components/GlassCard';
 import { useTheme } from '@/hooks/useTheme';
@@ -17,6 +17,7 @@ export type NearbyDevicesProps = {
   discoveryEnabled?: boolean;
   statusMessage: string;
   onSelectDevice?: (deviceId: string) => void;
+  onScanQr?: () => void;
   compact?: boolean;
   nearbyAccessMissing?: boolean;
 };
@@ -212,47 +213,90 @@ export function NearbyDevicesSection({
   discoveryEnabled = false,
   statusMessage,
   onSelectDevice,
+  onScanQr,
   compact = false,
   nearbyAccessMissing = false,
 }: NearbyDevicesProps) {
   const { colors } = useTheme();
   const radarActive = discoveryEnabled || isRefreshing;
+  const searchLabel = isRefreshing
+    ? 'Searching…'
+    : nearbyAccessMissing ? 'Allow nearby access' : discoveryEnabled ? 'Search again' : 'Find devices';
+  const nearbyHint = nearbyAccessMissing && onScanQr
+    ? 'You can still scan a QR code on the same network.'
+    : discoveryEnabled ? statusMessage : 'Open CrossBeam on the other device.';
 
   return (
     <>
-      <GlassCard animate={!compact} style={S.scanCard}>
-        <View style={S.scanBody}>
-          {!compact && <RadarSweep active={radarActive} />}
-          <Text style={[S.scanTitle, { color: colors.textPrimary }]}>
-            {isRefreshing
-              ? 'Looking nearby…'
-              : discoveryEnabled
-                ? 'Nearby devices'
-                : 'Find a device'}
-          </Text>
-          <Text style={[S.scanSub, { color: colors.textSecondary }]}>{statusMessage}</Text>
-          <FocusablePressable onPress={onRefresh}>
-            <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={S.scanBtn}>
-              <RefreshCcw size={16} color="#FFFFFF" strokeWidth={2.5} />
-              <Text style={S.scanBtnText}>
-                {nearbyAccessMissing ? 'Allow nearby access' : isRefreshing
-                  ? 'Looking…'
-                  : discoveryEnabled
-                    ? 'Look again'
-                    : 'Find devices'}
+      {compact ? (
+        <View style={S.nearbySection}>
+          <Text accessibilityRole="header" style={[S.sectionTitle, { color: colors.textPrimary }]}>Nearby devices</Text>
+          <GlassCard accentBorder>
+            <View style={S.discoveryActions}>
+              <Text accessibilityLiveRegion="polite" style={[S.discoveryHint, { color: colors.textSecondary }]}>
+                {nearbyHint}
               </Text>
-            </LinearGradient>
-          </FocusablePressable>
-          {nearbyAccessMissing && (
-            <FocusablePressable onPress={() => { void Linking.openSettings().catch(() => {}); }}>
-              <Text style={{ color: colors.accent }}>Open Android settings</Text>
-            </FocusablePressable>
-          )}
+              <FocusablePressable
+                onPress={onRefresh}
+                accessibilityState={{ busy: isRefreshing }}
+                style={[S.discoveryAction, { backgroundColor: colors.accent }]}
+                focusedStyle={{ borderColor: colors.textPrimary }}
+              >
+                {isRefreshing ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Radar size={18} color="#FFFFFF" />}
+                <Text style={[S.discoveryActionText, { color: '#FFFFFF' }]}>{searchLabel}</Text>
+              </FocusablePressable>
+              {onScanQr && (
+                <FocusablePressable
+                  onPress={onScanQr}
+                  style={[S.discoveryAction, { backgroundColor: colors.surfaceHover, borderColor: colors.borderStrong }]}
+                >
+                  <ScanLine size={18} color={colors.textPrimary} />
+                  <Text style={[S.discoveryActionText, { color: colors.textPrimary }]}>Scan QR code</Text>
+                </FocusablePressable>
+              )}
+              {nearbyAccessMissing && (
+                <FocusablePressable onPress={() => { void Linking.openSettings().catch(() => {}); }} style={S.settingsAction}>
+                  <Text style={[S.discoveryHint, { color: colors.textPrimary }]}>Open Android settings</Text>
+                </FocusablePressable>
+              )}
+            </View>
+          </GlassCard>
         </View>
-      </GlassCard>
+      ) : (
+        <GlassCard animate>
+          <View style={S.scanBody}>
+            <RadarSweep active={radarActive} />
+            <Text style={[S.scanTitle, { color: colors.textPrimary }]}>
+              {isRefreshing
+                ? 'Looking nearby…'
+                : discoveryEnabled
+                  ? 'Nearby devices'
+                  : 'Find a device'}
+            </Text>
+            <Text style={[S.scanSub, { color: colors.textSecondary }]}>{statusMessage}</Text>
+            <FocusablePressable onPress={onRefresh}>
+              <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={S.scanBtn}>
+                <RefreshCcw size={16} color="#FFFFFF" strokeWidth={2.5} />
+                <Text style={S.scanBtnText}>
+                  {nearbyAccessMissing ? 'Allow nearby access' : isRefreshing
+                    ? 'Looking…'
+                    : discoveryEnabled
+                      ? 'Look again'
+                      : 'Find devices'}
+                </Text>
+              </LinearGradient>
+            </FocusablePressable>
+            {nearbyAccessMissing && (
+              <FocusablePressable onPress={() => { void Linking.openSettings().catch(() => {}); }}>
+                <Text style={{ color: colors.accent }}>Open Android settings</Text>
+              </FocusablePressable>
+            )}
+          </View>
+        </GlassCard>
+      )}
 
       {devices.length === 0 ? (
-        <GlassCard>
+        !compact && <GlassCard>
           <View style={S.empty}>
             <Wifi size={42} color={colors.accentLight} strokeWidth={2.1} />
             <Text style={[S.emptyTitle, { color: colors.textPrimary }]}>
@@ -263,7 +307,7 @@ export function NearbyDevicesSection({
                 ? 'Keep both devices nearby, unlocked, and open in CrossBeam.'
                 : 'Find phones, tablets, and TVs near you.'}
             </Text>
-            {!compact && !discoveryEnabled && (
+            {!discoveryEnabled && (
               <Pressable onPress={onRefresh} accessibilityRole="button">
                 <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={S.emptyBtn}>
                   <RefreshCcw size={14} color="#FFFFFF" strokeWidth={2.5} />
@@ -275,9 +319,9 @@ export function NearbyDevicesSection({
         </GlassCard>
       ) : (
         <View style={S.list}>
-          <Text style={[S.listHeader, { color: colors.textMuted }]}>
-            FOUND · {devices.length}
-          </Text>
+          {!compact && (
+            <Text style={[S.listHeader, { color: colors.textMuted }]}>FOUND · {devices.length}</Text>
+          )}
           {devices.map((device, index) => (
             <DeviceRow key={device.id} device={device} index={index} onSelectDevice={onSelectDevice} compact={compact} />
           ))}
@@ -290,7 +334,24 @@ export function NearbyDevicesSection({
 
 const S = StyleSheet.create({
   scroll: { gap: SPACING.md, paddingBottom: SPACING.md },
-  scanCard: {},
+  nearbySection: { gap: SPACING.sm },
+  sectionTitle: { fontSize: FONT_SIZE.lg, fontWeight: '800' },
+  discoveryActions: { gap: SPACING.sm, maxWidth: 420 },
+  discoveryHint: { fontSize: FONT_SIZE.sm, lineHeight: 20 },
+  discoveryAction: {
+    minHeight: 46,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    borderRadius: RADIUS.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+  },
+  discoveryActionText: { fontSize: FONT_SIZE.base, fontWeight: '800', flexShrink: 1 },
+  settingsAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: SPACING.sm, borderRadius: RADIUS.sm },
   scanBody: { alignItems: 'center', gap: SPACING.md, paddingVertical: SPACING.sm },
   statusPill: {
     minHeight: 30,

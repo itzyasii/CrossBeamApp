@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Monitor, PlusCircle, ScanLine, ShieldCheck, Smartphone, Trash2, Tv } from 'lucide-react-native';
+import { Monitor, PlusCircle, ShieldCheck, Smartphone, Trash2, Tv } from 'lucide-react-native';
 
 import { GlassCard } from '@/components/GlassCard';
 import { useTheme } from '@/hooks/useTheme';
@@ -87,20 +87,21 @@ export function DevicesScreen({ onPairDevice, nearby, sectionRequest }: Props) {
       <View style={S.header}>
         <View style={S.headerCopy}>
           <Text style={[S.title, { color: colors.textPrimary }]}>{nearby ? 'Devices' : 'Saved devices'}</Text>
-          <Text style={[S.subtitle, { color: colors.textSecondary }]}>
-            {nearby ? 'Find a nearby device or manage saved devices.' : "Devices you've chosen to remember."}
-          </Text>
+          {!nearby && (
+            <Text style={[S.subtitle, { color: colors.textSecondary }]}>Devices you've chosen to remember.</Text>
+          )}
         </View>
-        {!Platform.isTV && <FocusablePressable onPress={onPairDevice} style={[S.pairButton, { backgroundColor: colors.accent }]}>
-          {nearby ? <ScanLine size={18} color="#FFFFFF" strokeWidth={2.4} /> : <PlusCircle size={18} color="#FFFFFF" strokeWidth={2.4} />}
-          <Text style={S.pairText}>{nearby ? 'Scan QR' : 'Add'}</Text>
+        {!nearby && !Platform.isTV && <FocusablePressable onPress={onPairDevice} style={[S.pairButton, { backgroundColor: colors.accent }]}>
+          <PlusCircle size={18} color="#FFFFFF" strokeWidth={2.4} />
+          <Text style={S.pairText}>Add</Text>
         </FocusablePressable>}
       </View>
 
       {nearby && (
         <>
-          <NearbyDevicesSection {...nearby} compact />
+          <NearbyDevicesSection {...nearby} compact onScanQr={Platform.isTV ? undefined : onPairDevice} />
           <Text
+            accessibilityRole="header"
             onLayout={({ nativeEvent }) => setSavedOffset(nativeEvent.layout.y)}
             style={[S.emptyTitle, { color: colors.textPrimary, textAlign: 'left' }]}
           >
@@ -109,17 +110,30 @@ export function DevicesScreen({ onPairDevice, nearby, sectionRequest }: Props) {
         </>
       )}
       {devices.length === 0 ? (
-        <GlassCard animate accentBorder>
-          <View style={S.emptyState}>
-            <View style={[S.emptyIcon, { backgroundColor: colors.accentHighlight }]}>
-              <ShieldCheck size={34} color={colors.accentLight} strokeWidth={2.2} />
+        nearby ? (
+          <GlassCard padding={SPACING.md}>
+            <View style={S.savedPlaceholder}>
+              <View style={[S.savedPlaceholderIcon, { backgroundColor: colors.accentHighlight }]}>
+                <ShieldCheck size={20} color={colors.textPrimary} />
+              </View>
+              <Text style={[S.savedPlaceholderText, { color: colors.textSecondary }]}>
+                {refreshing ? 'Loading saved devices…' : 'Devices you choose to trust will appear here.'}
+              </Text>
             </View>
-            <Text style={[S.emptyTitle, { color: colors.textPrimary }]}>No saved devices yet</Text>
-            <Text style={[S.emptyText, { color: colors.textSecondary }]}>
-              Devices you choose to trust will appear here. You'll still approve new senders.
-            </Text>
-          </View>
-        </GlassCard>
+          </GlassCard>
+        ) : (
+          <GlassCard animate accentBorder>
+            <View style={S.emptyState}>
+              <View style={[S.emptyIcon, { backgroundColor: colors.accentHighlight }]}>
+                <ShieldCheck size={34} color={colors.accentLight} strokeWidth={2.2} />
+              </View>
+              <Text style={[S.emptyTitle, { color: colors.textPrimary }]}>No saved devices yet</Text>
+              <Text style={[S.emptyText, { color: colors.textSecondary }]}>
+                Devices you choose to trust will appear here. You'll still approve new senders.
+              </Text>
+            </View>
+          </GlassCard>
+        )
       ) : (
         <View style={S.grid}>
           {devices.map((device, index) => {
@@ -203,6 +217,9 @@ const S = StyleSheet.create({
   footerLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.9 },
   footerValue: { fontSize: FONT_SIZE.sm, fontWeight: '700', marginTop: 3 },
   removeButton: { width: 40, height: 40, borderRadius: RADIUS.sm, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  savedPlaceholder: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
+  savedPlaceholderIcon: { width: 36, height: 36, borderRadius: RADIUS.sm, alignItems: 'center', justifyContent: 'center' },
+  savedPlaceholderText: { flex: 1, fontSize: FONT_SIZE.sm, lineHeight: 20 },
   emptyState: { alignItems: 'center', justifyContent: 'center', gap: SPACING.sm, paddingVertical: SPACING.xxl },
   emptyIcon: { width: 70, height: 70, borderRadius: RADIUS.lg, alignItems: 'center', justifyContent: 'center' },
   emptyTitle: { fontSize: FONT_SIZE.lg, fontWeight: '800', textAlign: 'center' },

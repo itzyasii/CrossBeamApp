@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Monitor, PlusCircle, ScanLine, ShieldCheck, Smartphone, Trash2, Tv } from 'lucide-react-native';
 
@@ -31,12 +31,24 @@ const platformLabel: Record<Device['platform'], string> = {
 type Props = {
   onPairDevice?: () => void;
   nearby?: NearbyDevicesProps;
+  sectionRequest?: { section: 'nearby' | 'saved' };
 };
 
-export function DevicesScreen({ onPairDevice, nearby }: Props) {
+export function DevicesScreen({ onPairDevice, nearby, sectionRequest }: Props) {
   const { colors } = useTheme();
   const [devices, setDevices] = useState<Device[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [savedOffset, setSavedOffset] = useState<number | null>(null);
+  const scrollView = useRef<ScrollView>(null);
+  const lastSectionRequest = useRef<Props['sectionRequest']>(undefined);
+
+  useEffect(() => {
+    if (!sectionRequest || lastSectionRequest.current === sectionRequest) return;
+    const target = sectionRequest.section === 'saved' ? savedOffset : 0;
+    if (target === null) return;
+    lastSectionRequest.current = sectionRequest;
+    scrollView.current?.scrollTo({ y: target, animated: false });
+  }, [savedOffset, sectionRequest]);
 
   const loadData = useCallback(async () => {
     setRefreshing(true);
@@ -67,6 +79,7 @@ export function DevicesScreen({ onPairDevice, nearby }: Props) {
 
   return (
     <ScrollView
+      ref={scrollView}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={S.container}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadData} tintColor={colors.accent} />}
@@ -87,7 +100,12 @@ export function DevicesScreen({ onPairDevice, nearby }: Props) {
       {nearby && (
         <>
           <NearbyDevicesSection {...nearby} compact />
-          <Text style={[S.emptyTitle, { color: colors.textPrimary, textAlign: 'left' }]}>Saved devices</Text>
+          <Text
+            onLayout={({ nativeEvent }) => setSavedOffset(nativeEvent.layout.y)}
+            style={[S.emptyTitle, { color: colors.textPrimary, textAlign: 'left' }]}
+          >
+            Saved devices
+          </Text>
         </>
       )}
       {devices.length === 0 ? (

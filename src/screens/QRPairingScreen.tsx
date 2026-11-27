@@ -9,6 +9,8 @@ import {
   useWindowDimensions,
 } from "react-native";
 import QRCode from "react-native-qrcode-svg";
+import { ArrowLeft } from "lucide-react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { CrossBeamWordmark } from "@/components/CrossBeamLogo";
 import { PairingFrame } from "@/components/PairingFrame";
 import { darkColors } from "@/theme/colors";
@@ -17,6 +19,7 @@ import { FocusablePressable } from "@/components/FocusablePressable";
 import { useTheme } from "@/hooks/useTheme";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
 import { Device } from "@/types/domain";
+import qrCenterBadge from "../../assets/QR/crossbeam-qr-center-badge.png";
 
 const QR_LIGHT_SURFACE = darkColors.textPrimary;
 const QR_DARK_MODULE = darkColors.background;
@@ -41,7 +44,7 @@ export const DevicePairingCode = ({ onBack, footer, receivingStatus, mobile = fa
   const [qrData, setQrData] = useState<string | null>(null);
   const [qrGeneration, setQrGeneration] = useState(0);
   const { width, height } = useWindowDimensions();
-  const qrSize = Math.min(QR_CODE_SIZE, Math.round(width * (mobile ? 0.7 : 0.4)), Math.round(height * (onBack ? 0.55 : 0.47)));
+  const qrSize = Math.min(QR_CODE_SIZE, Math.round(width * (mobile ? 0.75 : 0.4)), Math.round(height * (onBack ? 0.55 : 0.47)));
   const frameSize = qrSize + 20;
   const [pairingError, setPairingError] = useState<string | null>(null);
 
@@ -65,15 +68,62 @@ export const DevicePairingCode = ({ onBack, footer, receivingStatus, mobile = fa
     };
   }, [mobile, qrGeneration, refreshQr]);
 
+  const pairingFrame = (
+    <PairingFrame size={frameSize}>
+      {qrData ? (
+        <QRCode
+          value={qrData}
+          size={qrSize}
+          color={QR_DARK_MODULE}
+          backgroundColor={QR_LIGHT_SURFACE}
+          logo={qrCenterBadge}
+          logoSize={Math.round(qrSize * 0.16)}
+          logoMargin={Math.max(2, Math.round(qrSize * 0.01))}
+          logoBorderRadius={Math.round(qrSize * 0.08)}
+          quietZone={Math.round(qrSize * QR_QUIET_ZONE / QR_CODE_SIZE)}
+          ecl="H"
+        />
+      ) : pairingError ? null : (
+        <ActivityIndicator size="large" color={colors.accent} />
+      )}
+    </PairingFrame>
+  );
+
+  if (mobile) {
+    return (
+      <SafeAreaProvider>
+        <SafeAreaView style={[S.container, { backgroundColor: colors.background }]}>
+          <View style={S.mobileHeader}>
+            <FocusablePressable accessibilityLabel="Back" onPress={onBack} style={S.mobileBack}>
+              <ArrowLeft size={24} color={colors.textPrimary} />
+            </FocusablePressable>
+            <Text style={[S.mobileTitle, { color: colors.textPrimary }]}>Receive files</Text>
+          </View>
+          <ScrollView contentContainerStyle={S.mobileScroll}>
+            {!pairingError && pairingFrame}
+            <Text accessibilityLiveRegion="polite" style={[S.mobileHint, { color: colors.textSecondary }]}>
+              {pairingError ?? (qrData ? "Ask the sender to scan this code in CrossBeam on the same network." : "Creating pairing code…")}
+            </Text>
+            {pairingError && (
+              <FocusablePressable onPress={refreshQr} style={[S.permissionButton, { borderColor: colors.accent }]}>
+                <Text style={{ color: colors.textPrimary }}>Try again</Text>
+              </FocusablePressable>
+            )}
+          </ScrollView>
+        </SafeAreaView>
+      </SafeAreaProvider>
+    );
+  }
+
   const content = (
-      <View style={[S.tvLayout, !onBack && S.embedded, mobile && S.mobileLayout]}>
+      <View style={[S.tvLayout, !onBack && S.embedded]}>
         <View style={S.tvContent}>
           {onBack && <CrossBeamWordmark width={168} />}
           <Text style={[S.tvTitle, { color: colors.textPrimary }]}>
-            {mobile ? "Receive files" : onBack ? "Pair with this TV" : "Receive on this TV"}
+            {onBack ? "Pair with this TV" : "Receive on this TV"}
           </Text>
           <Text style={[S.tvSub, { color: colors.textSecondary }]}>
-            {mobile ? "The sender can find this phone in CrossBeam or scan this code." : "Open the scanner in CrossBeam on your phone and aim it at this code."}
+            Open the scanner in CrossBeam on your phone and aim it at this code.
           </Text>
 
           <View style={S.tvStatusRow}>
@@ -100,25 +150,9 @@ export const DevicePairingCode = ({ onBack, footer, receivingStatus, mobile = fa
           </View>
         </View>
 
-        <PairingFrame size={frameSize}>
-          {qrData ? (
-            <QRCode
-              value={qrData}
-              size={qrSize}
-              color={QR_DARK_MODULE}
-              backgroundColor={QR_LIGHT_SURFACE}
-              quietZone={Math.round(qrSize * QR_QUIET_ZONE / QR_CODE_SIZE)}
-              ecl="H"
-            />
-          ) : pairingError ? null : (
-            <ActivityIndicator size="large" color={colors.accent} />
-          )}
-        </PairingFrame>
+        {pairingFrame}
       </View>
   );
-  if (mobile) {
-    return <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={S.mobileScroll}>{content}</ScrollView>;
-  }
   return (
     <View style={[onBack && S.container, { backgroundColor: colors.background }]}>
       {content}
@@ -147,8 +181,11 @@ const S = StyleSheet.create({
   },
   tvContent: { flex: 1, maxWidth: 450, alignItems: "flex-start", gap: 12 },
   embedded: { flex: 0, paddingHorizontal: 12 },
-  mobileScroll: { flexGrow: 1, justifyContent: "center" },
-  mobileLayout: { flex: 0, flexDirection: "column", paddingHorizontal: 24 },
+  mobileHeader: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 4 },
+  mobileBack: { width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 24 },
+  mobileTitle: { flex: 1, fontSize: 20, fontWeight: "800" },
+  mobileScroll: { alignItems: "center", gap: 16, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 24 },
+  mobileHint: { maxWidth: 320, textAlign: "center", fontSize: 15, lineHeight: 21 },
   tvTitle: { fontSize: 30, fontWeight: "900", letterSpacing: 2 },
   tvSub: { fontSize: 18, lineHeight: 26, opacity: 0.8 },
   tvStatusRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 },

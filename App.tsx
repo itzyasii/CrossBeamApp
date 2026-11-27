@@ -118,10 +118,6 @@ const NAVIGATION_ITEMS: TabConfig[] = [
 const TABS = ANDROID_NAVIGATION
   ? NAVIGATION_ITEMS.filter(({ id }) => id !== "discover" && id !== "settings")
   : NAVIGATION_ITEMS;
-const DRAWER_ITEMS = ANDROID_NAVIGATION
-  ? NAVIGATION_ITEMS.filter(({ id }) => id === "settings")
-  : NAVIGATION_ITEMS;
-
 const HOME_TAB_INDEX = TABS.findIndex((tab) => tab.id === "home");
 
 const BOTTOM_TABS: Tab[] = ANDROID_NAVIGATION ? ["devices", "home", "history"] : [
@@ -183,6 +179,7 @@ export default function App() {
     ? Math.max(Platform.isTV ? SPACING.lg : SPACING.md, insets.bottom + SPACING.xs)
     : Math.max(insets.bottom, 10);
   const [tabIndex, setTabIndex] = useState(HOME_TAB_INDEX);
+  const [devicesSectionRequest, setDevicesSectionRequest] = useState<{ section: "nearby" | "saved" }>({ section: "nearby" });
   const [activeHistoryRequest, setActiveHistoryRequest] = useState(0);
   const pendingTab = useRef(HOME_TAB_INDEX);
   const [launcherAction, setLauncherAction] = useState<LauncherAction | null>(null);
@@ -485,6 +482,7 @@ export default function App() {
 
   const handleDiscoveryPress = () => {
     void haptics.medium();
+    if (ANDROID_NAVIGATION) setDevicesSectionRequest({ section: "nearby" });
     goToTab(DISCOVERY_TAB_INDEX);
   };
 
@@ -494,6 +492,7 @@ export default function App() {
       pairingForPicker.current = false;
       setShowDevicePicker(true);
     } else if (paired) {
+      if (ANDROID_NAVIGATION) setDevicesSectionRequest({ section: "nearby" });
       goToTab(DISCOVERY_TAB_INDEX);
     }
     if (paired) void handleStartDiscovery();
@@ -676,7 +675,13 @@ export default function App() {
             </Modal>
           )}
           {showReceiveCode && !isLocked && !activeApproval && !showQrPairing && !showDevicePicker && (
-            <Modal visible animationType="fade" onRequestClose={() => setShowReceiveCode(false)}>
+            <Modal
+              visible
+              animationType="fade"
+              statusBarTranslucent
+              navigationBarTranslucent
+              onRequestClose={() => setShowReceiveCode(false)}
+            >
               <React.Suspense fallback={<View style={[S.root, { backgroundColor: colors.background }]} />}>
                 <ReceiveCodeScreen onBack={() => setShowReceiveCode(false)} mobile />
               </React.Suspense>
@@ -794,6 +799,7 @@ export default function App() {
                     >
                       <DevicesScreen
                         onPairDevice={() => setShowQrPairing(true)}
+                        sectionRequest={ANDROID_NAVIGATION ? devicesSectionRequest : undefined}
                         nearby={ANDROID_NAVIGATION ? {
                           devices,
                           isRefreshing,
@@ -1102,16 +1108,9 @@ export default function App() {
           {drawerOpen && <Animated.View
             style={[S.drawer, { transform: [{ translateX: drawerX }] }]}
           >
-            <View
-              style={[
-                S.drawerInner,
-                {
-                  backgroundColor: DRAWER_BACKGROUND,
-                  paddingTop: insets.top + 24,
-                  borderRightWidth: isDark ? 0 : 1,
-                  borderRightColor: DRAWER_BORDER,
-                },
-              ]}
+            <ScrollView
+              style={{ flex: 1, backgroundColor: DRAWER_BACKGROUND, borderRightWidth: isDark ? 0 : 1, borderRightColor: DRAWER_BORDER }}
+              contentContainerStyle={[S.drawerInner, { paddingTop: insets.top + 24, paddingBottom: insets.bottom }]}
             >
               {/* Header */}
               <View style={S.drawerHeader}>
@@ -1163,16 +1162,28 @@ export default function App() {
               {/* Navigation */}
               <View style={S.drawerSection}>
                 <View style={S.drawerList}>
-                  {DRAWER_ITEMS.map((t, i) => {
-                    const isActive = ANDROID_NAVIGATION ? showSettings : tabIndex === i;
+                  {NAVIGATION_ITEMS.map((t) => {
+                    const section = t.id === "discover" ? "nearby" : t.id === "devices" ? "saved" : null;
+                    const routeIndex = ANDROID_NAVIGATION && section
+                      ? DISCOVERY_TAB_INDEX
+                      : TABS.findIndex((tab) => tab.id === t.id);
+                    const isActive = ANDROID_NAVIGATION && t.id === "settings"
+                      ? showSettings
+                      : tabIndex === routeIndex &&
+                        (!ANDROID_NAVIGATION || !section || devicesSectionRequest.section === section);
                     const Icon = t.icon;
                     return (
                       <FocusablePressable
                         key={t.id}
+                        hasTVPreferredFocus={Platform.isTV && isActive}
                         onPress={() => {
                           closeDrawer();
-                          if (ANDROID_NAVIGATION) setShowSettings(true);
-                          else goToTab(i);
+                          if (ANDROID_NAVIGATION && t.id === "settings") {
+                            setShowSettings(true);
+                            return;
+                          }
+                          if (ANDROID_NAVIGATION && section) setDevicesSectionRequest({ section });
+                          goToTab(routeIndex);
                         }}
                         style={[
                           S.drawerItem,
@@ -1236,7 +1247,7 @@ export default function App() {
               </View>
 
               {/* Quick Stats */}
-              {!ANDROID_NAVIGATION && <View style={S.drawerSection}>
+              <View style={S.drawerSection}>
                 <Text style={[S.sectionLabel, { color: DRAWER_TEXT_MUTED }]}>
                   AT A GLANCE
                 </Text>
@@ -1267,7 +1278,7 @@ export default function App() {
                     </Text>
                   </View>
                 </View>
-              </View>}
+              </View>
 
               {/* Footer */}
               <View
@@ -1341,7 +1352,7 @@ export default function App() {
                   </Text>
                 </FocusablePressable>
               </View>
-            </View>
+            </ScrollView>
           </Animated.View>}
 
           <LegalDocumentModal
@@ -1549,7 +1560,7 @@ const S = StyleSheet.create({
     width: DRAWER_W,
     zIndex: 200,
   },
-  drawerInner: { flex: 1, paddingHorizontal: SPACING.xl, gap: 32 },
+  drawerInner: { flexGrow: 1, paddingHorizontal: SPACING.xl, gap: 24 },
   drawerHeader: { gap: 16 },
   drawerHeaderTop: { gap: 8 },
   drawerVersion: {

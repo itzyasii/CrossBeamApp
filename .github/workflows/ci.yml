@@ -35,6 +35,10 @@ jobs:
         run: npx expo prebuild --platform android --no-install
       - name: Verify generated Android project is committed
         run: git diff --exit-code -- android app.json package.json
+      - name: Set CI app version
+        run: |
+          echo "CROSSBEAM_CI_VERSION_CODE=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "CROSSBEAM_CI_VERSION_NAME=$(node -p "require('./package.json').version")-ci.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
       - name: TypeScript
         run: npm run typecheck
       - name: ESLint
@@ -50,7 +54,7 @@ jobs:
       - name: Build self-contained test APK
         env:
           CROSSBEAM_TEST_ABIS: ${{ github.event_name == 'push' && 'armeabi-v7a,arm64-v8a,x86,x86_64' || 'arm64-v8a' }}
-        run: node scripts/run-gradle.js :app:assembleRelease "-PreactNativeArchitectures=$CROSSBEAM_TEST_ABIS"
+        run: node scripts/run-gradle.js :app:assembleRelease "-PreactNativeArchitectures=$CROSSBEAM_TEST_ABIS" "-PcrossbeamVersionCode=$CROSSBEAM_CI_VERSION_CODE" "-PcrossbeamVersionName=$CROSSBEAM_CI_VERSION_NAME"
       - name: Verify APK signature, payload, and Android entry points
         env:
           CROSSBEAM_TEST_ABIS: ${{ github.event_name == 'push' && 'armeabi-v7a,arm64-v8a,x86,x86_64' || 'arm64-v8a' }}
@@ -58,7 +62,7 @@ jobs:
           apk=android/app/build/outputs/apk/release/app-release.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
           "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$apk" > "$RUNNER_TEMP/crossbeam-manifest.xml"
-          python3 scripts/verify-android-apk.py "$apk" "$RUNNER_TEMP/crossbeam-manifest.xml" "$CROSSBEAM_TEST_ABIS"
+          python3 scripts/verify-android-apk.py "$apk" "$RUNNER_TEMP/crossbeam-manifest.xml" "$CROSSBEAM_TEST_ABIS" "$CROSSBEAM_CI_VERSION_CODE" "$CROSSBEAM_CI_VERSION_NAME"
       - name: Upload verified test APK
         uses: actions/upload-artifact@v4
         with:

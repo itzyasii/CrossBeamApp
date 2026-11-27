@@ -1,5 +1,6 @@
 const {
   AndroidConfig,
+  withAppBuildGradle,
   withAndroidManifest,
   withAndroidStyles,
 } = require("expo/config-plugins");
@@ -30,6 +31,30 @@ const intentFilterKey = (filter) =>
   });
 
 const withAndroidReleaseConfig = (config) => {
+  config = withAppBuildGradle(config, (gradleConfig) => {
+    const versionCode =
+      /^(\s*)versionCode (?:1|\(findProperty\('crossbeamVersionCode'\) \?: '1'\)\.toInteger\(\)|= \(findProperty\('crossbeamVersionCode'\) \?: '1'\)\.toInteger\(\))$/m;
+    const versionName =
+      /^(\s*)versionName (?:"1\.0\.0"|findProperty\('crossbeamVersionName'\) \?: "1\.0\.0"|= \(findProperty\('crossbeamVersionName'\) \?: "1\.0\.0"\)\.toString\(\))$/m;
+    const contents = gradleConfig.modResults.contents;
+
+    if (!versionCode.test(contents) || !versionName.test(contents)) {
+      throw new Error("Unable to configure Android version overrides.");
+    }
+
+    gradleConfig.modResults.contents = contents
+      .replace(
+        versionCode,
+        "$1versionCode = (findProperty('crossbeamVersionCode') ?: '1').toInteger()",
+      )
+      .replace(
+        versionName,
+        '$1versionName = (findProperty(\'crossbeamVersionName\') ?: "1.0.0").toString()',
+      );
+
+    return gradleConfig;
+  });
+
   config = withAndroidManifest(config, (manifestConfig) => {
     const manifest = manifestConfig.modResults.manifest;
     const permissions = manifest["uses-permission"] ?? [];

@@ -23,7 +23,7 @@ def has_filter(component, action, category, mime_type=None):
     return False
 
 
-def main(apk_path, manifest_path, expected_abis):
+def main(apk_path, manifest_path, expected_abis, expected_version_code, expected_version_name):
     with ZipFile(apk_path) as apk:
         names = apk.namelist()
         bundled_abis = {
@@ -34,6 +34,8 @@ def main(apk_path, manifest_path, expected_abis):
 
     manifest = ElementTree.parse(manifest_path).getroot()
     require(manifest.get("package") == "com.crossbeam.app", "Unexpected APK package ID")
+    require(manifest.get(ANDROID + "versionCode") == expected_version_code, "Unexpected APK version code")
+    require(manifest.get(ANDROID + "versionName") == expected_version_name, "Unexpected APK version name")
     application = manifest.find("application")
     require(application is not None, "The APK is missing its application declaration")
     main_activity = next((item for item in application.findall("activity")

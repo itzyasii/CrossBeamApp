@@ -1,14 +1,14 @@
 type ErrorContext = "transfer" | "pairing" | "discovery" | "file" | "share" | "unlock" | "cancel" | "pause";
 
 const fallback: Record<ErrorContext, string> = {
-  transfer: "The transfer stopped. Open CrossBeam on both devices and try again.",
-  pairing: "We couldn't add this device. Open its pairing code and scan it again.",
-  discovery: "We couldn't find nearby devices this time. Open CrossBeam on both devices and search again.",
-  file: "We couldn't open the file picker. Try choosing your files again.",
-  share: "We couldn't open that shared item. Go back to the original app and share it again.",
-  unlock: "We couldn't unlock CrossBeam. Try unlocking it again.",
-  cancel: "We couldn't cancel the transfer. Check its progress and try again.",
-  pause: "We couldn't change the transfer. Check its progress and try again.",
+  transfer: "Transfer stopped. Try again.",
+  pairing: "Scan the pairing code again.",
+  discovery: "Search for nearby devices again.",
+  file: "Choose your files again.",
+  share: "Share the item again.",
+  unlock: "Try unlocking again.",
+  cancel: "Couldn't cancel. Try again.",
+  pause: "Couldn't pause or resume.",
 };
 
 export function friendlyErrorMessage(error: unknown, context: ErrorContext = "transfer"): string {
@@ -17,35 +17,50 @@ export function friendlyErrorMessage(error: unknown, context: ErrorContext = "tr
   const message = typeof detail === "string" ? detail.toLowerCase() : "";
 
   if (context === "pairing") {
-    if (message.includes("expired")) return "That code has expired. Scan the new code on the other device.";
-    if (message.includes("same local network")) return "Connect both devices to the same home or office network, then scan again.";
-    if (message.includes("unavailable in this build")) return "Scanning isn't available in this version of CrossBeam. Try Find devices instead.";
-    if (/pairing code|invalid json/.test(message)) return "Open the pairing code in CrossBeam on the other device, then scan it here.";
+    if (message.includes("expired")) return "Code expired. Scan the new code.";
+    if (message.includes("same local network")) return "Use the same local network.";
+    if (message.includes("unavailable in this build")) return "Scanner unavailable. Find devices.";
+    if (/pairing code|invalid json/.test(message)) return "Scan a CrossBeam pairing code.";
     return fallback.pairing;
   }
-  if (context === "unlock" || context === "share" || context === "pause" || context === "cancel") return fallback[context];
-  if (/insufficient storage|no space|enospc|not enough.*space/.test(message)) {
-    return context === "file" ? "Free up some space on this device, then choose your files again." :
-      "There isn't enough room to save the files. Free up space on the receiving device and try again.";
+  if (context === "share") {
+    const limit = message.match(/share up to (\d+) files/);
+    if (limit) return `Share up to ${limit[1]} files.`;
+    if (message.includes("text is too long")) return "Save long text as a file.";
+    if (message.includes("some items")) return "Some items failed. Try Files.";
+    if (message.includes("readable file or text")) return "No readable file or text.";
+    return fallback.share;
+  }
+  if (context === "unlock" || context === "pause" || context === "cancel") return fallback[context];
+  if (/insufficient storage|no space|enospc|not enough.*space|free up space/.test(message)) {
+    return context === "file" ? "Free space and choose files again." : "Free space on the receiving device.";
   }
   if (context === "file") return fallback.file;
   if (/nearby.*permission|bluetooth.*permission|permission.*(nearby|bluetooth)/.test(message) ||
       (context === "discovery" && /permission|denied/.test(message))) {
-    return "Allow CrossBeam to find nearby devices in your device settings, then search again.";
+    return "Allow nearby access in Settings.";
   }
   if (context === "discovery") return fallback.discovery;
-  if (/file.*(open|read)|unable to open file|permission denial.*uri|filenotfound|eacces|source file size changed/.test(message)) {
-    return "We couldn't read one of your files. Choose it again from the app where it's saved.";
+  if (/file.*(open|read)|unable to open file|permission denial.*uri|filenotfound|eacces|source file size changed|couldn't read one of your files/.test(message)) {
+    return "Can't read a file. Choose it again.";
   }
-  if (/approval timed out/.test(message)) return "The request expired before it was accepted. Send again when both devices are ready.";
-  if (/transfer rejected by receiver|declined/.test(message)) return "The request to receive these files was declined.";
-  if (/unsupported.*protocol/.test(message)) return "These versions of CrossBeam can't share files together. Update the app on both devices and try again.";
-  if (/checksum|chunk|checkpoint|size mismatch|corrupt/.test(message)) return "The copy didn't match the original file. Try sending it again.";
-  if (/batch is too large|invalid file count/.test(message)) return "That's too much to send at once. Try sending fewer files at a time.";
-  if (/file size is not supported/.test(message)) return "This file can't be sent at its current size. Try a smaller file.";
-  if (/destination file|publish the received file|storage directory/.test(message)) return "We couldn't save the file on the receiving device. Check its storage and try again.";
-  if (/timeout|timed out|device_not_ready|transfer.ready|wi-fi direct|peer|socket|connect|broken pipe/.test(message)) {
-    return "We couldn't reach the other device. Make sure Wi-Fi is on and CrossBeam is open on both devices, then try again.";
+  if (/approval timed out|expired before it was accepted/.test(message)) return "Approval expired. Send again.";
+  if (/transfer rejected by receiver|declined/.test(message)) return "The receiver declined.";
+  if (/unsupported.*protocol|versions of crossbeam/.test(message)) return "Update CrossBeam on both devices.";
+  if (/checksum|chunk|checkpoint|size mismatch|corrupt|copy didn't match/.test(message)) return "File check failed. Send again.";
+  if (/batch is too large|invalid file count|too much to send/.test(message)) return "Send fewer files at a time.";
+  if (/file size is not supported|smaller file/.test(message)) return "Choose a smaller file.";
+  if (/destination file|publish the received file|storage directory|couldn't save the file/.test(message)) return "Can't save. Check receiver storage.";
+  if (message.includes("limited networks")) return "Use Wi-Fi or allow limited networks.";
+  if (message.includes("when crossbeam closed")) return "Transfer interrupted. Tap Retry.";
+  if (/isn't nearby|isn't ready yet/.test(message)) return "Open CrossBeam on the other device.";
+  if (/timeout|timed out|device_not_ready|transfer.ready|wi-fi direct|peer|socket|connect|broken pipe|couldn't reach/.test(message)) {
+    return "Can't connect. Check Wi-Fi.";
   }
   return fallback.transfer;
+}
+
+export function transferErrorSummary(message: string): string {
+  const text = message.trim();
+  return text.length <= 42 && !/[\r\n]/.test(text) ? text : friendlyErrorMessage(text);
 }

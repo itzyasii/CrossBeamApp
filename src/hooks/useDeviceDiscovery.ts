@@ -48,110 +48,91 @@ const describeRoute = (
   return device;
 };
 
-const scanningMessage = (
+const discoveryMessage = (
   networkType: Network.NetworkStateType | undefined,
   deviceCount: number,
   readyCount: number,
 ): string => {
   if (deviceCount > 0) return `${deviceCount} found · ${readyCount} ready`;
-  if ((networkType === Network.NetworkStateType.WIFI || networkType === Network.NetworkStateType.ETHERNET)) {
-    return "Looking for nearby devices…";
-  }
   if (networkType === Network.NetworkStateType.CELLULAR) {
-    return "Turn on Wi-Fi to find and share with nearby devices.";
+    return "Turn on Wi-Fi to find devices.";
   }
   if (networkType === Network.NetworkStateType.NONE) {
-    return "Turn on Wi-Fi and Bluetooth to find nearby devices.";
+    return "Connect to Wi-Fi or Ethernet.";
   }
-  return "Looking for nearby devices…";
+  return "No devices yet. Check the other device.";
 };
 
 export const useDeviceDiscovery = (enabled = true) => {
   const [devices, setDevices] = useState<Device[]>([]);
   const devicesRef = useRef<Device[]>([]);
-  const refreshInFlight = useRef(false);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const refreshInFlight = useRef<Promise<void> | null>(null);
   const [lastRefreshAt, setLastRefreshAt] = useState<number | null>(null);
   const networkTypeRef = useRef<Network.NetworkStateType | undefined>(undefined);
-  const [statusMessage, setStatusMessage] = useState(
-    "Tap Find devices when you're ready.",
-  );
+  const [networkType, setNetworkType] = useState<Network.NetworkStateType>();
+  const [discoveryProblem, setDiscoveryProblem] = useState<string | null>(null);
+  const reportDiscoveryProblem = useCallback((error: unknown) => {
+    setDiscoveryProblem(friendlyErrorMessage(error, "discovery"));
+  }, []);
 
   useEffect(() => {
     devicesRef.current = devices;
   }, [devices]);
 
-  const refreshDevices = useCallback(async () => {
-    if (refreshInFlight.current) return;
-    refreshInFlight.current = true;
-    setIsRefreshing(true);
-    try {
-      const currentNetwork = await Network.getNetworkStateAsync().catch(() => ({ type: networkTypeRef.current }));
-      const routeType = currentNetwork.type ?? networkTypeRef.current;
-      networkTypeRef.current = routeType;
-      const capabilities = await nativeCrossBeam.getCapabilities();
-      const result = mergeDiscoveredDevices(await discoverNearbyDevices()).map((device) =>
-        describeRoute(device, routeType),
-      );
-      setDevices(result);
-      setLastRefreshAt(Date.now());
-      setStatusMessage(
-        capabilities.length > 0
-          ? scanningMessage(
-              routeType,
-              result.length,
-              result.filter((device) => device.isTransferReady).length,
-            )
-            : "Nearby sharing isn't available on this device.",
-      );
-    } catch (error) {
-      setStatusMessage(friendlyErrorMessage(error, "discovery"));
-    } finally {
-      refreshInFlight.current = false;
-      setIsRefreshing(false);
-    }
-  }, []);
+  const refreshDevices = useCallback(() => {
+    if (refreshInFlight.current) return refreshInFlight.current;
+    const refresh = async () => {
+      try {
+        const currentNetwork = await Network.getNetworkStateAsync().catch(() => ({ type: networkTypeRef.current }));
+        const routeType = currentNetwork.type ?? networkTypeRef.current;
+        networkTypeRef.current = routeType;
+        setNetworkType(routeType);
+        const capabilities = await nativeCrossBeam.getCapabilities();
+        const result = mergeDiscoveredDevices(await discoverNearbyDevices()).map((device) =>
+          describeRoute(device, routeType),
+        );
+        setDevices(result);
+        setLastRefreshAt(Date.now());
+        setDiscoveryProblem(capabilities.length ? null : "Nearby sharing is unavailable.");
+      } catch (error) {
+        reportDiscoveryProblem(error);
+      }
+    };
+    const pending = refresh().finally(() => { refreshInFlight.current = null; });
+    refreshInFlight.current = pending;
+    return pending;
+  }, [reportDiscoveryProblem]);
 
   useEffect(() => {
     void Network.getNetworkStateAsync().then((state) => {
       networkTypeRef.current = state.type;
+      setNetworkType(state.type);
     }).catch(() => {});
     const subscription = Network.addNetworkStateListener((state) => {
       networkTypeRef.current = state.type;
+      setNetworkType(state.type);
       const current = devicesRef.current;
       const updated = current.map((device) => describeRoute(device, state.type));
       setDevices(updated);
-      if (enabled) {
-        setStatusMessage(
-          scanningMessage(
-            state.type,
-            updated.length,
-            updated.filter((device) => device.isTransferReady).length,
-          ),
-        );
-      }
     });
     return () => subscription.remove();
-  }, [enabled]);
+  }, []);
 
   useEffect(() => {
     if (!enabled) {
       setDevices([]);
-      setStatusMessage("Tap Find devices when you're ready.");
+      setDiscoveryProblem(null);
       return;
     }
 
     let mounted = true;
     void startNearbyDiscovery()
       .then(() => {
-        if (mounted) {
-          setStatusMessage("Looking for nearby devices…");
-          void refreshDevices();
-        }
+        if (mounted) void refreshDevices();
       })
       .catch((error) => {
         if (mounted) {
-          setStatusMessage(friendlyErrorMessage(error, "discovery"));
+          reportDiscoveryProblem(error);
         }
       });
 
@@ -186,7 +167,7 @@ export const useDeviceDiscovery = (enabled = true) => {
       removeLost();
       void stopNearbyDiscovery();
     };
-  }, [enabled, refreshDevices]);
+  }, [enabled, refreshDevices, reportDiscoveryProblem]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -209,9 +190,12 @@ export const useDeviceDiscovery = (enabled = true) => {
 
   return {
     devices,
-    isRefreshing,
     lastRefreshAt,
-    statusMessage,
+    discoveryProblem,
+    reportDiscoveryProblem,
+    statusMessage: enabled
+      ? discoveryProblem ?? discoveryMessage(networkType, devices.length, devices.filter((device) => device.isTransferReady).length)
+      : "Open CrossBeam on the other device.",
     refreshDevices,
   };
 };

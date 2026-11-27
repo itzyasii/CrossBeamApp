@@ -60,7 +60,7 @@ export const DevicePairingCode = ({ onBack, footer, receivingStatus, mobile = fa
       setQrData(JSON.stringify(payload));
       renewal = setTimeout(refreshQr, Math.max(1_000, payload.expiresAt - Date.now() - 10_000));
     }).catch(() => {
-      if (mounted) setPairingError(mobile ? "Connect this phone to Wi-Fi, then try again." : "Connect this TV to Wi-Fi or Ethernet, then try again.");
+      if (mounted) setPairingError(mobile ? "Connect this phone to Wi-Fi." : "Connect the TV to Wi-Fi or Ethernet.");
     });
     return () => {
       mounted = false;

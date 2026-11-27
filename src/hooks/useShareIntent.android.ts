@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CrossBeamNative, CrossBeamNativeEvents } from "@/native/crossbeamNative";
 import { platformFeatureService } from "@/services/platformFeatureService";
+import { friendlyErrorMessage } from "@/utils/userMessage";
 import type { SelectedFile } from "@/types/domain";
 
 export function useShareIntent() {
@@ -27,11 +28,11 @@ export function useShareIntent() {
             }
             if (!mounted) return;
             if (files.length) setSharedFiles((current) => [...current, ...files]);
-            setShareError(share.error ?? null);
+            setShareError(share.error ? friendlyErrorMessage(share.error, "share") : null);
           }
         }
       } catch {
-        if (mounted) setShareError("CrossBeam couldn't import that share. Try sharing it again.");
+        if (mounted) setShareError(friendlyErrorMessage(null, "share"));
       } finally {
         reading = false;
       }

@@ -73,7 +73,7 @@ function ScannerSession({ onBack, onPaired, isCurrent }: Props & { isCurrent: ()
       if (current()) setPhase(permission.granted ? "preview" : permission.canAskAgain ? "permission" : "settings");
     } catch {
       if (current()) {
-        setError("Camera access could not be checked. Try again.");
+        setError("Couldn't check camera access.");
         setPhase("error");
       }
     } finally {
@@ -109,8 +109,8 @@ function ScannerSession({ onBack, onPaired, isCurrent }: Props & { isCurrent: ()
   });
   const message = {
     checking: "Checking camera access…",
-    permission: "Allow camera access to scan the code on your other device.",
-    settings: "Enable camera access for CrossBeam in your device settings.",
+    permission: "Allow camera access to scan.",
+    settings: "Allow camera access in Settings.",
     preview: ready ? "Fit the entire CrossBeam code inside the frame." : "Starting camera…",
     pairing: "Adding the device…",
     error,
@@ -126,7 +126,7 @@ function ScannerSession({ onBack, onPaired, isCurrent }: Props & { isCurrent: ()
             onMountError={() => {
               if (!current() || busy.current) return;
               busy.current = true;
-              setError("The camera could not start. Close any other app using it and try again.");
+              setError("Camera unavailable. Try again.");
               setPhase("error");
             }}
             onBarcodeScanned={ready ? scan : undefined}
@@ -147,16 +147,16 @@ function ScannerSession({ onBack, onPaired, isCurrent }: Props & { isCurrent: ()
         <SafeAreaView edges={["left", "right", "bottom"]} style={styles.content}>
           <ScrollView contentContainerStyle={styles.center} keyboardShouldPersistTaps="handled">
             {phase === "preview" && <PairingFrame size={size} />}
-            <View style={styles.panel}>
+            <View style={[styles.panel, phase === "error" && styles.errorPanel]}>
               {(phase === "checking" || phase === "pairing" || (phase === "preview" && !ready)) && <ActivityIndicator color="white" />}
-              <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text>
+              <Text accessibilityLiveRegion="polite" style={[styles.message, phase === "error" && styles.errorText]}>{message}</Text>
               {phase === "preview" && ready && <Text style={styles.hint}>Connect both devices to the same local network.</Text>}
               {(phase === "permission" || phase === "settings" || phase === "error") && (
                 <Pressable accessibilityRole="button" style={styles.action} onPress={() => {
                   if (phase === "settings") {
                     void Linking.openSettings().catch(() => {
                       if (current()) {
-                        setError("Open your device settings and allow camera access for CrossBeam.");
+                        setError("Allow camera access in Settings.");
                         setPhase("error");
                       }
                     });
@@ -181,6 +181,8 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontSize: 20, fontWeight: "700" },
   center: { flexGrow: 1, justifyContent: "center", alignItems: "center", padding: 16, gap: 20 },
   panel: { width: "100%", maxWidth: 360, alignItems: "center", gap: 10, backgroundColor: darkColors.backgroundElevated, borderRadius: 14, padding: 16 },
+  errorPanel: { gap: 8, padding: 12 },
+  errorText: { fontSize: 14 },
   message: { color: "white", textAlign: "center", fontSize: 16, fontWeight: "600" },
   hint: { color: darkColors.textSecondary, textAlign: "center", fontSize: 14 },
   action: { justifyContent: "center", minHeight: 48, borderRadius: 10, paddingHorizontal: 20, backgroundColor: darkColors.accentLight },

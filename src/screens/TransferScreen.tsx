@@ -17,6 +17,7 @@ import { gradients, FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
 import { formatSize } from "@/services/transferService";
 import { SelectedFile, TransferJob } from "@/types/domain";
 import { transferRouteLabel, transferStatusLabel } from "@/utils/transferCopy";
+import { transferErrorSummary } from "@/utils/userMessage";
 
 type Props = {
   transfers: TransferJob[];
@@ -327,7 +328,7 @@ export function TransferScreen({
                       { color: colors.error, marginBottom: SPACING.sm },
                     ]}
                   >
-                    {job.errorMessage}
+                    {transferErrorSummary(job.errorMessage)}
                   </Text>
                 )}
 

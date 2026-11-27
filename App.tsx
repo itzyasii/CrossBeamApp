@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
+  ActivityIndicator,
   Animated,
   Alert,
   Easing,
@@ -161,6 +162,8 @@ import { PRIVACY_SECTIONS, TERMS_SECTIONS } from "@/constants/legal";
 import { startNearbyDiscovery } from "@/services/deviceDiscovery";
 import { LauncherAction, parseLauncherAction } from "@/utils/launcherActions";
 
+const DISCOVERY_OBSERVATION_MS = 1000;
+
 const DOCUMENT_SECTIONS = {
   about: [{
     title: "Local file sharing",
@@ -196,6 +199,7 @@ export default function App() {
   }, []);
   const [showDevicePicker, setShowDevicePicker] = useState(false);
   const [nearbyAccessMissing, setNearbyAccessMissing] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [targetDevice, setTargetDevice] = useState<Device | null>(null);
   const discoveryRequestPending = useRef(false);
   const insets = useSafeAreaInsets();
@@ -319,9 +323,10 @@ export default function App() {
   } = usePermissions();
   const {
     devices,
-    isRefreshing,
+    discoveryProblem: discoveryError,
     statusMessage,
     refreshDevices,
+    reportDiscoveryProblem,
   } = useDeviceDiscovery(discoveryEnabled);
   const { approvals, activeApproval, handleApprovalAction } =
     useIncomingTransferApprovals(devices);
@@ -482,9 +487,10 @@ export default function App() {
   }, []);
 
   const handleStartDiscovery = useCallback(async () => {
-    setDiscoveryEnabled(true);
     if (discoveryRequestPending.current) return;
     discoveryRequestPending.current = true;
+    setIsRefreshing(true);
+    setDiscoveryEnabled(true);
     try {
       if (!Platform.isTV && (await getMissingDiscoveryPermissions()).length > 0) {
         const granted = await requestDiscoveryPermissions();
@@ -494,13 +500,17 @@ export default function App() {
       }
       // A second start lets optional transports pick up any newly granted permissions.
       await startNearbyDiscovery();
+      // Native discovery reports peers asynchronously after it starts.
+      await new Promise<void>((resolve) => setTimeout(resolve, DISCOVERY_OBSERVATION_MS));
       await refreshDevices();
     } catch (error) {
+      reportDiscoveryProblem(error);
       reportTransferError(error, "discovery");
     } finally {
       discoveryRequestPending.current = false;
+      setIsRefreshing(false);
     }
-  }, [getMissingDiscoveryPermissions, refreshDevices, reportTransferError, requestDiscoveryPermissions]);
+  }, [getMissingDiscoveryPermissions, refreshDevices, reportDiscoveryProblem, reportTransferError, requestDiscoveryPermissions]);
 
   const openReceive = useCallback(() => {
     setShowReceiveCode(true);
@@ -915,6 +925,8 @@ export default function App() {
                           isRefreshing,
                           discoveryEnabled,
                           statusMessage,
+                          discoveryError,
+                          reduceMotion,
                           onRefresh: handleStartDiscovery,
                           nearbyAccessMissing,
                           onSelectDevice: Platform.isTV && !selectedFiles.length ? undefined : handleStartTransferRequest,
@@ -1127,9 +1139,11 @@ export default function App() {
                     <>
                       {pickerDevices.length === 0 && (
                         <Text style={{ color: colors.textSecondary }}>
-                          {isRefreshing ? "Looking for devices…" : nearbyAccessMissing
-                            ? "Allow nearby access to find more devices, or scan a code over the local network."
-                            : "Open CrossBeam on the other device and tap Receive. Keep both devices on the same network."}
+                          {isRefreshing
+                            ? "Keep CrossBeam open on both devices."
+                            : nearbyAccessMissing
+                              ? "Allow nearby access or scan a QR code."
+                              : discoveryError ?? "Open CrossBeam on the other device and tap Receive."}
                         </Text>
                       )}
                       {!Platform.isTV && (
@@ -1145,9 +1159,16 @@ export default function App() {
                           <Text style={{ color: colors.textPrimary }}>Scan QR</Text>
                         </FocusablePressable>
                       )}
-                      {pickerDevices.length === 0 && !isRefreshing && (
-                        <FocusablePressable onPress={handleStartDiscovery} style={S.devicePickerItem}>
-                          <Text style={{ color: colors.textPrimary }}>{nearbyAccessMissing ? "Allow nearby access" : "Search again"}</Text>
+                      {(pickerDevices.length === 0 || isRefreshing) && (
+                        <FocusablePressable
+                          onPress={handleStartDiscovery}
+                          accessibilityState={{ busy: isRefreshing }}
+                          style={S.devicePickerItem}
+                        >
+                          {isRefreshing && !reduceMotion && <ActivityIndicator size="small" color={colors.accent} />}
+                          <Text style={{ color: colors.textPrimary }}>
+                            {isRefreshing ? "Searching…" : nearbyAccessMissing ? "Allow nearby access" : "Search again"}
+                          </Text>
                         </FocusablePressable>
                       )}
                       {nearbyAccessMissing && <FocusablePressable

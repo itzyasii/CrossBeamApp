@@ -251,8 +251,8 @@ export function HomeScreen({
         )}
 
         {transferError && (
-          <GlassCard style={S.transferErrorCard}>
-            <Text style={[S.transferErrorText, { color: colors.warning }]}>
+          <GlassCard padding={SPACING.sm} style={S.transferErrorCard}>
+            <Text accessibilityLiveRegion="polite" style={[S.transferErrorText, { color: colors.textPrimary }]}>
               {transferError}
             </Text>
           </GlassCard>
@@ -651,13 +651,11 @@ const S = StyleSheet.create({
   },
   transferErrorCard: {
     borderStyle: "dashed",
-    paddingVertical: SPACING.md,
   },
   transferErrorText: {
     fontSize: 13,
-    fontWeight: "800",
+    fontWeight: "600",
     textAlign: "center",
-    lineHeight: 18,
   },
 
   clipboardCard: { gap: SPACING.md, marginBottom: SPACING.xl },

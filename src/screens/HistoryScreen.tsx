@@ -36,6 +36,7 @@ import { formatBytes, formatDate } from "@/utils/helpers";
 import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
 import { transferPhaseLabel, transferRouteLabel, transferStatusLabel } from "@/utils/transferCopy";
 import { isActiveTransfer } from "@/utils/transferProgress";
+import { transferErrorSummary } from "@/utils/userMessage";
 import {
   IntegrityReport,
   platformFeatureService,
@@ -268,10 +269,7 @@ export function HistoryScreen({ transfers, onRetry, onCancel, onClearHistory, on
 
       if (!foundUri) {
         openedFileControl.current = null;
-        Alert.alert(
-          "File not found",
-          `“${fileName}” may have been moved or deleted.`,
-        );
+        Alert.alert("File not found", "File moved or deleted.");
         return;
       }
 
@@ -297,7 +295,7 @@ export function HistoryScreen({ transfers, onRetry, onCancel, onClearHistory, on
     } catch (err) {
       openedFileControl.current = null;
       console.warn(err);
-      Alert.alert("Couldn't open file", "Try opening it from your Files app.");
+      Alert.alert("Couldn't open file", "Try the Files app.");
     }
   };
 
@@ -518,7 +516,7 @@ export function HistoryScreen({ transfers, onRetry, onCancel, onClearHistory, on
                   </View>
                 </FocusablePressable>
                 {job.errorMessage && (
-                  <Text style={[S.route, { color: colors.textSecondary }]}>{job.errorMessage}</Text>
+                  <Text style={[S.route, { color: colors.textSecondary }]}>{transferErrorSummary(job.errorMessage)}</Text>
                 )}
                 {Platform.OS === "android" && partial && (
                   <Text style={[S.route, { color: colors.textSecondary }]}>

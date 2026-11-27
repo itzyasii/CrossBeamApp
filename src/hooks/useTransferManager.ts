@@ -56,7 +56,7 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
             ...job,
             status: "failed",
             retryable: Boolean(job.peerId && job.sourceFiles?.length),
-            errorMessage: "This stopped when CrossBeam closed. Tap Retry to send it again.",
+            errorMessage: "Transfer interrupted. Tap Retry.",
             updatedAt: Date.now(),
           };
           interrupted.push(restored);
@@ -115,9 +115,7 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
     setTransferStatus(null);
 
     if (Platform.isTV) {
-      setTransferError(
-        "Choose files on your phone, then send them to this TV.",
-      );
+      setTransferError("Choose files on your phone.");
       return false;
     }
 
@@ -170,7 +168,7 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
     if (isSendingRef.current || Array.from(jobs.values()).some(
       (job) => job.fromDeviceName === "This Device" && isActiveTransfer(job.status),
     )) {
-      setTransferError("A file transfer is already being sent.");
+      setTransferError("A transfer is already running.");
       return;
     }
 
@@ -215,9 +213,7 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
       });
 
       if (!target || target.availability === "unavailable") {
-        await updateRetryFailure(
-          `${targetDeviceName} isn't nearby right now. Open CrossBeam on that device, then find it and try again.`,
-        );
+        await updateRetryFailure("Open CrossBeam on the other device.");
         return;
       }
 
@@ -229,9 +225,7 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
           target.availableConnections?.includes("wifi-direct");
 
         if (!canReconnectDirectly) {
-          await updateRetryFailure(
-            `${targetDeviceName} is nearby but isn't ready yet. Keep CrossBeam open on both devices, then try again.`,
-          );
+          await updateRetryFailure("Keep CrossBeam open on both devices.");
           return;
         }
 
@@ -244,9 +238,7 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
           target = connected;
           resolvedTargetId = connected.id;
         } catch {
-          await updateRetryFailure(
-            `Couldn't reconnect to ${targetDeviceName}. Keep both devices nearby, make sure Wi-Fi is on, then try again.`,
-          );
+          await updateRetryFailure("Can't reconnect. Check Wi-Fi.");
           return;
         }
       }
@@ -256,9 +248,7 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
         const network = metered === undefined ? await Network.getNetworkStateAsync() : undefined;
         if (metered === true || (network && network.type !== Network.NetworkStateType.WIFI &&
           network.type !== Network.NetworkStateType.ETHERNET)) {
-          await updateRetryFailure(
-            "This network is limited. Allow limited networks in Settings, or connect to Wi-Fi.",
-          );
+          await updateRetryFailure("Use Wi-Fi or allow limited networks.");
           return;
         }
       }
@@ -380,7 +370,7 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
   const retryTransfer = async (id: string) => {
     const job = transfers.find((transfer) => transfer.id === id);
     if (!job?.peerId || !job.sourceFiles?.length) {
-      setTransferError("These files are no longer available. Choose them again.");
+      setTransferError("Files unavailable. Choose them again.");
       return;
     }
     if (Platform.OS === "android" && job.fileResults?.length === job.sourceFiles.length) {

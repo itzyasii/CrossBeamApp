@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: ["v*"]
 
 permissions:
   contents: read
@@ -14,6 +15,8 @@ concurrency:
 
 jobs:
   validate:
+    outputs:
+      app_version: ${{ steps.app-version.outputs.version_name }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -36,9 +39,21 @@ jobs:
       - name: Verify generated Android project is committed
         run: git diff --exit-code -- android app.json package.json
       - name: Set CI app version
+        id: app-version
         run: |
+          package_version="$(node -p "require('./package.json').version")"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            if [[ "$version" != "$package_version" ]]; then
+              echo "Release tag version $version does not match package version $package_version." >&2
+              exit 1
+            fi
+          else
+            version="${package_version}-ci.${GITHUB_RUN_NUMBER}"
+          fi
           echo "CROSSBEAM_CI_VERSION_CODE=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
-          echo "CROSSBEAM_CI_VERSION_NAME=$(node -p "require('./package.json').version")-ci.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "CROSSBEAM_CI_VERSION_NAME=${version}" >> "$GITHUB_ENV"
+          echo "version_name=${version}" >> "$GITHUB_OUTPUT"
       - name: TypeScript
         run: npm run typecheck
       - name: ESLint
@@ -70,3 +85,26 @@ jobs:
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified APK
+        uses: actions/download-artifact@v4
+        with:
+          name: crossbeam-test-apk-${{ github.run_number }}
+          path: release-assets
+      - name: Rename APK for release
+        run: mv release-assets/app-release.apk "release-assets/CrossBeam-${{ needs.validate.outputs.app_version }}.apk"
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: CrossBeam ${{ github.ref_name }}
+          body: Debug-signed Android APK for GitHub distribution.
+          files: release-assets/CrossBeam-${{ needs.validate.outputs.app_version }}.apk
+          fail_on_unmatched_files: true

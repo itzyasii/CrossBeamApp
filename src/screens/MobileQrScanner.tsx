@@ -132,14 +132,19 @@ function ScannerSession({ onBack, onPaired, isCurrent }: Props & { isCurrent: ()
             onBarcodeScanned={ready ? scan : undefined}
           />
         )}
-        <SafeAreaView style={styles.content}>
-          <View style={[styles.header, { backgroundColor: colors.background }]}>
+        <SafeAreaView
+          edges={["top", "left", "right"]}
+          style={{ backgroundColor: colors.background }}
+        >
+          <View style={styles.header}>
             <CrossBeamLogo size={32} animate={false} />
             <Text style={[styles.title, { color: colors.textPrimary }]}>Scan a device</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Close scanner" onPress={close} style={styles.close}>
               <X color={colors.textPrimary} size={24} />
             </Pressable>
           </View>
+        </SafeAreaView>
+        <SafeAreaView edges={["left", "right", "bottom"]} style={styles.content}>
           <ScrollView contentContainerStyle={styles.center} keyboardShouldPersistTaps="handled">
             {phase === "preview" && <PairingFrame size={size} />}
             <View style={styles.panel}>

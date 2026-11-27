@@ -35,6 +35,7 @@ import {
   platformFeatureService,
 } from "@/services/platformFeatureService";
 import { formatBytes } from "@/utils/helpers";
+import { getDefaultDeviceName } from "@/utils/platform";
 
 type SettingsState = {
   notifications: boolean;
@@ -233,14 +234,7 @@ export const SettingsScreen: React.FC = () => {
               {[
                 {
                   label: "Device",
-                  value:
-                    diagnostics.platform === "android-tv"
-                      ? "Android TV"
-                      : diagnostics.platform === "android"
-                        ? "Android phone"
-                        : diagnostics.platform === "ios"
-                          ? "iPhone or iPad"
-                          : "This device",
+                  value: getDefaultDeviceName(),
                 },
                 {
                   label: "Nearby sharing",

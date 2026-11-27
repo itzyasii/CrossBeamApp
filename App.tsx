@@ -573,7 +573,13 @@ export default function App() {
           </View>
 
           {showQrPairing && !isLocked && !activeApproval && !showDevicePicker && (
-            <Modal visible animationType="fade" onRequestClose={() => setShowQrPairing(false)}>
+            <Modal
+              visible
+              animationType="fade"
+              statusBarTranslucent={!Platform.isTV}
+              navigationBarTranslucent={!Platform.isTV}
+              onRequestClose={() => setShowQrPairing(false)}
+            >
               <React.Suspense fallback={<View style={[S.root, { backgroundColor: colors.background }]} />}>
                 <QRPairingScreen
                   onBack={() => setShowQrPairing(false)}

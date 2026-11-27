@@ -1,8 +1,10 @@
 import React from "react";
 import { act, create } from "react-test-renderer";
-import { AppState } from "react-native";
+import { AppState, StyleSheet } from "react-native";
 import { Camera, CameraView } from "expo-camera";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
+import { darkColors } from "@/theme/colors";
 import { MobileQrScanner } from "../MobileQrScanner";
 
 jest.mock("@/hooks/useTheme", () => ({
@@ -49,6 +51,17 @@ describe("mobile scanner lifecycle", () => {
   afterEach(async () => {
     if (screen) await act(async () => screen.unmount());
     jest.restoreAllMocks();
+  });
+
+  it("covers the top safe area with the header while the camera fills the screen", () => {
+    const camera = screen.root.findByType(CameraView);
+    const [header, content] = screen.root.findAllByType(SafeAreaView);
+
+    expect(camera.props.style).toBe(StyleSheet.absoluteFill);
+    expect(camera.parent).toBe(header.parent);
+    expect(header.props.edges).toEqual(["top", "left", "right"]);
+    expect(StyleSheet.flatten(header.props.style).backgroundColor).toBe(darkColors.background);
+    expect(content.props.edges).toEqual(["left", "right", "bottom"]);
   });
 
   it("releases the preview in the background and rechecks revoked permission", async () => {

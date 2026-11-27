@@ -16,6 +16,9 @@ export const getRuntimePlatformLabel = (): string => {
 };
 
 export const getDefaultDeviceName = (): string => {
-  if (Platform.isTV) return ExpoDevice.deviceName || "Living Room TV";
-  return ExpoDevice.deviceName || ExpoDevice.modelName || "This Device";
+  return (
+    ExpoDevice.deviceName?.trim() ||
+    ExpoDevice.modelName?.trim() ||
+    (Platform.isTV ? "Android TV" : "This device")
+  );
 };

@@ -131,6 +131,11 @@ const BOTTOM_TABS: Tab[] = ANDROID_NAVIGATION ? ["devices", "home", "history"] :
   "history",
   "settings",
 ];
+const ANDROID_TAB_LABELS: Partial<Record<Tab, string>> = {
+  devices: "Devices",
+  home: "Home",
+  history: "History",
+};
 const DISCOVERY_TAB_INDEX = TABS.findIndex((tab) => tab.id === (ANDROID_NAVIGATION ? "devices" : "discover"));
 const HISTORY_TAB_INDEX = TABS.findIndex((tab) => tab.id === "history");
 
@@ -173,6 +178,10 @@ export default function App() {
   const [targetDevice, setTargetDevice] = useState<Device | null>(null);
   const discoveryRequestPending = useRef(false);
   const insets = useSafeAreaInsets();
+  const [bottomNavHeight, setBottomNavHeight] = useState(0);
+  const bottomNavGap = ANDROID_NAVIGATION
+    ? Math.max(Platform.isTV ? SPACING.lg : SPACING.md, insets.bottom + SPACING.xs)
+    : Math.max(insets.bottom, 10);
   const [tabIndex, setTabIndex] = useState(HOME_TAB_INDEX);
   const [activeHistoryRequest, setActiveHistoryRequest] = useState(0);
   const pendingTab = useRef(HOME_TAB_INDEX);
@@ -722,7 +731,9 @@ export default function App() {
                     S.pageContent,
                     {
                       paddingTop: insets.top + 60,
-                      paddingBottom: TAB_BAR_H + insets.bottom + (activeJob ? 54 : 0),
+                      paddingBottom: ANDROID_NAVIGATION && bottomNavHeight
+                        ? bottomNavHeight + SPACING.sm
+                        : TAB_BAR_H + insets.bottom + (activeJob ? 54 : 0),
                     },
                   ]}
                 >
@@ -824,9 +835,13 @@ export default function App() {
           {/* ── Bottom Nav ── */}
           <View
             pointerEvents="box-none"
+            onLayout={ANDROID_NAVIGATION ? ({ nativeEvent }) => {
+              setBottomNavHeight(Math.ceil(nativeEvent.layout.height));
+            } : undefined}
             style={[
               S.tabBarWrap,
-              { paddingBottom: Math.max(insets.bottom, 10) },
+              ANDROID_NAVIGATION && S.androidTabBarWrap,
+              { paddingBottom: bottomNavGap },
             ]}
           >
             {activeJob && !isLocked && (
@@ -845,8 +860,8 @@ export default function App() {
                 <ChevronRight size={16} color={colors.accent} />
               </FocusablePressable>
             )}
-            <View style={S.tabBar}>
-              {ANDROID_NAVIGATION && !Platform.isTV && <View pointerEvents="none" style={[
+            <View style={[S.tabBar, ANDROID_NAVIGATION ? S.androidTabBar : S.legacyTabBar]}>
+              {ANDROID_NAVIGATION && <View pointerEvents="none" style={[
                 S.tabBarBackground,
                 { backgroundColor: colors.backgroundElevated, borderColor: colors.borderStrong },
               ]} />}
@@ -867,80 +882,90 @@ export default function App() {
                 ]}
               />}
               {BOTTOM_TABS.map((id) => {
-                if (id === "home") return <View key={id} style={S.centerGap} />;
+                if (!ANDROID_NAVIGATION && id === "home") return <View key={id} style={S.centerGap} />;
 
                 const tabIndexForItem = TABS.findIndex((tab) => tab.id === id);
                 const tab = TABS[tabIndexForItem];
                 const isActive = tabIndex === tabIndexForItem;
                 const Icon = tab.icon;
+                const label = ANDROID_NAVIGATION ? ANDROID_TAB_LABELS[id] ?? tab.label : tab.label;
+                const activeIconColor = ANDROID_NAVIGATION ? "#FFFFFF" : colors.accentLight;
+                const inactiveIconColor = ANDROID_NAVIGATION ? colors.textSecondary : colors.textMuted;
+                const icon = (
+                  <Icon
+                    size={22}
+                    color={isActive ? activeIconColor : inactiveIconColor}
+                    strokeWidth={isActive ? 2.5 : 1.8}
+                  />
+                );
 
                 return (
                   <FocusablePressable
                     key={id}
                     accessibilityRole="tab"
-                    accessibilityLabel={tab.label}
+                    accessibilityLabel={label}
                     accessibilityState={{ selected: isActive }}
                     onPress={() => {
-                      void haptics.light();
+                      if (id === "home") void haptics.medium();
+                      else void haptics.light();
                       goToTab(tabIndexForItem);
                     }}
-                    style={S.tabItem}
-                    focusedStyle={S.tabItemFocused}
+                    style={ANDROID_NAVIGATION ? S.androidTabItem : S.tabItem}
+                    focusedStyle={ANDROID_NAVIGATION ? { borderColor: colors.accent } : S.tabItemFocused}
                   >
-                    <Icon
-                      size={22}
-                      color={isActive ? colors.accentLight : colors.textMuted}
-                      strokeWidth={isActive ? 2.5 : 1.8}
-                    />
-                    {ANDROID_NAVIGATION && <Text style={{ color: isActive ? colors.textPrimary : colors.textMuted }} numberOfLines={1}>{id === "devices" ? "Devices" : "History"}</Text>}
-                    <View
-                      style={[
-                        S.tabIndicator,
-                        {
-                          backgroundColor: isActive
-                            ? colors.accentLight
-                            : "transparent",
-                        },
-                      ]}
-                    />
+                    {ANDROID_NAVIGATION ? (
+                      <>
+                        <View style={[S.androidTabIcon, isActive && { backgroundColor: colors.accent }]}>
+                          {icon}
+                        </View>
+                        <Text
+                          numberOfLines={1}
+                          style={[S.androidTabLabel, { color: isActive ? colors.textPrimary : colors.textSecondary }]}
+                        >
+                          {label}
+                        </Text>
+                      </>
+                    ) : (
+                      <>
+                        {icon}
+                        <View style={[S.tabIndicator, { backgroundColor: isActive ? colors.accentLight : "transparent" }]} />
+                      </>
+                    )}
                   </FocusablePressable>
                 );
               })}
 
-              <FocusablePressable
-                accessibilityRole="tab"
-                accessibilityLabel="Home"
-                accessibilityState={{
-                  selected: tabIndex === HOME_TAB_INDEX,
-                }}
-                onPress={() => {
-                  void haptics.medium();
-                  goToTab(HOME_TAB_INDEX);
-                }}
-                style={[
-                  S.centerTab,
-                  {
-                    backgroundColor: colors.accent,
-                    borderColor: colors.background,
-                    shadowColor: colors.accentLight,
-                  },
-                ]}
-                focusedStyle={S.centerTabFocused}
-              >
-                <Home size={27} color="#FFFFFF" strokeWidth={2.1} />
-              </FocusablePressable>
-              <View
-                pointerEvents="none"
-                style={[
-                  S.centerIndicator,
-                  {
-                    backgroundColor:
-                      tabIndex === HOME_TAB_INDEX
-                        ? colors.accentLight
-                        : "transparent",
-                  },
-                ]}
-              />
+              {!ANDROID_NAVIGATION && (
+                <>
+                  <FocusablePressable
+                    accessibilityRole="tab"
+                    accessibilityLabel="Home"
+                    accessibilityState={{ selected: tabIndex === HOME_TAB_INDEX }}
+                    onPress={() => {
+                      void haptics.medium();
+                      goToTab(HOME_TAB_INDEX);
+                    }}
+                    style={[
+                      S.centerTab,
+                      {
+                        backgroundColor: colors.accent,
+                        borderColor: colors.background,
+                        shadowColor: colors.accentLight,
+                      },
+                    ]}
+                    focusedStyle={S.centerTabFocused}
+                  >
+                    <Home size={27} color="#FFFFFF" strokeWidth={2.1} />
+                  </FocusablePressable>
+                  <View
+                    pointerEvents="none"
+                    style={[
+                      S.centerIndicator,
+                      { backgroundColor: tabIndex === HOME_TAB_INDEX ? colors.accentLight : "transparent" },
+                    ]}
+                  />
+                </>
+              )}
             </View>
           </View>
 
@@ -1400,6 +1425,7 @@ const S = StyleSheet.create({
     zIndex: 50,
     alignItems: "center",
   },
+  androidTabBarWrap: { left: SPACING.xl, right: SPACING.xl },
   activeTransferLink: {
     width: "100%",
     maxWidth: 560,
@@ -1410,13 +1436,12 @@ const S = StyleSheet.create({
     paddingVertical: 6,
     borderWidth: 1,
     borderRadius: 12,
-    marginBottom: 14,
+    marginBottom: SPACING.sm,
   },
   tabBar: {
     width: "100%",
     maxWidth: 560,
     flexDirection: "row",
-    height: 66,
     alignItems: "center",
     borderRadius: 27,
     overflow: "visible",
@@ -1425,6 +1450,14 @@ const S = StyleSheet.create({
     shadowOpacity: 0.22,
     shadowRadius: 18,
     elevation: 16,
+  },
+  legacyTabBar: { height: 66 },
+  androidTabBar: {
+    minHeight: 66,
+    padding: SPACING.xs,
+    gap: SPACING.xs,
+    alignItems: "stretch",
+    elevation: 8,
   },
   tabBarBackground: {
     ...StyleSheet.absoluteFillObject,
@@ -1441,6 +1474,28 @@ const S = StyleSheet.create({
     borderRadius: 20,
   },
   tabItemFocused: { borderWidth: 1 },
+  androidTabItem: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 56,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: SPACING.xs,
+    paddingHorizontal: SPACING.xs,
+    paddingVertical: SPACING.xs,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  androidTabIcon: {
+    width: 56,
+    maxWidth: "100%",
+    height: 30,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  androidTabLabel: { fontSize: 12, fontWeight: "700", textAlign: "center", includeFontPadding: false },
   tabIndicator: { width: 5, height: 5, borderRadius: 3 },
   centerGap: { flex: 1.08 },
   centerTab: {

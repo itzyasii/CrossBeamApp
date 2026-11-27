@@ -141,11 +141,20 @@ import * as KeepAwake from "expo-keep-awake";
 import { platformFeatureService } from "@/services/platformFeatureService";
 import { Device, SelectedFile } from "@/types/domain";
 import { IncomingTransferApprovalModal } from "@/components/IncomingTransferApprovalModal";
-import { LegalDocumentModal } from "@/components/LegalDocumentModal";
+import { LegalDocumentModal, type DocumentKind } from "@/components/LegalDocumentModal";
 import { useIncomingTransferApprovals } from "@/hooks/useIncomingTransferApprovals";
 import { PRIVACY_SECTIONS, TERMS_SECTIONS } from "@/constants/legal";
 import { startNearbyDiscovery } from "@/services/deviceDiscovery";
 import { LauncherAction, parseLauncherAction } from "@/utils/launcherActions";
+
+const DOCUMENT_SECTIONS = {
+  about: [{
+    title: "Local file sharing",
+    body: "Share files, photos, and documents directly with nearby devices over your local network.",
+  }],
+  privacy: PRIVACY_SECTIONS,
+  terms: TERMS_SECTIONS,
+};
 
 export default function App() {
   const { colors, isDark } = useTheme();
@@ -167,8 +176,10 @@ export default function App() {
   const [showReceiveCode, setShowReceiveCode] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const pairingForPicker = useRef(false);
-  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
-  const [showTermsModal, setShowTermsModal] = useState(false);
+  const [documentModal, setDocumentModal] = useState<{ kind: DocumentKind; visible: boolean }>({ kind: "about", visible: false });
+  const closeDocument = useCallback(() => {
+    setDocumentModal((current) => ({ ...current, visible: false }));
+  }, []);
   const [showDevicePicker, setShowDevicePicker] = useState(false);
   const [nearbyAccessMissing, setNearbyAccessMissing] = useState(false);
   const [targetDevice, setTargetDevice] = useState<Device | null>(null);
@@ -272,12 +283,8 @@ export default function App() {
   // Handle Back Button for TV and Android
   useEffect(() => {
     const backAction = () => {
-      if (showPrivacyModal) {
-        setShowPrivacyModal(false);
-        return true;
-      }
-      if (showTermsModal) {
-        setShowTermsModal(false);
+      if (documentModal.visible) {
+        closeDocument();
         return true;
       }
       if (showQrPairing) {
@@ -344,8 +351,8 @@ export default function App() {
     drawerOpen,
     showDevicePicker,
     showQrPairing,
-    showPrivacyModal,
-    showTermsModal,
+    documentModal.visible,
+    closeDocument,
     activeApproval,
     goToTab,
     handleApprovalAction,
@@ -1293,7 +1300,7 @@ export default function App() {
                   {ANDROID_NAVIGATION && <FocusablePressable
                     onPress={() => {
                       closeDrawer();
-                      Alert.alert("About CrossBeam", `Version ${DISPLAY_VERSION}\n\nShare files directly with nearby devices.`);
+                      setDocumentModal({ kind: "about", visible: true });
                     }}
                     style={S.legalLink}
                   >
@@ -1303,7 +1310,7 @@ export default function App() {
                   <FocusablePressable
                     onPress={() => {
                       closeDrawer();
-                      setShowPrivacyModal(true);
+                      setDocumentModal({ kind: "privacy", visible: true });
                     }}
                     style={S.legalLink}
                   >
@@ -1315,7 +1322,7 @@ export default function App() {
                   <FocusablePressable
                     onPress={() => {
                       closeDrawer();
-                      setShowTermsModal(true);
+                      setDocumentModal({ kind: "terms", visible: true });
                     }}
                     style={S.legalLink}
                   >
@@ -1356,16 +1363,11 @@ export default function App() {
           </Animated.View>}
 
           <LegalDocumentModal
-            kind="privacy"
-            visible={showPrivacyModal}
-            sections={PRIVACY_SECTIONS}
-            onClose={() => setShowPrivacyModal(false)}
-          />
-          <LegalDocumentModal
-            kind="terms"
-            visible={showTermsModal}
-            sections={TERMS_SECTIONS}
-            onClose={() => setShowTermsModal(false)}
+            kind={documentModal.kind}
+            visible={documentModal.visible}
+            sections={DOCUMENT_SECTIONS[documentModal.kind]}
+            version={DISPLAY_VERSION}
+            onClose={closeDocument}
           />
 
           {/* Incoming transfer approval modal (shows when an approval is active) */}

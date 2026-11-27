@@ -8,16 +8,25 @@ import {
   View,
 } from "react-native";
 import { BlurView } from "expo-blur";
-import { FileText, ShieldCheck, X } from "lucide-react-native";
+import { FileText, Info, ShieldCheck, X } from "lucide-react-native";
 
 import { LegalSection, LEGAL_LAST_UPDATED } from "@/constants/legal";
 import { useTheme } from "@/hooks/useTheme";
 import { FocusablePressable } from "@/components/FocusablePressable";
 
+const DOCUMENT_HEADERS = {
+  about: { title: "About CrossBeam", Icon: Info },
+  privacy: { title: "Privacy Policy", Icon: ShieldCheck },
+  terms: { title: "Terms of Service", Icon: FileText },
+};
+
+export type DocumentKind = keyof typeof DOCUMENT_HEADERS;
+
 type Props = {
-  kind: "privacy" | "terms";
+  kind: DocumentKind;
   visible: boolean;
   sections: LegalSection[];
+  version: string;
   onClose: () => void;
 };
 
@@ -25,11 +34,11 @@ export const LegalDocumentModal = ({
   kind,
   visible,
   sections,
+  version,
   onClose,
 }: Props) => {
   const { colors } = useTheme();
-  const title = kind === "privacy" ? "Privacy Policy" : "Terms of Service";
-  const Icon = kind === "privacy" ? ShieldCheck : FileText;
+  const { title, Icon } = DOCUMENT_HEADERS[kind];
 
   return (
     <Modal
@@ -56,7 +65,7 @@ export const LegalDocumentModal = ({
                 {title}
               </Text>
               <Text style={[S.updated, { color: colors.textMuted }]}>
-                Last updated {LEGAL_LAST_UPDATED}
+                {kind === "about" ? `Version ${version}` : `Last updated ${LEGAL_LAST_UPDATED}`}
               </Text>
             </View>
             <FocusablePressable
@@ -71,6 +80,7 @@ export const LegalDocumentModal = ({
           </View>
 
           <ScrollView
+            key={kind}
             style={S.scroll}
             contentContainerStyle={S.content}
             showsVerticalScrollIndicator

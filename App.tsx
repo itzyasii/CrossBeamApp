@@ -233,6 +233,10 @@ export default function App() {
   useEffect(() => {
     if (!launcherAction || isLocked) return;
     setLauncherAction(null);
+    if (launcherAction === "scan") {
+      if (!Platform.isTV) setShowQrPairing(true);
+      return;
+    }
     if (launcherAction === "history" || (launcherAction === "send" && Platform.isTV)) {
       goToTab(TABS.findIndex((tab) => tab.id === "history"));
     } else {

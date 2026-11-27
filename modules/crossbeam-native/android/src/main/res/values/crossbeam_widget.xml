@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="crossbeam_widget_label">CrossBeam actions</string>
+    <string name="crossbeam_scan_widget_label">Scan QR Code</string>
     <string name="crossbeam_action_send">Send</string>
     <string name="crossbeam_action_receive">Receive</string>
     <string name="crossbeam_action_history">History</string>
+    <string name="crossbeam_action_scan">Scan</string>
     <style name="CrossBeamWidgetAction">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">match_parent</item>

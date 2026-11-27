@@ -48,10 +48,11 @@ def main(apk_path, manifest_path, expected_abis, expected_version_code, expected
             "The launcher shortcuts are missing from MainActivity")
     require(any(has_filter(item, "android.intent.action.MAIN", "android.intent.category.LEANBACK_LAUNCHER")
                 for item in application.findall("activity-alias")), "The Android TV launcher entry is missing")
-    widget = next((item for item in application.findall("receiver")
-                   if item.get(ANDROID + "name", "").endswith(".CrossBeamQuickWidgetProvider")), None)
-    require(widget is not None and any(item.get(ANDROID + "name") == "android.appwidget.provider"
-                                        for item in widget.findall("meta-data")), "The home-screen widget is missing")
+    for provider in ("CrossBeamQuickWidgetProvider", "CrossBeamScanWidgetProvider"):
+        widget = next((item for item in application.findall("receiver")
+                       if item.get(ANDROID + "name", "").endswith("." + provider)), None)
+        require(widget is not None and any(item.get(ANDROID + "name") == "android.appwidget.provider"
+                                            for item in widget.findall("meta-data")), f"Missing widget provider: {provider}")
     print(f"Verified {Path(apk_path).name} for {', '.join(sorted(bundled_abis))}")
 
 

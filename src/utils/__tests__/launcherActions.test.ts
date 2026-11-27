@@ -11,6 +11,10 @@ describe("Android launcher and widget actions", () => {
     expect(urls.map(parseLauncherAction)).toEqual(["send", "receive", "history"]);
   });
 
+  it("routes the Scan QR Code widget URL", () => {
+    expect(parseLauncherAction("crossbeamapp://action/scan")).toBe("scan");
+  });
+
   it.each([
     "crossbeamapp://action/send?uri=content://files/1",
     "crossbeamapp://action/show",

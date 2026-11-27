@@ -1,7 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
+  AccessibilityInfo,
   Animated,
   Alert,
+  Easing,
   useWindowDimensions,
   FlatList,
   Linking,
@@ -12,6 +14,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  type LayoutRectangle,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { BlurView } from "expo-blur";
@@ -85,6 +88,9 @@ import {
 
 const DRAWER_W = 300;
 const TAB_BAR_H = 98;
+const HOME_BUTTON_RISE = 25;
+const TAB_INDICATOR_BOTTOM = 7;
+const TAB_INDICATOR_SIZE = 5;
 const DISPLAY_VERSION = (
   Application.nativeApplicationVersion ?? appConfig.expo.version
 ).replace(/-ci\.\d+$/, "");
@@ -186,9 +192,7 @@ export default function App() {
   const discoveryRequestPending = useRef(false);
   const insets = useSafeAreaInsets();
   const [bottomNavHeight, setBottomNavHeight] = useState(0);
-  const bottomNavGap = ANDROID_NAVIGATION
-    ? Math.max(Platform.isTV ? SPACING.lg : SPACING.md, insets.bottom + SPACING.xs)
-    : Math.max(insets.bottom, 10);
+  const bottomNavGap = Math.max(insets.bottom, 10);
   const [tabIndex, setTabIndex] = useState(HOME_TAB_INDEX);
   const [devicesSectionRequest, setDevicesSectionRequest] = useState<{ section: "nearby" | "saved" }>({ section: "nearby" });
   const [activeHistoryRequest, setActiveHistoryRequest] = useState(0);
@@ -198,7 +202,89 @@ export default function App() {
   const [discoveryEnabled, setDiscoveryEnabled] = useState(Platform.isTV);
   const exitPromptVisible = useRef(false);
   const pagerRef = useRef<FlatList>(null);
-  const positionedInitialTab = useRef(false);
+  const positionedPageWidth = useRef(0);
+  const pagerX = useRef(new Animated.Value(HOME_TAB_INDEX * screenWidth)).current;
+  const tvPage = useRef(new Animated.Value(HOME_TAB_INDEX)).current;
+  const tvScreenProgress = useRef(new Animated.Value(1)).current;
+  const lastTvTab = useRef(HOME_TAB_INDEX);
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const [tabCenters, setTabCenters] = useState<Partial<Record<Tab, number>>>({});
+
+  useEffect(() => {
+    if (!ANDROID_NAVIGATION) return;
+    let mounted = true;
+    let receivedChange = false;
+    const listener = AccessibilityInfo.addEventListener("reduceMotionChanged", (value) => {
+      receivedChange = true;
+      setReduceMotion(value);
+    });
+    void AccessibilityInfo.isReduceMotionEnabled().then((value) => {
+      if (mounted && !receivedChange) setReduceMotion(value);
+    }).catch(() => {});
+    return () => {
+      mounted = false;
+      listener.remove();
+    };
+  }, []);
+
+  const measureTabCenter = (tab: Tab, { x, width }: LayoutRectangle) => {
+    if (width <= 0) return;
+    const center = x + width / 2;
+    setTabCenters((current) => current[tab] === center ? current : { ...current, [tab]: center });
+  };
+
+  const followPager = useMemo(() => Animated.event(
+    [{ nativeEvent: { contentOffset: { x: pagerX } } }],
+    { useNativeDriver: true },
+  ), [pagerX]);
+
+  const movingDot = useMemo(() => {
+    if (!ANDROID_NAVIGATION || reduceMotion || screenWidth <= 0) return null;
+    const centers = TABS.map(({ id }) => tabCenters[id]);
+    if (!centers.every((center): center is number => typeof center === "number")) return null;
+    return (Platform.isTV ? tvPage : pagerX).interpolate({
+      inputRange: TABS.map((_, index) => Platform.isTV ? index : index * screenWidth),
+      outputRange: centers.map((center) => center - centers[HOME_TAB_INDEX]),
+      extrapolate: "clamp",
+    });
+  }, [pagerX, reduceMotion, screenWidth, tabCenters, tvPage]);
+
+  const pageTransitionStyles = useMemo(() => {
+    if (!ANDROID_NAVIGATION || reduceMotion || screenWidth <= 0) return [];
+    if (Platform.isTV) {
+      return TABS.map(() => ({
+        opacity: tvScreenProgress.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1] }),
+        transform: [{ translateY: tvScreenProgress.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }],
+      }));
+    }
+    return TABS.map((_, index) => ({
+      opacity: pagerX.interpolate({
+        inputRange: [(index - 1) * screenWidth, index * screenWidth, (index + 1) * screenWidth],
+        outputRange: [0.88, 1, 0.88],
+        extrapolate: "clamp",
+      }),
+    }));
+  }, [pagerX, reduceMotion, screenWidth, tvScreenProgress]);
+
+  useLayoutEffect(() => {
+    if (!ANDROID_NAVIGATION || !Platform.isTV) return;
+    const changed = lastTvTab.current !== tabIndex;
+    lastTvTab.current = tabIndex;
+    if (reduceMotion || !changed) {
+      tvPage.setValue(tabIndex);
+      tvScreenProgress.setValue(1);
+      return;
+    }
+
+    tvScreenProgress.setValue(0);
+    const timing = { duration: 210, easing: Easing.out(Easing.cubic), useNativeDriver: true };
+    const transition = Animated.parallel([
+      Animated.timing(tvPage, { ...timing, toValue: tabIndex }),
+      Animated.timing(tvScreenProgress, { ...timing, toValue: 1 }),
+    ]);
+    transition.start();
+    return () => transition.stop();
+  }, [reduceMotion, tabIndex, tvPage, tvScreenProgress]);
 
   const goToTab = useCallback((idx: number, activeTransfers = false) => {
     pairingForPicker.current = false;
@@ -206,17 +292,18 @@ export default function App() {
     setActiveHistoryRequest((request) => activeTransfers ? request + 1 : 0);
     pendingTab.current = idx;
     setTabIndex(idx);
-    if (!Platform.isTV) pagerRef.current?.scrollToIndex({ index: idx, animated: true });
-  }, []);
+    if (!Platform.isTV) pagerRef.current?.scrollToIndex({ index: idx, animated: !reduceMotion });
+  }, [reduceMotion]);
 
   const positionInitialTab = useCallback(() => {
-    if (Platform.isTV || positionedInitialTab.current) return;
-    positionedInitialTab.current = true;
+    if (Platform.isTV || screenWidth <= 0 || positionedPageWidth.current === screenWidth) return;
+    positionedPageWidth.current = screenWidth;
+    if (ANDROID_NAVIGATION) pagerX.setValue(pendingTab.current * screenWidth);
     pagerRef.current?.scrollToIndex({
       index: pendingTab.current,
       animated: false,
     });
-  }, []);
+  }, [pagerX, screenWidth]);
 
   const {
     getMissingDiscoveryPermissions,
@@ -718,7 +805,7 @@ export default function App() {
             </Modal>
           )}
 
-          <FlatList
+          <Animated.FlatList
             ref={pagerRef}
             data={Platform.isTV ? [TABS[tabIndex] ?? TABS[HOME_TAB_INDEX]] : TABS}
             keyExtractor={(t) => t.id}
@@ -731,13 +818,18 @@ export default function App() {
               index,
             })}
             onLayout={positionInitialTab}
+            onScroll={ANDROID_NAVIGATION && !Platform.isTV ? followPager : undefined}
+            scrollEventThrottle={16}
             scrollEnabled={!Platform.isTV && !isLocked}
             showsHorizontalScrollIndicator={false}
-            onMomentumScrollEnd={(e) =>
-              !Platform.isTV && setTabIndex(Math.round(e.nativeEvent.contentOffset.x / screenWidth))
-            }
-            renderItem={({ item: t }) => (
-              <View style={{ width: screenWidth }}>
+            onMomentumScrollEnd={({ nativeEvent }) => {
+              if (Platform.isTV || screenWidth <= 0) return;
+              const index = Math.max(0, Math.min(TABS.length - 1, Math.round(nativeEvent.contentOffset.x / screenWidth)));
+              pendingTab.current = index;
+              setTabIndex(index);
+            }}
+            renderItem={({ item: t, index }) => (
+              <Animated.View style={[{ width: screenWidth }, pageTransitionStyles[Platform.isTV ? tabIndex : index]]}>
                 <View
                   style={[
                     S.pageContent,
@@ -841,7 +933,7 @@ export default function App() {
                     <React.Suspense fallback={null}><SettingsScreen /></React.Suspense>
                   )}
                 </View>
-              </View>
+              </Animated.View>
             )}
           />
 
@@ -853,7 +945,6 @@ export default function App() {
             } : undefined}
             style={[
               S.tabBarWrap,
-              ANDROID_NAVIGATION && S.androidTabBarWrap,
               { paddingBottom: bottomNavGap },
             ]}
           >
@@ -873,9 +964,10 @@ export default function App() {
                 <ChevronRight size={16} color={colors.accent} />
               </FocusablePressable>
             )}
-            <View style={[S.tabBar, ANDROID_NAVIGATION ? S.androidTabBar : S.legacyTabBar]}>
-              {ANDROID_NAVIGATION && <View pointerEvents="none" style={[
+            <View pointerEvents="box-none" style={[S.tabBar, ANDROID_NAVIGATION && S.androidTabBarSpacing]}>
+              {ANDROID_NAVIGATION && !Platform.isTV && <View pointerEvents="none" style={[
                 S.tabBarBackground,
+                S.androidTabBarBackground,
                 { backgroundColor: colors.backgroundElevated, borderColor: colors.borderStrong },
               ]} />}
               {!ANDROID_NAVIGATION && !Platform.isTV && <BlurView
@@ -895,90 +987,79 @@ export default function App() {
                 ]}
               />}
               {BOTTOM_TABS.map((id) => {
-                if (!ANDROID_NAVIGATION && id === "home") return <View key={id} style={S.centerGap} />;
+                if (id === "home") return <View key={id} style={S.centerGap} />;
 
                 const tabIndexForItem = TABS.findIndex((tab) => tab.id === id);
                 const tab = TABS[tabIndexForItem];
                 const isActive = tabIndex === tabIndexForItem;
                 const Icon = tab.icon;
                 const label = ANDROID_NAVIGATION ? ANDROID_TAB_LABELS[id] ?? tab.label : tab.label;
-                const activeIconColor = ANDROID_NAVIGATION ? "#FFFFFF" : colors.accentLight;
-                const inactiveIconColor = ANDROID_NAVIGATION ? colors.textSecondary : colors.textMuted;
-                const icon = (
-                  <Icon
-                    size={22}
-                    color={isActive ? activeIconColor : inactiveIconColor}
-                    strokeWidth={isActive ? 2.5 : 1.8}
-                  />
-                );
-
                 return (
                   <FocusablePressable
                     key={id}
+                    onLayout={ANDROID_NAVIGATION ? ({ nativeEvent }) => measureTabCenter(id, nativeEvent.layout) : undefined}
                     accessibilityRole="tab"
                     accessibilityLabel={label}
                     accessibilityState={{ selected: isActive }}
                     onPress={() => {
-                      if (id === "home") void haptics.medium();
-                      else void haptics.light();
+                      void haptics.light();
                       goToTab(tabIndexForItem);
                     }}
-                    style={ANDROID_NAVIGATION ? S.androidTabItem : S.tabItem}
-                    focusedStyle={ANDROID_NAVIGATION ? { borderColor: colors.accent } : S.tabItemFocused}
+                    style={[S.tabItem, ANDROID_NAVIGATION && S.labeledTabSpacing]}
+                    focusedStyle={S.tabItemFocused}
                   >
-                    {ANDROID_NAVIGATION ? (
-                      <>
-                        <View style={[S.androidTabIcon, isActive && { backgroundColor: colors.accent }]}>
-                          {icon}
-                        </View>
-                        <Text
-                          numberOfLines={1}
-                          style={[S.androidTabLabel, { color: isActive ? colors.textPrimary : colors.textSecondary }]}
-                        >
-                          {label}
-                        </Text>
-                      </>
-                    ) : (
-                      <>
-                        {icon}
-                        <View style={[S.tabIndicator, { backgroundColor: isActive ? colors.accentLight : "transparent" }]} />
-                      </>
+                    <Icon size={22} color={isActive ? colors.accentLight : colors.textMuted} strokeWidth={isActive ? 2.5 : 1.8} />
+                    {ANDROID_NAVIGATION && (
+                      <Text numberOfLines={1} style={[S.tabLabel, { color: isActive ? colors.textPrimary : colors.textMuted }]}>
+                        {label}
+                      </Text>
                     )}
+                    {!movingDot && <View pointerEvents="none" style={[
+                      S.tabIndicator,
+                      ANDROID_NAVIGATION && S.alignedTabIndicator,
+                      { backgroundColor: isActive ? colors.accentLight : "transparent" },
+                    ]} />}
                   </FocusablePressable>
                 );
               })}
 
-              {!ANDROID_NAVIGATION && (
-                <>
-                  <FocusablePressable
-                    accessibilityRole="tab"
-                    accessibilityLabel="Home"
-                    accessibilityState={{ selected: tabIndex === HOME_TAB_INDEX }}
-                    onPress={() => {
-                      void haptics.medium();
-                      goToTab(HOME_TAB_INDEX);
-                    }}
-                    style={[
-                      S.centerTab,
-                      {
-                        backgroundColor: colors.accent,
-                        borderColor: colors.background,
-                        shadowColor: colors.accentLight,
-                      },
-                    ]}
-                    focusedStyle={S.centerTabFocused}
-                  >
-                    <Home size={27} color="#FFFFFF" strokeWidth={2.1} />
-                  </FocusablePressable>
-                  <View
-                    pointerEvents="none"
-                    style={[
-                      S.centerIndicator,
-                      { backgroundColor: tabIndex === HOME_TAB_INDEX ? colors.accentLight : "transparent" },
-                    ]}
-                  />
-                </>
-              )}
+              <FocusablePressable
+                onLayout={ANDROID_NAVIGATION ? ({ nativeEvent }) => measureTabCenter("home", nativeEvent.layout) : undefined}
+                accessibilityRole="tab"
+                accessibilityLabel="Home"
+                accessibilityState={{ selected: tabIndex === HOME_TAB_INDEX }}
+                onPress={() => {
+                  void haptics.medium();
+                  goToTab(HOME_TAB_INDEX);
+                }}
+                style={[
+                  S.centerTab,
+                  ANDROID_NAVIGATION && S.androidCenterTab,
+                  {
+                    backgroundColor: colors.accent,
+                    borderColor: colors.background,
+                    shadowColor: colors.accentLight,
+                  },
+                ]}
+                focusedStyle={S.centerTabFocused}
+              >
+                <Home size={27} color="#FFFFFF" strokeWidth={2.1} />
+              </FocusablePressable>
+              {movingDot ? <Animated.View
+                pointerEvents="none"
+                style={[
+                  S.tabIndicator,
+                  S.alignedTabIndicator,
+                  { backgroundColor: colors.accentLight, transform: [{ translateX: movingDot }] },
+                ]}
+              /> : <View
+                pointerEvents="none"
+                style={[
+                  S.tabIndicator,
+                  S.alignedTabIndicator,
+                  { backgroundColor: tabIndex === HOME_TAB_INDEX ? colors.accentLight : "transparent" },
+                ]}
+              />}
             </View>
           </View>
 
@@ -1438,7 +1519,6 @@ const S = StyleSheet.create({
     zIndex: 50,
     alignItems: "center",
   },
-  androidTabBarWrap: { left: SPACING.xl, right: SPACING.xl },
   activeTransferLink: {
     width: "100%",
     maxWidth: 560,
@@ -1455,6 +1535,7 @@ const S = StyleSheet.create({
     width: "100%",
     maxWidth: 560,
     flexDirection: "row",
+    height: 66,
     alignItems: "center",
     borderRadius: 27,
     overflow: "visible",
@@ -1464,13 +1545,11 @@ const S = StyleSheet.create({
     shadowRadius: 18,
     elevation: 16,
   },
-  legacyTabBar: { height: 66 },
-  androidTabBar: {
-    minHeight: 66,
-    padding: SPACING.xs,
-    gap: SPACING.xs,
+  androidTabBarSpacing: {
+    height: "auto",
+    minHeight: 66 + HOME_BUTTON_RISE,
+    paddingTop: HOME_BUTTON_RISE,
     alignItems: "stretch",
-    elevation: 8,
   },
   tabBarBackground: {
     ...StyleSheet.absoluteFillObject,
@@ -1478,6 +1557,7 @@ const S = StyleSheet.create({
     borderWidth: 1,
     overflow: "hidden",
   },
+  androidTabBarBackground: { top: HOME_BUTTON_RISE },
   tabItem: {
     flex: 1,
     height: 58,
@@ -1487,33 +1567,21 @@ const S = StyleSheet.create({
     borderRadius: 20,
   },
   tabItemFocused: { borderWidth: 1 },
-  androidTabItem: {
-    flex: 1,
+  labeledTabSpacing: {
+    height: "auto",
     minWidth: 0,
-    minHeight: 56,
-    alignItems: "center",
-    justifyContent: "center",
     gap: SPACING.xs,
     paddingHorizontal: SPACING.xs,
-    paddingVertical: SPACING.xs,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "transparent",
+    paddingTop: SPACING.xs,
+    paddingBottom: TAB_INDICATOR_BOTTOM + TAB_INDICATOR_SIZE + SPACING.xs,
   },
-  androidTabIcon: {
-    width: 56,
-    maxWidth: "100%",
-    height: 30,
-    borderRadius: 15,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  androidTabLabel: { fontSize: 12, fontWeight: "700", textAlign: "center", includeFontPadding: false },
-  tabIndicator: { width: 5, height: 5, borderRadius: 3 },
+  tabLabel: { textAlign: "center", includeFontPadding: false },
+  tabIndicator: { width: TAB_INDICATOR_SIZE, height: TAB_INDICATOR_SIZE, borderRadius: 3 },
+  alignedTabIndicator: { position: "absolute", bottom: TAB_INDICATOR_BOTTOM, left: "50%", marginLeft: -TAB_INDICATOR_SIZE / 2 },
   centerGap: { flex: 1.08 },
   centerTab: {
     position: "absolute",
-    top: -25,
+    top: -HOME_BUTTON_RISE,
     left: "50%",
     width: 68,
     height: 68,
@@ -1527,16 +1595,8 @@ const S = StyleSheet.create({
     shadowRadius: 12,
     elevation: 18,
   },
+  androidCenterTab: { top: 0 },
   centerTabFocused: { borderWidth: 7 },
-  centerIndicator: {
-    position: "absolute",
-    bottom: 7,
-    left: "50%",
-    width: 5,
-    height: 5,
-    marginLeft: -2.5,
-    borderRadius: 3,
-  },
 
   lockScreen: {
     ...StyleSheet.absoluteFillObject,

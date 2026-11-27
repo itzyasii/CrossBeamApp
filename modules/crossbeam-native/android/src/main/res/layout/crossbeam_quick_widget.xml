@@ -6,7 +6,21 @@
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:padding="4dp">
-    <TextView android:id="@+id/crossbeam_widget_send" style="@style/CrossBeamWidgetAction" android:text="@string/crossbeam_action_send" />
-    <TextView android:id="@+id/crossbeam_widget_receive" style="@style/CrossBeamWidgetAction" android:text="@string/crossbeam_action_receive" />
-    <TextView android:id="@+id/crossbeam_widget_history" style="@style/CrossBeamWidgetAction" android:text="@string/crossbeam_action_history" />
+    <TextView
+        android:id="@+id/crossbeam_widget_send"
+        style="@style/CrossBeamWidgetAction"
+        android:drawableTop="@drawable/crossbeam_ic_send"
+        android:text="@string/crossbeam_action_send" />
+
+    <TextView
+        android:id="@+id/crossbeam_widget_receive"
+        style="@style/CrossBeamWidgetAction"
+        android:drawableTop="@drawable/crossbeam_ic_receive"
+        android:text="@string/crossbeam_action_receive" />
+
+    <TextView
+        android:id="@+id/crossbeam_widget_history"
+        style="@style/CrossBeamWidgetAction"
+        android:drawableTop="@drawable/crossbeam_ic_history"
+        android:text="@string/crossbeam_action_history" />
 </LinearLayout>

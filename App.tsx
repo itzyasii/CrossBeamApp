@@ -21,6 +21,7 @@ import * as SystemUI from "expo-system-ui";
 import * as DeviceInfo from "expo-device";
 import * as Application from "expo-application";
 import * as ScreenOrientation from "expo-screen-orientation";
+import appConfig from "./app.json";
 
 import { HomeScreen } from "@/screens/HomeScreen";
 
@@ -79,8 +80,9 @@ import {
 
 const DRAWER_W = 300;
 const TAB_BAR_H = 98;
-const DISPLAY_VERSION = Application.nativeApplicationVersion ?? "1.0.0";
-const DISPLAY_BUILD = Application.nativeBuildVersion;
+const DISPLAY_VERSION = (
+  Application.nativeApplicationVersion ?? appConfig.expo.version
+).replace(/-ci\.\d+$/, "");
 
 const canSendTo = (device: Device) =>
   device.availability !== "unavailable" &&
@@ -913,7 +915,6 @@ export default function App() {
                   <CrossBeamWordmark width={220} />
                   <Text style={[S.drawerVersion, { color: DRAWER_TEXT_MUTED }]}>
                     Version {DISPLAY_VERSION}
-                    {DISPLAY_BUILD ? ` (${DISPLAY_BUILD})` : ""}
                   </Text>
                 </View>
 

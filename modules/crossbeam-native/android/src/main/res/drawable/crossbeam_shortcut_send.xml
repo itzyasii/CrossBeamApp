@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/crossbeam_shortcut_background" />
+    <item
+        android:width="24dp"
+        android:height="24dp"
+        android:drawable="@drawable/crossbeam_ic_send"
+        android:gravity="center" />
+</layer-list>

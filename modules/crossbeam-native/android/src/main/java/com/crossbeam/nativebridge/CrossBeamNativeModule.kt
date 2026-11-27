@@ -544,7 +544,7 @@ class CrossBeamNativeModule : Module() {
       val context = appContext() ?: throw IllegalStateException("App context is unavailable")
       startTransferServer()
       val host = localIpv4Address()
-        ?: throw IllegalStateException("Connect this TV to Wi-Fi before creating a pairing code")
+        ?: throw IllegalStateException("Connect this device to the local network before creating a pairing code")
       mapOf(
         "scheme" to "crossbeam-pair",
         "version" to 1,
@@ -1391,7 +1391,7 @@ class CrossBeamNativeModule : Module() {
       val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
       val sendBufferSize = if (activityManager?.isLowRamDevice == true) 256 * 1024 else transferChunkSize
       try {
-        emitTransfer(transferId, peerId, null, 0, 0, "in-progress", null)
+        emitTransfer(transferId, peerId, null, 0, 0, "queued", null)
         val outgoingFiles = files.map { file ->
           if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()
           val name = sanitizeFileName(file["name"] as? String ?: "received-file")
@@ -1436,6 +1436,7 @@ class CrossBeamNativeModule : Module() {
               }
               output.flush()
 
+              emitTransfer(transferId, peerId, null, 0L, totalBytes, "queued", null, phase = "waiting-for-approval")
               val accepted = socketInput.readBoolean()
               val approvalMessage = socketInput.readUTF()
               if (!accepted) {
@@ -1443,6 +1444,7 @@ class CrossBeamNativeModule : Module() {
                   approvalMessage.ifBlank { "Transfer rejected by receiver" }
                 )
               }
+              emitTransfer(transferId, peerId, null, 0L, totalBytes, "in-progress", null)
 
               outgoingFiles.forEachIndexed { index, file ->
                 val name = file.name
@@ -1546,6 +1548,9 @@ class CrossBeamNativeModule : Module() {
                   } ?: throw IllegalArgumentException("Unable to open file: $name")
                 }
 
+                if (index == outgoingFiles.lastIndex) {
+                  emitTransfer(transferId, peerId, null, transferred, totalBytes, "in-progress", null, phase = "verifying")
+                }
                 val fileCommitted = socketInput.readBoolean()
                 val commitMessage = socketInput.readUTF()
                 if (!fileCommitted) {
@@ -1847,7 +1852,10 @@ class CrossBeamNativeModule : Module() {
 
             beginForegroundTransfer(context)
             foregroundStarted = true
-            emitTransfer(transferId, peerId, null, 0, batchTotal, "in-progress", null)
+            emitTransfer(
+              transferId, peerId, null, 0, batchTotal, "in-progress", null,
+              batchFileNames = pendingFiles.map { it.name }
+            )
             var lastNotification = 0L
             var lastProgressEvent = 0L
             var chunk = ByteArray(0)
@@ -1917,6 +1925,9 @@ class CrossBeamNativeModule : Module() {
                 }
               }
 
+              if (index == pendingFiles.lastIndex) {
+                emitTransfer(transferId, peerId, null, batchTransferred, batchTotal, "in-progress", null, phase = "verifying")
+              }
               if (!partial.exists()) partial.createNewFile()
               if (partial.length() != header.size) {
                 throw IllegalStateException("Received file size mismatch")
@@ -2130,7 +2141,9 @@ class CrossBeamNativeModule : Module() {
     checksum: String? = null,
     integrityVerified: Boolean? = null,
     fileIndex: Int? = null,
-    fileSize: Long? = null
+    fileSize: Long? = null,
+    phase: String? = null,
+    batchFileNames: List<String>? = null
   ) {
     sendEvent(
       "onTransferProgress",
@@ -2144,6 +2157,8 @@ class CrossBeamNativeModule : Module() {
         "bytesTransferred" to bytesTransferred,
         "totalBytes" to totalBytes,
         "status" to status,
+        "phase" to phase,
+        "batchFileNames" to batchFileNames,
         "errorMessage" to errorMessage,
         "savedFilePath" to savedFilePath,
         "checksum" to checksum,

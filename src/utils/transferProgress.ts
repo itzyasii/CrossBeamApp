@@ -56,6 +56,8 @@ export function applyTransferProgress(
     }
   }
   const knownFiles = fileResults.filter(Boolean);
+  const knownNames = knownFiles.map((file) => file.name);
+  const declaredNames = event.batchFileNames ?? previous?.fileNames ?? [];
   const savedFilePaths = event.savedFilePath
     ? [...new Set([...(previous?.savedFilePaths ?? []), event.savedFilePath])]
     : previous?.savedFilePaths;
@@ -66,13 +68,14 @@ export function applyTransferProgress(
     peerId: previous?.peerId ?? event.peerId,
     fromDeviceName: previous?.fromDeviceName ?? peerName,
     toDeviceName: previous?.toDeviceName ?? "This Device",
-    fileName: knownFiles[0]?.name ?? previous?.fileName ?? event.fileName,
-    fileNames: knownFiles.length ? knownFiles.map((file) => file.name) : (previous?.fileNames ?? []),
+    fileName: knownFiles[0]?.name ?? declaredNames[0] ?? previous?.fileName ?? event.fileName,
+    fileNames: declaredNames.length > knownNames.length ? declaredNames : knownNames,
     sizeBytes: totalBytes,
     bytesTransferred,
     totalBytes,
     progress,
     status: event.status,
+    phase: terminal ? undefined : event.phase ?? undefined,
     encrypted: previous?.encrypted ?? false,
     startedAt: previous?.startedAt ?? now,
     updatedAt: now,

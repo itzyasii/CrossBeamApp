@@ -98,7 +98,7 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
       if (updated === existing) return;
       jobs.set(updated.id, updated);
       dirty.add(updated.id);
-      if (!isActiveTransfer(updated.status) || event.savedFilePath) flush();
+      if (!isActiveTransfer(updated.status) || event.savedFilePath || updated.phase !== existing?.phase) flush();
       else timer ??= setTimeout(flush, 250);
     });
     return () => {
@@ -118,7 +118,7 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
       setTransferError(
         "Choose files on your phone, then send them to this TV.",
       );
-      return;
+      return false;
     }
 
     let result: DocumentPicker.DocumentPickerResult;
@@ -129,10 +129,10 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
       });
     } catch (error) {
       setTransferError(friendlyErrorMessage(error, "file"));
-      return;
+      return false;
     }
 
-    if (result.canceled) return;
+    if (result.canceled || !result.assets.length) return false;
 
     setSelectedFiles(
       result.assets.map((asset) => ({
@@ -143,6 +143,7 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
         uri: asset.uri,
       })),
     );
+    return true;
   };
 
   const addSelectedFiles = (files: SelectedFile[]) => {

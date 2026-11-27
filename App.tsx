@@ -15,10 +15,9 @@ import {
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { BlurView } from "expo-blur";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import * as NavigationBar from "expo-navigation-bar";
 import * as SystemUI from "expo-system-ui";
-import * as DeviceInfo from "expo-device";
 import * as Application from "expo-application";
 import * as ScreenOrientation from "expo-screen-orientation";
 import appConfig from "./app.json";
@@ -45,6 +44,9 @@ const QRPairingScreen = React.lazy(() =>
     default: m.QRPairingScreen,
   })),
 );
+const ReceiveCodeScreen = React.lazy(() =>
+  import("@/screens/QRPairingScreen").then(({ DevicePairingCode }) => ({ default: DevicePairingCode })),
+);
 import { CrossBeamLogo, CrossBeamWordmark } from "@/components/CrossBeamLogo";
 import { useDeviceDiscovery } from "@/hooks/useDeviceDiscovery";
 import { useTheme } from "@/hooks/useTheme";
@@ -63,7 +65,9 @@ import {
   Activity,
   ShieldCheck,
   ChevronRight,
+  Info,
   Menu,
+  ScanLine,
   Wifi,
   FileText,
   X,
@@ -85,14 +89,16 @@ const DISPLAY_VERSION = (
   Application.nativeApplicationVersion ?? appConfig.expo.version
 ).replace(/-ci\.\d+$/, "");
 
-const canSendTo = (device: Device) =>
-  device.availability !== "unavailable" &&
-  Boolean(device.isTransferReady || device.connection === "wifi-direct" || device.wifiDirectAddress);
+import { canSendTo, deviceReadinessLabel } from "@/utils/deviceReadiness";
+import { getDefaultDeviceName } from "@/utils/platform";
+import { isActiveTransfer } from "@/utils/transferProgress";
+import { transferPhaseLabel } from "@/utils/transferCopy";
 
 type Tab = "home" | "discover" | "devices" | "history" | "settings";
 type TabConfig = { id: Tab; icon: any; label: string; desc: string };
 
-const TABS: TabConfig[] = [
+const ANDROID_NAVIGATION = Platform.OS === "android";
+const NAVIGATION_ITEMS: TabConfig[] = [
   { id: "discover", icon: Radar, label: "FIND", desc: "Nearby devices" },
   { id: "devices", icon: Users, label: "SAVED", desc: "Remembered devices" },
   { id: "home", icon: Home, label: "HOME", desc: "Send and receive" },
@@ -109,16 +115,24 @@ const TABS: TabConfig[] = [
     desc: "Preferences",
   },
 ];
+const TABS = ANDROID_NAVIGATION
+  ? NAVIGATION_ITEMS.filter(({ id }) => id !== "discover" && id !== "settings")
+  : NAVIGATION_ITEMS;
+const DRAWER_ITEMS = ANDROID_NAVIGATION
+  ? NAVIGATION_ITEMS.filter(({ id }) => id === "settings")
+  : NAVIGATION_ITEMS;
 
 const HOME_TAB_INDEX = TABS.findIndex((tab) => tab.id === "home");
 
-const BOTTOM_TABS: Tab[] = [
+const BOTTOM_TABS: Tab[] = ANDROID_NAVIGATION ? ["devices", "home", "history"] : [
   "discover",
   "devices",
   "home",
   "history",
   "settings",
 ];
+const DISCOVERY_TAB_INDEX = TABS.findIndex((tab) => tab.id === (ANDROID_NAVIGATION ? "devices" : "discover"));
+const HISTORY_TAB_INDEX = TABS.findIndex((tab) => tab.id === "history");
 
 import { Modal, BackHandler } from "react-native";
 import { FocusablePressable } from "@/components/FocusablePressable";
@@ -149,13 +163,18 @@ export default function App() {
   const { authenticate } = useBiometrics();
   const [isLocked, setIsLocked] = useState(false);
   const [showQrPairing, setShowQrPairing] = useState(false);
+  const [showReceiveCode, setShowReceiveCode] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const pairingForPicker = useRef(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [showDevicePicker, setShowDevicePicker] = useState(false);
+  const [nearbyAccessMissing, setNearbyAccessMissing] = useState(false);
   const [targetDevice, setTargetDevice] = useState<Device | null>(null);
   const discoveryRequestPending = useRef(false);
   const insets = useSafeAreaInsets();
   const [tabIndex, setTabIndex] = useState(HOME_TAB_INDEX);
+  const [activeHistoryRequest, setActiveHistoryRequest] = useState(0);
   const pendingTab = useRef(HOME_TAB_INDEX);
   const [launcherAction, setLauncherAction] = useState<LauncherAction | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -164,8 +183,10 @@ export default function App() {
   const pagerRef = useRef<FlatList>(null);
   const positionedInitialTab = useRef(false);
 
-  const goToTab = useCallback((idx: number) => {
+  const goToTab = useCallback((idx: number, activeTransfers = false) => {
+    pairingForPicker.current = false;
     setShowQrPairing(false);
+    setActiveHistoryRequest((request) => activeTransfers ? request + 1 : 0);
     pendingTab.current = idx;
     setTabIndex(idx);
     if (!Platform.isTV) pagerRef.current?.scrollToIndex({ index: idx, animated: true });
@@ -208,7 +229,9 @@ export default function App() {
     activeTransferExists,
     clearHistory,
     reportTransferError,
-  } = useTransferManager(devices, !Platform.isTV || TABS[tabIndex]?.id === "history");
+  } = useTransferManager(devices, !Platform.isTV || tabIndex === HISTORY_TAB_INDEX);
+  const activeJobs = ANDROID_NAVIGATION ? transfers.filter((job) => isActiveTransfer(job.status)) : [];
+  const activeJob = activeJobs[0];
 
   useEffect(() => {
     if (Platform.OS !== "android") return;
@@ -230,22 +253,6 @@ export default function App() {
       subscriber.remove();
     };
   }, []);
-
-  useEffect(() => {
-    if (!launcherAction || isLocked) return;
-    setLauncherAction(null);
-    if (launcherAction === "scan") {
-      if (!Platform.isTV) setShowQrPairing(true);
-      return;
-    }
-    if (launcherAction === "history" || (launcherAction === "send" && Platform.isTV)) {
-      goToTab(TABS.findIndex((tab) => tab.id === "history"));
-    } else {
-      goToTab(HOME_TAB_INDEX);
-      if (launcherAction === "receive") setDiscoveryEnabled(true);
-      else void pickFiles();
-    }
-  }, [goToTab, isLocked, launcherAction, pickFiles]);
 
   useEffect(() => {
     if (!Platform.isTV) return;
@@ -281,6 +288,10 @@ export default function App() {
       }
       if (drawerOpen) {
         closeDrawer();
+        return true;
+      }
+      if (ANDROID_NAVIGATION && tabIndex !== HOME_TAB_INDEX) {
+        goToTab(HOME_TAB_INDEX);
         return true;
       }
       if (Platform.isTV) return false;
@@ -330,7 +341,9 @@ export default function App() {
     showPrivacyModal,
     showTermsModal,
     activeApproval,
+    goToTab,
     handleApprovalAction,
+    tabIndex,
   ]);
 
   useEffect(() => {
@@ -365,8 +378,11 @@ export default function App() {
     if (discoveryRequestPending.current) return;
     discoveryRequestPending.current = true;
     try {
-      if ((await getMissingDiscoveryPermissions()).length > 0) {
-        await requestDiscoveryPermissions();
+      if (!Platform.isTV && (await getMissingDiscoveryPermissions()).length > 0) {
+        const granted = await requestDiscoveryPermissions();
+        if (ANDROID_NAVIGATION && !Platform.isTV) setNearbyAccessMissing(!granted);
+      } else {
+        setNearbyAccessMissing(false);
       }
       // A second start lets optional transports pick up any newly granted permissions.
       await startNearbyDiscovery();
@@ -378,6 +394,40 @@ export default function App() {
     }
   }, [getMissingDiscoveryPermissions, refreshDevices, reportTransferError, requestDiscoveryPermissions]);
 
+  const openReceive = useCallback(() => {
+    setShowReceiveCode(true);
+    void handleStartDiscovery();
+  }, [handleStartDiscovery]);
+
+  const openDevicePicker = useCallback(() => {
+    setShowDevicePicker(true);
+    void handleStartDiscovery();
+  }, [handleStartDiscovery]);
+
+  const pickFilesForSend = useCallback(async () => {
+    const picked = await pickFiles();
+    if (picked && ANDROID_NAVIGATION) openDevicePicker();
+  }, [openDevicePicker, pickFiles]);
+
+  useEffect(() => {
+    if (!launcherAction || isLocked) return;
+    setLauncherAction(null);
+    if (launcherAction === "scan") {
+      if (!Platform.isTV) setShowQrPairing(true);
+      return;
+    }
+    if (launcherAction === "history" || (launcherAction === "send" && Platform.isTV)) {
+      goToTab(HISTORY_TAB_INDEX);
+      return;
+    }
+    goToTab(HOME_TAB_INDEX);
+    if (launcherAction === "receive") {
+      if (!Platform.isTV) openReceive();
+      else setDiscoveryEnabled(true);
+    } else {
+      void pickFilesForSend();
+    }
+  }, [goToTab, isLocked, launcherAction, openReceive, pickFilesForSend]);
 
   const drawerX = useRef(new Animated.Value(-DRAWER_W)).current;
   const overlayOpacity = useRef(new Animated.Value(0)).current;
@@ -426,28 +476,46 @@ export default function App() {
 
   const handleDiscoveryPress = () => {
     void haptics.medium();
-    goToTab(TABS.findIndex((tab) => tab.id === "discover"));
+    goToTab(DISCOVERY_TAB_INDEX);
+  };
+
+  const finishPairing = (paired: boolean) => {
+    setShowQrPairing(false);
+    if (pairingForPicker.current) {
+      pairingForPicker.current = false;
+      setShowDevicePicker(true);
+    } else if (paired) {
+      goToTab(DISCOVERY_TAB_INDEX);
+    }
+    if (paired) void handleStartDiscovery();
   };
 
   const sendToDevice = useCallback(
     async (device: Device) => {
       setTargetDevice(device);
       setShowDevicePicker(false);
+      if (ANDROID_NAVIGATION) goToTab(HOME_TAB_INDEX);
       await startTransfer(device.id, device.name);
     },
-    [startTransfer],
+    [goToTab, startTransfer],
   );
 
   const handleStartTransferRequest = useCallback(
     (deviceId?: string) => {
+      const device = deviceId ? devices.find((item) => item.id === deviceId) : undefined;
       if (!selectedFiles.length) {
+        if (ANDROID_NAVIGATION && device) setTargetDevice(device);
         goToTab(HOME_TAB_INDEX);
-        if (!Platform.isTV) void pickFiles();
+        if (!Platform.isTV) void pickFilesForSend();
         return;
       }
       if (deviceId) {
-        const device = devices.find((item) => item.id === deviceId);
-        if (device) void sendToDevice(device);
+        if (device && (!ANDROID_NAVIGATION || canSendTo(device))) void sendToDevice(device);
+        else if (ANDROID_NAVIGATION) openDevicePicker();
+        return;
+      }
+      if (ANDROID_NAVIGATION) {
+        openDevicePicker();
         return;
       }
       const available = devices.filter(canSendTo);
@@ -455,10 +523,10 @@ export default function App() {
       else if (available.length === 1) void sendToDevice(available[0]);
       else {
         setDiscoveryEnabled(true);
-        goToTab(TABS.findIndex((tab) => tab.id === "discover"));
+        goToTab(DISCOVERY_TAB_INDEX);
       }
     },
-    [devices, goToTab, pickFiles, selectedFiles.length, sendToDevice],
+    [devices, goToTab, openDevicePicker, pickFilesForSend, selectedFiles.length, sendToDevice],
   );
 
   const selectReceivedFiles = (files: SelectedFile[]) => {
@@ -484,6 +552,11 @@ export default function App() {
       selectedFiles,
     );
   }, [selectedFiles]);
+
+  const pickerDevices = showDevicePicker ? devices.filter(canSendTo) : [];
+  if (ANDROID_NAVIGATION && targetDevice) {
+    pickerDevices.sort((left, right) => Number(right.id === targetDevice.id) - Number(left.id === targetDevice.id));
+  }
 
   // Main app swipe gesture (new API)
   const mainSwipeGesture = Gesture.Pan().enabled(!Platform.isTV && !showQrPairing).runOnJS(true)
@@ -583,17 +656,44 @@ export default function App() {
               animationType="fade"
               statusBarTranslucent={!Platform.isTV}
               navigationBarTranslucent={!Platform.isTV}
-              onRequestClose={() => setShowQrPairing(false)}
+              onRequestClose={() => finishPairing(false)}
             >
               <React.Suspense fallback={<View style={[S.root, { backgroundColor: colors.background }]} />}>
                 <QRPairingScreen
-                  onBack={() => setShowQrPairing(false)}
-                  onPaired={() => {
-                    goToTab(TABS.findIndex((tab) => tab.id === "discover"));
-                    void handleStartDiscovery();
-                  }}
+                  onBack={() => finishPairing(false)}
+                  onPaired={() => finishPairing(true)}
                 />
               </React.Suspense>
+            </Modal>
+          )}
+          {showReceiveCode && !isLocked && !activeApproval && !showQrPairing && !showDevicePicker && (
+            <Modal visible animationType="fade" onRequestClose={() => setShowReceiveCode(false)}>
+              <React.Suspense fallback={<View style={[S.root, { backgroundColor: colors.background }]} />}>
+                <ReceiveCodeScreen onBack={() => setShowReceiveCode(false)} mobile />
+              </React.Suspense>
+            </Modal>
+          )}
+          {showSettings && !isLocked && !activeApproval && !showQrPairing && !showReceiveCode && !showDevicePicker && (
+            <Modal
+              visible
+              animationType="fade"
+              statusBarTranslucent={!Platform.isTV}
+              navigationBarTranslucent={!Platform.isTV}
+              onRequestClose={() => setShowSettings(false)}
+            >
+              <SafeAreaProvider>
+                <SafeAreaView style={[S.pageContent, { backgroundColor: colors.background }]}>
+                  <FocusablePressable
+                    accessibilityLabel="Close settings"
+                    hasTVPreferredFocus={Platform.isTV}
+                    onPress={() => setShowSettings(false)}
+                    style={[S.modalClose, { alignSelf: "flex-end" }]}
+                  >
+                    <X size={24} color={colors.textPrimary} />
+                  </FocusablePressable>
+                  <React.Suspense fallback={null}><SettingsScreen /></React.Suspense>
+                </SafeAreaView>
+              </SafeAreaProvider>
             </Modal>
           )}
 
@@ -622,7 +722,7 @@ export default function App() {
                     S.pageContent,
                     {
                       paddingTop: insets.top + 60,
-                      paddingBottom: TAB_BAR_H + insets.bottom,
+                      paddingBottom: TAB_BAR_H + insets.bottom + (activeJob ? 54 : 0),
                     },
                   ]}
                 >
@@ -637,18 +737,19 @@ export default function App() {
                       isRefreshing={isRefreshing}
                       discoveryEnabled={discoveryEnabled}
                       discoveryStatus={statusMessage}
-                      onEnableReceiving={() => setDiscoveryEnabled(true)}
+                      onEnableReceiving={ANDROID_NAVIGATION ? openReceive : () => setDiscoveryEnabled(true)}
                       approvals={approvals}
                       onApprovalAction={handleApprovalAction}
                       onCreateClipboardBeam={handleCreateClipboardBeam}
                       onSaveCollection={handleSaveCollection}
-                      receiverDeviceName={DeviceInfo.deviceName || "Android TV"}
+                      receiverDeviceName={getDefaultDeviceName()}
+                      preferTVHistoryControl={Platform.isTV && !activeApproval}
                       onStartDiscovery={handleStartDiscovery}
-                      onPickFiles={pickFiles}
+                      onPickFiles={pickFilesForSend}
                       onStartTransfer={handleStartTransferRequest}
                       onOpenScanner={() => setShowQrPairing(true)}
                       onGoToTab={(id) =>
-                        goToTab(TABS.findIndex((x) => x.id === id))
+                        goToTab(id === "discover" ? DISCOVERY_TAB_INDEX : TABS.findIndex((x) => x.id === id))
                       }
                       onClearFiles={clearSelectedFiles}
                       onCancelTransfer={cancelTransfer}
@@ -682,6 +783,15 @@ export default function App() {
                     >
                       <DevicesScreen
                         onPairDevice={() => setShowQrPairing(true)}
+                        nearby={ANDROID_NAVIGATION ? {
+                          devices,
+                          isRefreshing,
+                          discoveryEnabled,
+                          statusMessage,
+                          onRefresh: handleStartDiscovery,
+                          nearbyAccessMissing,
+                          onSelectDevice: Platform.isTV && !selectedFiles.length ? undefined : handleStartTransferRequest,
+                        } : undefined}
                       />
                     </React.Suspense>
                   )}
@@ -696,6 +806,8 @@ export default function App() {
                       <HistoryScreen
                         transfers={transfers}
                         onRetry={retryTransfer}
+                        onCancel={ANDROID_NAVIGATION ? cancelTransfer : undefined}
+                        activeRequest={activeHistoryRequest}
                         onClearHistory={clearHistory}
                         onSendReceivedFiles={selectReceivedFiles}
                       />
@@ -717,8 +829,28 @@ export default function App() {
               { paddingBottom: Math.max(insets.bottom, 10) },
             ]}
           >
+            {activeJob && !isLocked && (
+              <FocusablePressable
+                accessibilityLabel={`${transferPhaseLabel(activeJob)}. Open transfer history`}
+                onPress={() => goToTab(HISTORY_TAB_INDEX, true)}
+                style={[S.activeTransferLink, { backgroundColor: colors.backgroundElevated, borderColor: colors.borderStrong }]}
+              >
+                <Activity size={19} color={colors.accent} />
+                <View style={{ flex: 1 }}>
+                  <Text numberOfLines={1} style={{ color: colors.textPrimary, fontWeight: "700" }}>{transferPhaseLabel(activeJob)}</Text>
+                  <Text numberOfLines={1} style={{ color: colors.textSecondary }}>
+                    {activeJobs.length > 1 ? `${activeJobs.length} active transfers` : activeJob.fileNames[0] ?? "Transfer"}
+                  </Text>
+                </View>
+                <ChevronRight size={16} color={colors.accent} />
+              </FocusablePressable>
+            )}
             <View style={S.tabBar}>
-              {!Platform.isTV && <BlurView
+              {ANDROID_NAVIGATION && !Platform.isTV && <View pointerEvents="none" style={[
+                S.tabBarBackground,
+                { backgroundColor: colors.backgroundElevated, borderColor: colors.borderStrong },
+              ]} />}
+              {!ANDROID_NAVIGATION && !Platform.isTV && <BlurView
                 intensity={isDark ? 34 : 55}
                 tint={isDark ? "dark" : "light"}
                 pointerEvents="none"
@@ -760,6 +892,7 @@ export default function App() {
                       color={isActive ? colors.accentLight : colors.textMuted}
                       strokeWidth={isActive ? 2.5 : 1.8}
                     />
+                    {ANDROID_NAVIGATION && <Text style={{ color: isActive ? colors.textPrimary : colors.textMuted }} numberOfLines={1}>{id === "devices" ? "Devices" : "History"}</Text>}
                     <View
                       style={[
                         S.tabIndicator,
@@ -860,7 +993,42 @@ export default function App() {
                   </FocusablePressable>
                 </View>
                 <ScrollView contentContainerStyle={S.devicePickerList}>
-                  {devices.filter(canSendTo).map((device, index) => (
+                  {ANDROID_NAVIGATION && (
+                    <>
+                      {pickerDevices.length === 0 && (
+                        <Text style={{ color: colors.textSecondary }}>
+                          {isRefreshing ? "Looking for devices…" : nearbyAccessMissing
+                            ? "Allow nearby access to find more devices, or scan a code over the local network."
+                            : "Open CrossBeam on the other device and tap Receive. Keep both devices on the same network."}
+                        </Text>
+                      )}
+                      {!Platform.isTV && (
+                        <FocusablePressable
+                          onPress={() => {
+                            pairingForPicker.current = true;
+                            setShowDevicePicker(false);
+                            setShowQrPairing(true);
+                          }}
+                          style={S.devicePickerItem}
+                        >
+                          <ScanLine size={20} color={colors.accent} />
+                          <Text style={{ color: colors.textPrimary }}>Scan QR</Text>
+                        </FocusablePressable>
+                      )}
+                      {pickerDevices.length === 0 && !isRefreshing && (
+                        <FocusablePressable onPress={handleStartDiscovery} style={S.devicePickerItem}>
+                          <Text style={{ color: colors.textPrimary }}>{nearbyAccessMissing ? "Allow nearby access" : "Search again"}</Text>
+                        </FocusablePressable>
+                      )}
+                      {nearbyAccessMissing && <FocusablePressable
+                        onPress={() => { void Linking.openSettings().catch(() => {}); }}
+                        style={S.devicePickerItem}
+                      >
+                        <Text style={{ color: colors.textPrimary }}>Open Android settings</Text>
+                      </FocusablePressable>}
+                    </>
+                  )}
+                  {pickerDevices.map((device, index) => (
                     <FocusablePressable
                       key={device.id}
                       hasTVPreferredFocus={Platform.isTV && index === 0}
@@ -892,7 +1060,7 @@ export default function App() {
                             { color: colors.textSecondary },
                           ]}
                         >
-                          {device.statusMessage ??
+                          {ANDROID_NAVIGATION ? deviceReadinessLabel(device) : device.statusMessage ??
                             (device.isTransferReady
                               ? "Ready to share"
                               : "Nearby")}
@@ -970,15 +1138,16 @@ export default function App() {
               {/* Navigation */}
               <View style={S.drawerSection}>
                 <View style={S.drawerList}>
-                  {TABS.map((t, i) => {
-                    const isActive = tabIndex === i;
+                  {DRAWER_ITEMS.map((t, i) => {
+                    const isActive = ANDROID_NAVIGATION ? showSettings : tabIndex === i;
                     const Icon = t.icon;
                     return (
                       <FocusablePressable
                         key={t.id}
                         onPress={() => {
-                          goToTab(i);
                           closeDrawer();
+                          if (ANDROID_NAVIGATION) setShowSettings(true);
+                          else goToTab(i);
                         }}
                         style={[
                           S.drawerItem,
@@ -1042,7 +1211,7 @@ export default function App() {
               </View>
 
               {/* Quick Stats */}
-              <View style={S.drawerSection}>
+              {!ANDROID_NAVIGATION && <View style={S.drawerSection}>
                 <Text style={[S.sectionLabel, { color: DRAWER_TEXT_MUTED }]}>
                   AT A GLANCE
                 </Text>
@@ -1073,7 +1242,7 @@ export default function App() {
                     </Text>
                   </View>
                 </View>
-              </View>
+              </View>}
 
               {/* Footer */}
               <View
@@ -1085,6 +1254,16 @@ export default function App() {
                 ]}
               >
                 <View style={S.legalLinks}>
+                  {ANDROID_NAVIGATION && <FocusablePressable
+                    onPress={() => {
+                      closeDrawer();
+                      Alert.alert("About CrossBeam", `Version ${DISPLAY_VERSION}\n\nShare files directly with nearby devices.`);
+                    }}
+                    style={S.legalLink}
+                  >
+                    <Info size={16} color={DRAWER_TEXT_SECONDARY} />
+                    <Text style={[S.legalLinkText, { color: DRAWER_TEXT_PRIMARY }]}>About</Text>
+                  </FocusablePressable>}
                   <FocusablePressable
                     onPress={() => {
                       closeDrawer();
@@ -1220,6 +1399,18 @@ const S = StyleSheet.create({
     right: SPACING.lg,
     zIndex: 50,
     alignItems: "center",
+  },
+  activeTransferLink: {
+    width: "100%",
+    maxWidth: 560,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderRadius: 12,
+    marginBottom: 14,
   },
   tabBar: {
     width: "100%",

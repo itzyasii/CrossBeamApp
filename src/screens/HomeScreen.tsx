@@ -2,6 +2,7 @@ import React from "react";
 import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import {
   Camera,
+  Download,
   History,
   Laptop,
   Plus,
@@ -21,6 +22,11 @@ import { RADIUS, SPACING } from "@/theme/colors";
 import { Device, SelectedFile, TransferJob } from "@/types/domain";
 import { isActiveTransfer } from "@/utils/transferProgress";
 import { IncomingApprovalRequest } from "@/services/platformFeatureService";
+import { deviceReadinessLabel } from "@/utils/deviceReadiness";
+import { transferPhaseLabel } from "@/utils/transferCopy";
+import { getTransferHistory } from "@/store/database";
+
+const TvPairingPanel = React.lazy(() => import("./QRPairingScreen").then(({ DevicePairingCode }) => ({ default: DevicePairingCode })));
 
 const approvalStatusLabel: Record<IncomingApprovalRequest["status"], string> = {
   pending: "Waiting",
@@ -55,6 +61,7 @@ type Props = {
   onCreateClipboardBeam?: (text: string) => void;
   onSaveCollection?: () => void;
   receiverDeviceName?: string;
+  preferTVHistoryControl?: boolean;
 };
 
 const DeviceIcon = ({ platform }: { platform: string }) => {
@@ -86,10 +93,27 @@ export function HomeScreen({
   approvals = [],
   onApprovalAction,
   receiverDeviceName = "Android TV",
+  preferTVHistoryControl,
 }: Props) {
   const { colors } = useTheme();
+  const isAndroid = Platform.OS === "android";
   const hasFiles = selectedFiles.length > 0;
   const activeTransfers = transfers.filter((job) => isActiveTransfer(job.status));
+  const [storedRecent, setStoredRecent] = React.useState<TransferJob[]>([]);
+  React.useEffect(() => {
+    if (!Platform.isTV) return;
+    let mounted = true;
+    void getTransferHistory(3).then((jobs) => {
+      if (mounted) setStoredRecent(jobs);
+    });
+    return () => { mounted = false; };
+  }, []);
+  const liveRecent = Platform.isTV ? transfers.filter((job) =>
+    job.toDeviceName === "This Device" && job.fileResults?.some((file) => file.savedUri),
+  ) : [];
+  const recentReceived = [...liveRecent, ...storedRecent.filter((job) =>
+    !liveRecent.some((liveJob) => liveJob.id === job.id),
+  )].slice(0, 3);
   const pendingApprovals = approvals.filter((approval) => approval.status === "pending");
   const totalSelectedBytes = selectedFiles.reduce(
     (total, file) => total + file.sizeBytes,
@@ -99,36 +123,37 @@ export function HomeScreen({
     <ScrollView
       style={S.container}
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingBottom: 100 }}
+      contentContainerStyle={{ paddingBottom: isAndroid ? SPACING.md : 100 }}
     >
       {Platform.isTV && (
+        <React.Suspense fallback={<Text style={{ color: colors.textSecondary }}>Loading pairing code…</Text>}>
+          <TvPairingPanel
+            receivingStatus={activeTransfers.some((job) => job.toDeviceName === "This Device") ? "Receiving files" : "Ready to receive"}
+            footer={
+              <FocusablePressable
+                hasTVPreferredFocus={preferTVHistoryControl}
+                onPress={() => onGoToTab("history")}
+                style={[S.approvalBtn, { backgroundColor: colors.accent }]}
+              >
+                <Text style={S.approvalBtnText}>Recent files</Text>
+              </FocusablePressable>
+            }
+          />
+        </React.Suspense>
+      )}
+      {Platform.isTV && recentReceived.length > 0 && (
         <GlassCard style={S.tvStatusCard} accentBorder>
-          <View style={S.tvStatusRow}>
-            <View style={S.pulseContainer}>
-              <View style={[S.pulseDot, { backgroundColor: colors.success }]} />
-              <View style={[S.pulseRing, { borderColor: colors.success }]} />
-            </View>
-            <View style={S.tvStatusCopy}>
-              <Text style={[S.tvStatusTitle, { color: colors.textPrimary }]}>
-                Ready for files
-              </Text>
-              <Text style={[S.tvStatusSub, { color: colors.textSecondary }]}>
-                Open CrossBeam on your phone and find “{receiverDeviceName}” on the same network.
-              </Text>
-            </View>
-          </View>
-          <FocusablePressable
-            hasTVPreferredFocus
-            onPress={onOpenScanner}
-            style={[S.sendNowBtn, { backgroundColor: colors.accent }]}
-          >
-            <Text style={S.sendNowText}>Show pairing code</Text>
-          </FocusablePressable>
+          <Text style={[S.tvStatusTitle, { color: colors.textPrimary }]}>Recent files on {receiverDeviceName}</Text>
+          {recentReceived.map((job) => (
+            <Text key={job.id} style={[S.tvStatusSub, { color: colors.textSecondary }]} numberOfLines={1}>
+              {job.fileNames.join(", ")}
+            </Text>
+          ))}
         </GlassCard>
       )}
 
       <View style={S.actionHub}>
-        {!Platform.isTV && (
+        {!Platform.isTV && !isAndroid && (
           <GlassCard>
             <View style={S.sectionHeader}>
               <View style={S.approvalCopy}>
@@ -156,12 +181,12 @@ export function HomeScreen({
               <View style={S.btnIcon}>
                 <Plus size={32} color="#FFF" strokeWidth={2.5} />
               </View>
-              <Text style={S.btnLabel}>Send Files</Text>
+              <Text style={S.btnLabel}>{isAndroid ? "Send" : "Send Files"}</Text>
             </FocusablePressable>
           )}
 
           <FocusablePressable
-            onPress={onOpenScanner}
+            onPress={isAndroid ? onEnableReceiving : onOpenScanner}
             style={[
               S.bigBtn,
               {
@@ -173,13 +198,18 @@ export function HomeScreen({
             ]}
           >
             <View style={S.btnIcon}>
-              <Camera size={32} color={colors.textPrimary} strokeWidth={2} />
+              {isAndroid ? <Download size={32} color={colors.textPrimary} /> : <Camera size={32} color={colors.textPrimary} strokeWidth={2} />}
             </View>
             <Text style={[S.btnLabel, { color: colors.textPrimary }]}>
-              Scan code
+              {isAndroid ? "Receive" : "Scan code"}
             </Text>
           </FocusablePressable>
         </View>
+        {isAndroid && !Platform.isTV && discoveryEnabled && (
+          <Text style={[S.selectionSub, { color: colors.textSecondary }]}>
+            {discoveryStatus}
+          </Text>
+        )}
 
         {hasFiles && (
           <GlassCard animate style={S.selectionCard} accentBorder>
@@ -212,7 +242,7 @@ export function HomeScreen({
           </GlassCard>
         )}
 
-        {transferStatus && !transferError && (
+        {transferStatus && !transferError && (!isAndroid || activeTransfers.length === 0) && (
           <GlassCard style={S.transferStatusCard} accentBorder>
             <Text style={[S.transferStatusText, { color: colors.accent }]}>
               {transferStatus}
@@ -322,7 +352,7 @@ export function HomeScreen({
         </View>
       )}
 
-      <View style={S.section}>
+      {(!Platform.isTV || hasFiles) && <View style={S.section}>
         <View style={S.sectionHeader}>
           <Text style={[S.sectionTitle, { color: colors.textPrimary }]}>
             Nearby devices
@@ -382,7 +412,7 @@ export function HomeScreen({
                   {device.name}
                 </Text>
                 <Text style={[S.deviceStatus, { color: colors.textMuted }]}>
-                  {device.statusMessage ??
+                  {isAndroid ? deviceReadinessLabel(device) : device.statusMessage ??
                     (device.isTransferReady
                       ? "Ready"
                       : device.availability === "connecting"
@@ -395,9 +425,9 @@ export function HomeScreen({
             ))}
           </ScrollView>
         )}
-      </View>
+      </View>}
 
-      {activeTransfers.length > 0 && (
+      {!isAndroid && activeTransfers.length > 0 && (
         <View style={S.section}>
           <Text style={[S.sectionTitle, { color: colors.textPrimary }]}>
             Active transfers
@@ -412,7 +442,7 @@ export function HomeScreen({
                   {job.fileNames[0] || "Incoming files"}
                 </Text>
                 <Text style={[S.jobProgress, { color: colors.accent }]}>
-                  {job.status === "queued"
+                  {isAndroid ? transferPhaseLabel(job) : job.status === "queued"
                     ? "Preparing…"
                     : job.status === "paused"
                       ? "Paused"
@@ -453,7 +483,7 @@ export function HomeScreen({
         </View>
       )}
 
-      <View style={S.quickLinks}>
+      {!isAndroid && <View style={S.quickLinks}>
         <FocusablePressable
           onPress={() => onGoToTab("history")}
           style={S.linkItem}
@@ -478,7 +508,7 @@ export function HomeScreen({
           </Text>
         </FocusablePressable>
 
-      </View>
+      </View>}
     </ScrollView>
   );
 }
@@ -487,25 +517,8 @@ const S = StyleSheet.create({
   container: { flex: 1, paddingTop: SPACING.md },
 
   tvStatusCard: { marginBottom: SPACING.xl, paddingVertical: SPACING.lg },
-  tvStatusRow: { flexDirection: "row", alignItems: "center", gap: SPACING.lg },
-  tvStatusCopy: { flex: 1 },
   tvStatusTitle: { fontSize: 20, fontWeight: "900" },
   tvStatusSub: { fontSize: 14, fontWeight: "600", marginTop: 4 },
-  pulseContainer: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pulseDot: { width: 12, height: 12, borderRadius: 6 },
-  pulseRing: {
-    position: "absolute",
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 2,
-    opacity: 0.5,
-  },
 
   platformCard: { gap: SPACING.md, marginBottom: SPACING.xl },
   platformHeader: {

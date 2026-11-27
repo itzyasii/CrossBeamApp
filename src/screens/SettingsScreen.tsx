@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
   Alert,
+  Platform,
   ScrollView,
   StyleSheet,
   Switch,
@@ -9,6 +10,7 @@ import {
 } from "react-native";
 import {
   Activity,
+  ChevronDown,
   Bell,
   Database,
   Eye,
@@ -105,6 +107,7 @@ export const SettingsScreen: React.FC = () => {
   const [diagnostics, setDiagnostics] = useState<DiagnosticsReport | null>(
     null,
   );
+  const [showDiagnostics, setShowDiagnostics] = useState(Platform.OS !== "android");
 
   useEffect(() => {
     let mounted = true;
@@ -227,9 +230,20 @@ export const SettingsScreen: React.FC = () => {
       {diagnostics && (
         <View style={S.section}>
           <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
-            STATUS
+            {Platform.OS === "android" ? "HELP" : "STATUS"}
           </Text>
           <GlassCard padding={SPACING.md}>
+            {Platform.OS === "android" && (
+              <FocusablePressable
+                accessibilityState={{ expanded: showDiagnostics }}
+                onPress={() => setShowDiagnostics((visible) => !visible)}
+                style={[S.diagnosticItem, { padding: SPACING.md, justifyContent: "space-between" }]}
+              >
+                <Text style={[S.settingTitle, { color: colors.textPrimary }]}>Connection diagnostics</Text>
+                <ChevronDown size={18} color={colors.accent} />
+              </FocusablePressable>
+            )}
+            {showDiagnostics && <>
             <View style={S.diagnosticsGrid}>
               {[
                 {
@@ -239,7 +253,7 @@ export const SettingsScreen: React.FC = () => {
                 {
                   label: "Nearby sharing",
                   value: diagnostics.nativeAvailable
-                    ? "Ready"
+                    ? Platform.OS === "android" ? "Available" : "Ready"
                     : "Not available",
                 },
                 {
@@ -289,6 +303,7 @@ export const SettingsScreen: React.FC = () => {
                 ))}
               </View>
             )}
+            </>}
           </GlassCard>
         </View>
       )}

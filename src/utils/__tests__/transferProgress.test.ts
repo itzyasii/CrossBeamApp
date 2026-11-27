@@ -1,5 +1,6 @@
 import type { NativeTransferEvent } from "@/native/crossbeamNative";
 import { applyTransferProgress } from "@/utils/transferProgress";
+import { transferPhaseLabel } from "@/utils/transferCopy";
 
 const received: NativeTransferEvent = {
   transferId: "transfer-1",
@@ -13,6 +14,36 @@ const received: NativeTransferEvent = {
 };
 
 describe("transfer progress", () => {
+  it("reports approval, verification of a zero-byte batch, and save separately", () => {
+    const batch = { ...received, fileName: undefined, bytesTransferred: 0, totalBytes: 0 };
+    const waiting = applyTransferProgress(undefined, {
+      ...batch, status: "queued", phase: "waiting-for-approval",
+    }, "Phone", 1);
+    const verifying = applyTransferProgress(waiting, {
+      ...batch, phase: "verifying",
+    }, "Phone", 2);
+    const saved = applyTransferProgress(verifying, { ...batch, status: "completed" }, "Phone", 3);
+
+    expect([waiting, verifying, saved].map(transferPhaseLabel)).toEqual([
+      "Waiting for approval", "Verifying and saving", "Saved",
+    ]);
+  });
+
+  it("keeps the declared batch size when only the first file arrived", () => {
+    const batch = applyTransferProgress(undefined, {
+      ...received, fileName: undefined, batchFileNames: ["photo.jpg", "notes.txt"],
+    }, "Phone", 1);
+    const firstSaved = applyTransferProgress(batch, {
+      ...received, savedFilePath: "content://media/1", integrityVerified: true,
+    }, "Phone", 2);
+    const failed = applyTransferProgress(firstSaved, {
+      ...received, status: "failed", fileName: undefined,
+    }, "Phone", 3);
+
+    expect(failed.fileNames).toEqual(["photo.jpg", "notes.txt"]);
+    expect(failed.fileResults).toMatchObject([{ name: "photo.jpg", status: "completed" }]);
+  });
+
   it("waits for a commit acknowledgement even after all bytes arrive", () => {
     const copying = applyTransferProgress(undefined, received, "Phone", 1);
     expect(copying).toMatchObject({ status: "in-progress", progress: 99 });

@@ -34,6 +34,11 @@
 - [ ] Verify QR pairing from at least two phone camera models and realistic TV viewing distance.
 - [ ] Confirm the app remains landscape and no camera/touchscreen hardware is required.
 
+## Android transport security backlog
+
+- [ ] Add authenticated transport encryption for Android phone-to-phone and phone-to-TV transfers. Verify device identity during pairing and define how previously saved devices are reverified on upgrade.
+- [ ] Test trusted and new devices, Wi-Fi Direct, same-network Wi-Fi and Ethernet, interrupted transfers, and mixed-version peers. Verify failed authentication blocks the transfer and encrypted peers cannot fall back silently to plaintext.
+
 ## Store rollout
 
 - [ ] Upload phone/tablet screenshots, 512x512 store icon, and 1024x500 feature graphic.

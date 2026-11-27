@@ -5,6 +5,7 @@ import {
   Text,
   ActivityIndicator,
   Platform,
+  ScrollView,
   useWindowDimensions,
 } from "react-native";
 import QRCode from "react-native-qrcode-svg";
@@ -28,14 +29,19 @@ type PairingProps = {
 };
 
 export const QRPairingScreen = (props: PairingProps) =>
-  Platform.isTV ? <TvPairingScreen onBack={props.onBack} /> : <MobileQrScanner {...props} />;
+  Platform.isTV ? <DevicePairingCode onBack={props.onBack} /> : <MobileQrScanner {...props} />;
 
-const TvPairingScreen = ({ onBack }: Pick<PairingProps, "onBack">) => {
+export const DevicePairingCode = ({ onBack, footer, receivingStatus, mobile = false }: {
+  onBack?: () => void;
+  footer?: React.ReactNode;
+  receivingStatus?: string;
+  mobile?: boolean;
+}) => {
   const { colors } = useTheme();
   const [qrData, setQrData] = useState<string | null>(null);
   const [qrGeneration, setQrGeneration] = useState(0);
   const { width, height } = useWindowDimensions();
-  const qrSize = Math.min(QR_CODE_SIZE, Math.round(width * 0.4), Math.round(height * 0.55));
+  const qrSize = Math.min(QR_CODE_SIZE, Math.round(width * (mobile ? 0.7 : 0.4)), Math.round(height * (onBack ? 0.55 : 0.47)));
   const frameSize = qrSize + 20;
   const [pairingError, setPairingError] = useState<string | null>(null);
 
@@ -51,24 +57,23 @@ const TvPairingScreen = ({ onBack }: Pick<PairingProps, "onBack">) => {
       setQrData(JSON.stringify(payload));
       renewal = setTimeout(refreshQr, Math.max(1_000, payload.expiresAt - Date.now() - 10_000));
     }).catch(() => {
-      if (mounted) setPairingError("Connect this TV to Wi-Fi or Ethernet, then try again.");
+      if (mounted) setPairingError(mobile ? "Connect this phone to Wi-Fi, then try again." : "Connect this TV to Wi-Fi or Ethernet, then try again.");
     });
     return () => {
       mounted = false;
       clearTimeout(renewal);
     };
-  }, [qrGeneration, refreshQr]);
+  }, [mobile, qrGeneration, refreshQr]);
 
-  return (
-    <View style={[S.container, { backgroundColor: colors.background }]}>
-      <View style={S.tvLayout}>
+  const content = (
+      <View style={[S.tvLayout, !onBack && S.embedded, mobile && S.mobileLayout]}>
         <View style={S.tvContent}>
-          <CrossBeamWordmark width={168} />
+          {onBack && <CrossBeamWordmark width={168} />}
           <Text style={[S.tvTitle, { color: colors.textPrimary }]}>
-            Pair with this TV
+            {mobile ? "Receive files" : onBack ? "Pair with this TV" : "Receive on this TV"}
           </Text>
           <Text style={[S.tvSub, { color: colors.textSecondary }]}>
-            Open the scanner in CrossBeam on your phone and aim it at this code.
+            {mobile ? "The sender can find this phone in CrossBeam or scan this code." : "Open the scanner in CrossBeam on your phone and aim it at this code."}
           </Text>
 
           <View style={S.tvStatusRow}>
@@ -76,7 +81,7 @@ const TvPairingScreen = ({ onBack }: Pick<PairingProps, "onBack">) => {
               style={[S.statusDot, { backgroundColor: qrData ? colors.success : colors.warning }]}
             />
             <Text style={[S.statusText, { color: colors.textSecondary }]}>
-              {qrData ? "Ready to scan" : pairingError ? "Code unavailable" : "Creating code…"}
+              {qrData ? receivingStatus ?? "Ready to scan" : pairingError ? "Code unavailable" : "Creating code…"}
             </Text>
           </View>
           <Text style={[S.tvSub, { color: colors.textSecondary }]}>
@@ -88,9 +93,10 @@ const TvPairingScreen = ({ onBack }: Pick<PairingProps, "onBack">) => {
                 <Text style={{ color: colors.textPrimary }}>Try again</Text>
               </FocusablePressable>
             )}
-            <FocusablePressable hasTVPreferredFocus={!pairingError} onPress={onBack} style={[S.permissionButton, { borderColor: colors.accent }]}>
+            {onBack && <FocusablePressable hasTVPreferredFocus={!pairingError} onPress={onBack} style={[S.permissionButton, { borderColor: colors.accent }]}>
               <Text style={{ color: colors.textPrimary }}>Back</Text>
-            </FocusablePressable>
+            </FocusablePressable>}
+            {footer}
           </View>
         </View>
 
@@ -109,6 +115,13 @@ const TvPairingScreen = ({ onBack }: Pick<PairingProps, "onBack">) => {
           )}
         </PairingFrame>
       </View>
+  );
+  if (mobile) {
+    return <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={S.mobileScroll}>{content}</ScrollView>;
+  }
+  return (
+    <View style={[onBack && S.container, { backgroundColor: colors.background }]}>
+      {content}
     </View>
   );
 };
@@ -133,6 +146,9 @@ const S = StyleSheet.create({
     paddingVertical: 16,
   },
   tvContent: { flex: 1, maxWidth: 450, alignItems: "flex-start", gap: 12 },
+  embedded: { flex: 0, paddingHorizontal: 12 },
+  mobileScroll: { flexGrow: 1, justifyContent: "center" },
+  mobileLayout: { flex: 0, flexDirection: "column", paddingHorizontal: 24 },
   tvTitle: { fontSize: 30, fontWeight: "900", letterSpacing: 2 },
   tvSub: { fontSize: 18, lineHeight: 26, opacity: 0.8 },
   tvStatusRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 },

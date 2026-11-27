@@ -96,12 +96,15 @@ export const initDatabase = async () => {
   return initPromise;
 };
 
-export const getTransferHistory = async (): Promise<TransferHistory[]> => {
+export const getTransferHistory = async (recentReceivedLimit?: number): Promise<TransferHistory[]> => {
   try {
     const database = await initDatabase();
-    const result = await database.getAllAsync<any>(
-      "SELECT * FROM transfers ORDER BY updatedAt DESC",
-    );
+    const result = recentReceivedLimit === undefined
+      ? await database.getAllAsync<any>("SELECT * FROM transfers ORDER BY updatedAt DESC")
+      : await database.getAllAsync<any>(
+        "SELECT * FROM transfers WHERE toDeviceName = ? AND status = ? ORDER BY updatedAt DESC LIMIT ?",
+        "This Device", "completed", recentReceivedLimit,
+      );
     return result.map((row: any) => ({
       id: row.id,
       fileName: row.fileName,

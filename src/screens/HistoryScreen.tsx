@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
+  AppState,
   Linking,
   FlatList,
   Platform,
@@ -33,7 +34,8 @@ import { nativeCrossBeam } from "@/native/crossbeamNative";
 import { SelectedFile, TransferFileResult, TransferJob } from "@/types/domain";
 import { formatBytes, formatDate } from "@/utils/helpers";
 import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
-import { transferRouteLabel, transferStatusLabel } from "@/utils/transferCopy";
+import { transferPhaseLabel, transferRouteLabel, transferStatusLabel } from "@/utils/transferCopy";
+import { isActiveTransfer } from "@/utils/transferProgress";
 import {
   IntegrityReport,
   platformFeatureService,
@@ -43,6 +45,8 @@ import {
 type HistoryScreenProps = {
   transfers: TransferJob[];
   onRetry?: (id: string) => void;
+  onCancel?: (id: string) => void;
+  activeRequest?: number;
   onClearHistory: () => Promise<void>;
   onSendReceivedFiles: (files: SelectedFile[]) => void;
 };
@@ -65,16 +69,48 @@ const statusIcon = (status: TransferJob["status"]) => {
   return Clock3;
 };
 
-export function HistoryScreen({ transfers, onRetry, onClearHistory, onSendReceivedFiles }: HistoryScreenProps) {
+const HISTORY_FILTERS = ["all", "sent", "received", "active"] as const;
+type HistoryFilter = typeof HISTORY_FILTERS[number];
+
+export function HistoryScreen({ transfers, onRetry, onCancel, onClearHistory, onSendReceivedFiles, activeRequest = 0 }: HistoryScreenProps) {
   const { colors } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
   const [expandedFiles, setExpandedFiles] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<"all" | "sent" | "received">("all");
+  const [filter, setFilter] = useState<HistoryFilter>("all");
   const [collections, setCollections] = useState<TransferCollection[]>([]);
   const [reports, setReports] = useState<Record<string, IntegrityReport>>({});
   const reportRequests = useRef(new Set<string>());
   const reportWrites = useRef(Promise.resolve());
+  const openedFileControl = useRef<string | null>(null);
+  const [preferredControl, setPreferredControl] = useState<string | null>(null);
+  const lastActiveRequest = useRef(0);
+  const list = useRef<FlatList<TransferJob>>(null);
+
+  useEffect(() => {
+    if (activeRequest === lastActiveRequest.current) return;
+    lastActiveRequest.current = activeRequest;
+    setFilter(activeRequest ? "active" : "all");
+    setQuery("");
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [activeRequest]);
+
+  useEffect(() => {
+    if (!Platform.isTV) return;
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active" && openedFileControl.current) {
+        setPreferredControl(openedFileControl.current);
+        openedFileControl.current = null;
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
+  const restorePreviewFocus = (control: string) => {
+    if (!Platform.isTV) return;
+    setPreferredControl(null);
+    openedFileControl.current = control;
+  };
 
   const loadHistory = useCallback(async () => {
     setRefreshing(true);
@@ -116,7 +152,8 @@ export function HistoryScreen({ transfers, onRetry, onClearHistory, onSendReceiv
       const directionMatches =
         filter === "all" ||
         (filter === "sent" && job.fromDeviceName === "This Device") ||
-        (filter === "received" && job.toDeviceName === "This Device");
+        (filter === "received" && job.toDeviceName === "This Device") ||
+        (filter === "active" && isActiveTransfer(job.status));
       const searchMatches =
         normalizedQuery.length === 0 ||
         [
@@ -230,6 +267,7 @@ export function HistoryScreen({ transfers, onRetry, onClearHistory, onSendReceiv
       }
 
       if (!foundUri) {
+        openedFileControl.current = null;
         Alert.alert(
           "File not found",
           `“${fileName}” may have been moved or deleted.`,
@@ -257,6 +295,7 @@ export function HistoryScreen({ transfers, onRetry, onClearHistory, onSendReceiv
         await Linking.openURL(foundUri);
       }
     } catch (err) {
+      openedFileControl.current = null;
       console.warn(err);
       Alert.alert("Couldn't open file", "Try opening it from your Files app.");
     }
@@ -264,6 +303,7 @@ export function HistoryScreen({ transfers, onRetry, onClearHistory, onSendReceiv
 
   return (
     <FlatList
+      ref={list}
       data={filteredTransfers}
       keyExtractor={(job) => job.id}
       initialNumToRender={Platform.isTV ? 4 : 8}
@@ -311,7 +351,7 @@ export function HistoryScreen({ transfers, onRetry, onClearHistory, onSendReceiv
             />
           </View>
           <View style={S.filterRow}>
-            {(["all", "sent", "received"] as const).map((item) => {
+            {HISTORY_FILTERS.filter((item) => item !== "active" || Platform.OS === "android").map((item) => {
               const active = item === filter;
               return (
                 <FocusablePressable
@@ -410,10 +450,19 @@ export function HistoryScreen({ transfers, onRetry, onClearHistory, onSendReceiv
               sizeBytes: file.sizeBytes ?? 0,
               mimeType: file.mimeType,
             }] : []);
+            const committedCount = job.fileResults?.filter((file) => file.status === "completed").length ?? 0;
+            const fileCount = job.sourceFiles?.length ?? job.fileNames.length;
+            const partial = committedCount > 0 && committedCount < fileCount;
+            const shareFiles = receivedFiles.length > 0 ? receivedFiles : job.status === "completed" ? job.sourceFiles ?? [] : [];
+            const rowControl = `${job.id}:row`;
             return (
               <GlassCard key={job.id} padding={SPACING.md}>
                 <FocusablePressable
-                  onPress={() => handleJobPress(job)}
+                  hasTVPreferredFocus={Platform.isTV && preferredControl === rowControl}
+                  onPress={() => {
+                    restorePreviewFocus(rowControl);
+                    void handleJobPress(job);
+                  }}
                   disabled={job.status !== "completed"}
                   style={S.item}
                 >
@@ -464,12 +513,17 @@ export function HistoryScreen({ transfers, onRetry, onClearHistory, onSendReceiv
                     ]}
                   >
                     <Text style={[S.statusText, { color }]}>
-                      {transferStatusLabel(job.status)}
+                      {Platform.OS === "android" ? transferPhaseLabel(job) : transferStatusLabel(job.status)}
                     </Text>
                   </View>
                 </FocusablePressable>
                 {job.errorMessage && (
                   <Text style={[S.route, { color: colors.textSecondary }]}>{job.errorMessage}</Text>
+                )}
+                {Platform.OS === "android" && partial && (
+                  <Text style={[S.route, { color: colors.textSecondary }]}>
+                    {`${committedCount} of ${fileCount} files saved`}
+                  </Text>
                 )}
                 {receivedFiles.length > 1 && (
                   <FocusablePressable
@@ -485,22 +539,39 @@ export function HistoryScreen({ transfers, onRetry, onClearHistory, onSendReceiv
                 {(receivedFiles.length === 1 || isExpanded) && job.fileResults?.map((file, index) => file.savedUri && (
                   <FocusablePressable
                     key={index}
+                    hasTVPreferredFocus={Platform.isTV && preferredControl === `${job.id}:file:${index}`}
                     accessibilityLabel={`Open ${file.name}`}
-                    onPress={() => handleJobPress(job, file)}
+                    onPress={() => {
+                      restorePreviewFocus(`${job.id}:file:${index}`);
+                      void handleJobPress(job, file);
+                    }}
                     style={[S.retryButton, { borderColor: colors.borderStrong }]}
                   >
                     <Folder size={14} color={colors.accent} />
-                    <Text style={[S.retryText, { color: colors.accent }]} numberOfLines={1}>{file.name}</Text>
+                    <Text style={[S.retryText, { color: colors.accent }]} numberOfLines={1}>{Platform.OS === "android" ? `Open ${file.name}` : file.name}</Text>
                   </FocusablePressable>
                 ))}
-                {receivedFiles.length > 0 && (
+                {Platform.OS === "android" && job.status === "completed" && receivedFiles.length === 0 && (
                   <FocusablePressable
-                    onPress={() => onSendReceivedFiles(receivedFiles)}
+                    hasTVPreferredFocus={Platform.isTV && preferredControl === `${job.id}:open`}
+                    onPress={() => {
+                      restorePreviewFocus(`${job.id}:open`);
+                      void handleJobPress(job);
+                    }}
+                    style={[S.retryButton, { borderColor: colors.borderStrong }]}
+                  >
+                    <Folder size={14} color={colors.accent} />
+                    <Text style={[S.retryText, { color: colors.accent }]}>Open file</Text>
+                  </FocusablePressable>
+                )}
+                {(Platform.OS === "android" ? shareFiles.length > 0 : receivedFiles.length > 0) && (
+                  <FocusablePressable
+                    onPress={() => onSendReceivedFiles(Platform.OS === "android" ? shareFiles : receivedFiles)}
                     style={[S.retryButton, { borderColor: colors.borderStrong }]}
                   >
                     <Send size={14} color={colors.accent} />
                     <Text style={[S.retryText, { color: colors.accent }]}>
-                      {receivedFiles.length === 1 ? "Send received file" : `Send ${receivedFiles.length} received files`}
+                      {Platform.isTV ? "Send back" : Platform.OS === "android" ? "Share again" : receivedFiles.length === 1 ? "Send received file" : `Send ${receivedFiles.length} received files`}
                     </Text>
                   </FocusablePressable>
                 )}
@@ -510,7 +581,17 @@ export function HistoryScreen({ transfers, onRetry, onClearHistory, onSendReceiv
                     style={[S.retryButton, { borderColor: colors.borderStrong }]}
                   >
                     <RefreshCcw size={14} color={colors.accent} />
-                    <Text style={[S.retryText, { color: colors.accent }]}>Try again</Text>
+                    <Text style={[S.retryText, { color: colors.accent }]}>
+                      {Platform.OS === "android" && partial ? "Retry remaining files" : "Try again"}
+                    </Text>
+                  </FocusablePressable>
+                )}
+                {onCancel && isActiveTransfer(job.status) && (
+                  <FocusablePressable
+                    onPress={() => onCancel(job.id)}
+                    style={[S.retryButton, { borderColor: colors.borderStrong }]}
+                  >
+                    <Text style={[S.retryText, { color: colors.error }]}>Cancel transfer</Text>
                   </FocusablePressable>
                 )}
               </GlassCard>

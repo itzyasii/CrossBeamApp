@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Monitor, PlusCircle, ShieldCheck, Smartphone, Trash2, Tv } from 'lucide-react-native';
+import { Alert, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Monitor, PlusCircle, ScanLine, ShieldCheck, Smartphone, Trash2, Tv } from 'lucide-react-native';
 
 import { GlassCard } from '@/components/GlassCard';
 import { useTheme } from '@/hooks/useTheme';
@@ -8,6 +8,9 @@ import { getTrustedDevices, removeTrustedDevice } from '@/store/database';
 import { Device } from '@/types/domain';
 import { formatDate } from '@/utils/helpers';
 import { FONT_SIZE, RADIUS, SPACING } from '@/theme/colors';
+import { FocusablePressable } from '@/components/FocusablePressable';
+import { NearbyDevicesProps, NearbyDevicesSection } from './DiscoverScreen';
+import { canSendTo, deviceReadinessLabel } from '@/utils/deviceReadiness';
 
 const DeviceIcon = ({ platform }: { platform: Device['platform'] }) => {
   const Icon = platform === 'android-tv' ? Tv : platform === 'ios' ? Monitor : Smartphone;
@@ -27,9 +30,10 @@ const platformLabel: Record<Device['platform'], string> = {
 
 type Props = {
   onPairDevice?: () => void;
+  nearby?: NearbyDevicesProps;
 };
 
-export function DevicesScreen({ onPairDevice }: Props) {
+export function DevicesScreen({ onPairDevice, nearby }: Props) {
   const { colors } = useTheme();
   const [devices, setDevices] = useState<Device[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -69,17 +73,23 @@ export function DevicesScreen({ onPairDevice }: Props) {
     >
       <View style={S.header}>
         <View style={S.headerCopy}>
-          <Text style={[S.title, { color: colors.textPrimary }]}>Saved devices</Text>
+          <Text style={[S.title, { color: colors.textPrimary }]}>{nearby ? 'Devices' : 'Saved devices'}</Text>
           <Text style={[S.subtitle, { color: colors.textSecondary }]}>
-            Devices you've chosen to remember.
+            {nearby ? 'Find a nearby device or manage saved devices.' : "Devices you've chosen to remember."}
           </Text>
         </View>
-        <Pressable onPress={onPairDevice} style={[S.pairButton, { backgroundColor: colors.accent }]} accessibilityRole="button">
-          <PlusCircle size={18} color="#FFFFFF" strokeWidth={2.4} />
-          <Text style={S.pairText}>Add</Text>
-        </Pressable>
+        {!Platform.isTV && <FocusablePressable onPress={onPairDevice} style={[S.pairButton, { backgroundColor: colors.accent }]}>
+          {nearby ? <ScanLine size={18} color="#FFFFFF" strokeWidth={2.4} /> : <PlusCircle size={18} color="#FFFFFF" strokeWidth={2.4} />}
+          <Text style={S.pairText}>{nearby ? 'Scan QR' : 'Add'}</Text>
+        </FocusablePressable>}
       </View>
 
+      {nearby && (
+        <>
+          <NearbyDevicesSection {...nearby} compact />
+          <Text style={[S.emptyTitle, { color: colors.textPrimary, textAlign: 'left' }]}>Saved devices</Text>
+        </>
+      )}
       {devices.length === 0 ? (
         <GlassCard animate accentBorder>
           <View style={S.emptyState}>
@@ -94,7 +104,14 @@ export function DevicesScreen({ onPairDevice }: Props) {
         </GlassCard>
       ) : (
         <View style={S.grid}>
-          {devices.map((device, index) => (
+          {devices.map((device, index) => {
+            const liveDevice = nearby?.devices.find((peer) =>
+              peer.id === device.id || Boolean(device.deviceKey && peer.deviceKey === device.deviceKey),
+            );
+            const name = liveDevice?.name ?? device.name;
+            const readiness = liveDevice ? deviceReadinessLabel(liveDevice)
+              : nearby?.discoveryEnabled ? 'Not seen nearby' : 'Search nearby to connect';
+            return (
             <GlassCard key={device.id} animate={index < 3} style={S.card}>
               <View style={S.cardTop}>
                 <DeviceIcon platform={device.platform} />
@@ -104,30 +121,42 @@ export function DevicesScreen({ onPairDevice }: Props) {
                 </View>
               </View>
 
-              <Text style={[S.deviceName, { color: colors.textPrimary }]} numberOfLines={1}>{device.name}</Text>
+              <Text style={[S.deviceName, { color: colors.textPrimary }]} numberOfLines={1}>{name}</Text>
               <View style={S.metaRow}>
                 <Text style={[S.platformPill, { color: colors.textSecondary, backgroundColor: colors.surfaceHover }]}>
                   {platformLabel[device.platform]}
                 </Text>
-                <Text style={[S.deviceId, { color: colors.textMuted }]} numberOfLines={1}>Added {formatDate(device.lastSeenAt)}</Text>
+                <Text style={[S.deviceId, { color: colors.textMuted }]} numberOfLines={1}>
+                  {nearby ? readiness : `Added ${formatDate(device.lastSeenAt)}`}
+                </Text>
               </View>
 
               <View style={[S.cardFooter, { borderTopColor: colors.border }]}>
                 <View>
-                  <Text style={[S.footerLabel, { color: colors.textMuted }]}>LAST USED</Text>
+                  <Text style={[S.footerLabel, { color: colors.textMuted }]}>{nearby ? 'LAST SEEN' : 'LAST USED'}</Text>
                   <Text style={[S.footerValue, { color: colors.textPrimary }]}>{formatDate(device.lastSeenAt)}</Text>
                 </View>
-                <Pressable
+                {nearby?.onSelectDevice && liveDevice && canSendTo(liveDevice) && (
+                  <FocusablePressable
+                    onPress={() => nearby.onSelectDevice?.(liveDevice.id)}
+                    style={[S.pairButton, { backgroundColor: colors.accent }]}
+                    accessibilityLabel={`Send to ${name}`}
+                  >
+                    <Text style={S.pairText}>Send</Text>
+                  </FocusablePressable>
+                )}
+                <FocusablePressable
                   onPress={() => confirmRemove(device)}
                   hitSlop={8}
                   style={[S.removeButton, { borderColor: `${colors.error}33` }]}
                   accessibilityLabel={`Remove ${device.name}`}
                 >
                   <Trash2 size={18} color={colors.error} strokeWidth={2.2} />
-                </Pressable>
+                </FocusablePressable>
               </View>
             </GlassCard>
-          ))}
+            );
+          })}
         </View>
       )}
     </ScrollView>

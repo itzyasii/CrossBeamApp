@@ -64,6 +64,7 @@ export type TransferJob = {
   bytesTransferred?: number;
   totalBytes?: number;
   status: TransferStatus;
+  phase?: "waiting-for-approval" | "verifying";
   fromDeviceName: string;
   toDeviceName: string;
   encrypted: boolean;

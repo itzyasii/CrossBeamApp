@@ -29,7 +29,6 @@ In a world where every file transfer risks exposure, CrossBeam stands apart. Unl
 | ---------------------------------- | --------- | ------- | ------------ | -------------- |
 | 🚫 **No Telemetry**                | ✅        | ❌      | ❌           | ❌             |
 | 🌐 **Works Without Internet**      | ✅        | ✅      | ✅           | ❌             |
-| 🔐 **Zero-Knowledge Architecture** | ✅        | ✅      | ⚠️           | ❌             |
 | 📺 **Android TV Support**          | 🚧        | ❌      | ⚠️           | ❌             |
 | 🛡️ **SHA-256 Integrity Checks**    | ✅        | ⚠️      | ⚠️           | ⚠️             |
 | 📝 **100% Open Source**            | ✅        | ❌      | ❌           | ❌             |
@@ -54,6 +53,8 @@ In a world where every file transfer risks exposure, CrossBeam stands apart. Unl
 - **Android**: Industry-standard DNS-SD/NSD discovery with raw TCP socket transfers
 - **iOS**: Apple's Multipeer Connectivity framework for seamless iOS ecosystem integration
 - **Unified Bridge**: Single TypeScript API abstracts platform complexity
+
+Android phone and Android TV transfers use TCP on the local connection. SHA-256 verifies that the received file matches the sent file. The Android transport currently does not encrypt the connection.
 
 **Enterprise-Grade Reliability**
 

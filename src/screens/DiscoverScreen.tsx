@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { RefreshCcw, Send, ShieldCheck, Smartphone, Tablet, Tv, Wifi } from 'lucide-react-native';
 
@@ -8,14 +8,17 @@ import { useTheme } from '@/hooks/useTheme';
 import { gradients, FONT_SIZE, RADIUS, SPACING } from '@/theme/colors';
 import { Device } from '@/types/domain';
 import { FocusablePressable } from '@/components/FocusablePressable';
+import { canSendTo, deviceReadinessLabel } from '@/utils/deviceReadiness';
 
-type Props = {
+export type NearbyDevicesProps = {
   devices: Device[];
   onRefresh: () => void;
   isRefreshing: boolean;
   discoveryEnabled?: boolean;
   statusMessage: string;
   onSelectDevice?: (deviceId: string) => void;
+  compact?: boolean;
+  nearbyAccessMissing?: boolean;
 };
 
 const platformLabel: Record<Device['platform'], string> = {
@@ -118,23 +121,26 @@ const DeviceRow = ({
   device,
   index,
   onSelectDevice,
+  compact,
 }: {
   device: Device;
   index: number;
   onSelectDevice?: (id: string) => void;
+  compact?: boolean;
 }) => {
   const { colors } = useTheme();
   const fade = useRef(new Animated.Value(0)).current;
   const tx = useRef(new Animated.Value(24)).current;
 
   useEffect(() => {
+    if (compact) return;
     Animated.parallel([
       Animated.timing(fade, { toValue: 1, duration: 320, delay: index * 70, useNativeDriver: true }),
       Animated.spring(tx, { toValue: 0, tension: 90, friction: 12, delay: index * 70, useNativeDriver: true }),
     ]).start();
-  }, [fade, tx, index]);
+  }, [compact, fade, tx, index]);
 
-  const canConnect = device.isTransferReady || device.connection === 'wifi-direct';
+  const canConnect = compact ? canSendTo(device) : device.isTransferReady || device.connection === 'wifi-direct';
   const stateLabel = device.isTransferReady
     ? 'Ready'
     : device.availability === 'connecting'
@@ -143,7 +149,7 @@ const DeviceRow = ({
         ? 'Connect'
         : 'Not ready';
   return (
-    <Animated.View style={{ opacity: fade, transform: [{ translateX: tx }] }}>
+    <Animated.View style={compact ? undefined : { opacity: fade, transform: [{ translateX: tx }] }}>
       <GlassCard padding={SPACING.md}>
         <View style={S.deviceRow}>
           <PlatformIcon platform={device.platform} trusted={device.isTrusted} />
@@ -163,10 +169,10 @@ const DeviceRow = ({
               {platformLabel[device.platform]}
             </Text>
             <Text style={[S.routeStatus, { color: colors.textMuted }]} numberOfLines={2}>
-              {device.statusMessage ?? stateLabel}
+              {compact ? deviceReadinessLabel(device) : device.statusMessage ?? stateLabel}
             </Text>
           </View>
-          <PulseDot active={Boolean(device.isTransferReady)} />
+          {!compact && <PulseDot active={Boolean(device.isTransferReady)} />}
           {onSelectDevice && <FocusablePressable
             onPress={() => onSelectDevice?.(device.id)}
             disabled={!canConnect || device.availability === 'connecting'}
@@ -182,7 +188,7 @@ const DeviceRow = ({
           >
             <Send size={14} color={device.isTransferReady ? '#FFFFFF' : colors.textPrimary} strokeWidth={2.5} />
             <Text style={[S.sendText, { color: device.isTransferReady ? '#FFFFFF' : colors.textPrimary }]}>
-              {stateLabel}
+              {compact && device.isTransferReady ? 'Send' : stateLabel}
             </Text>
           </FocusablePressable>}
         </View>
@@ -191,22 +197,32 @@ const DeviceRow = ({
   );
 };
 
-export function DiscoverScreen({
+export function DiscoverScreen(props: NearbyDevicesProps) {
+  return (
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={S.scroll}>
+      <NearbyDevicesSection {...props} />
+    </ScrollView>
+  );
+}
+
+export function NearbyDevicesSection({
   devices,
   onRefresh,
   isRefreshing,
   discoveryEnabled = false,
   statusMessage,
   onSelectDevice,
-}: Props) {
+  compact = false,
+  nearbyAccessMissing = false,
+}: NearbyDevicesProps) {
   const { colors } = useTheme();
   const radarActive = discoveryEnabled || isRefreshing;
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={S.scroll}>
-      <GlassCard animate style={S.scanCard}>
+    <>
+      <GlassCard animate={!compact} style={S.scanCard}>
         <View style={S.scanBody}>
-          <RadarSweep active={radarActive} />
+          {!compact && <RadarSweep active={radarActive} />}
           <Text style={[S.scanTitle, { color: colors.textPrimary }]}>
             {isRefreshing
               ? 'Looking nearby…'
@@ -215,18 +231,23 @@ export function DiscoverScreen({
                 : 'Find a device'}
           </Text>
           <Text style={[S.scanSub, { color: colors.textSecondary }]}>{statusMessage}</Text>
-          <Pressable onPress={onRefresh} accessibilityRole="button">
+          <FocusablePressable onPress={onRefresh}>
             <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={S.scanBtn}>
               <RefreshCcw size={16} color="#FFFFFF" strokeWidth={2.5} />
               <Text style={S.scanBtnText}>
-                {isRefreshing
+                {nearbyAccessMissing ? 'Allow nearby access' : isRefreshing
                   ? 'Looking…'
                   : discoveryEnabled
                     ? 'Look again'
                     : 'Find devices'}
               </Text>
             </LinearGradient>
-          </Pressable>
+          </FocusablePressable>
+          {nearbyAccessMissing && (
+            <FocusablePressable onPress={() => { void Linking.openSettings().catch(() => {}); }}>
+              <Text style={{ color: colors.accent }}>Open Android settings</Text>
+            </FocusablePressable>
+          )}
         </View>
       </GlassCard>
 
@@ -242,7 +263,7 @@ export function DiscoverScreen({
                 ? 'Keep both devices nearby, unlocked, and open in CrossBeam.'
                 : 'Find phones, tablets, and TVs near you.'}
             </Text>
-            {!discoveryEnabled && (
+            {!compact && !discoveryEnabled && (
               <Pressable onPress={onRefresh} accessibilityRole="button">
                 <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={S.emptyBtn}>
                   <RefreshCcw size={14} color="#FFFFFF" strokeWidth={2.5} />
@@ -258,12 +279,12 @@ export function DiscoverScreen({
             FOUND · {devices.length}
           </Text>
           {devices.map((device, index) => (
-            <DeviceRow key={device.id} device={device} index={index} onSelectDevice={onSelectDevice} />
+            <DeviceRow key={device.id} device={device} index={index} onSelectDevice={onSelectDevice} compact={compact} />
           ))}
         </View>
       )}
 
-    </ScrollView>
+    </>
   );
 }
 

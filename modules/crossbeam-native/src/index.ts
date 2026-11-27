@@ -68,6 +68,8 @@ export type NativeTransferEvent = {
   mimeType?: string;
   bytesTransferred: number;
   totalBytes: number;
+  phase?: "waiting-for-approval" | "verifying";
+  batchFileNames?: string[];
   status:
     | "queued"
     | "in-progress"

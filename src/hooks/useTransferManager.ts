@@ -128,7 +128,7 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
         copyToCacheDirectory: true,
       });
     } catch (error) {
-      setTransferError(friendlyErrorMessage(error));
+      setTransferError(friendlyErrorMessage(error, "file"));
       return;
     }
 
@@ -356,9 +356,9 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
     }
   };
 
-  const reportTransferError = (error: unknown) => {
+  const reportTransferError = (error: unknown, context: "discovery" | "transfer" = "transfer") => {
     setTransferStatus(null);
-    setTransferError(friendlyErrorMessage(error));
+    setTransferError(friendlyErrorMessage(error, context));
   };
 
   const startTransfer = async (
@@ -403,7 +403,7 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
         await chunkedTransferService.pause(id);
       }
     } catch (error) {
-      setTransferError(friendlyErrorMessage(error));
+      setTransferError(friendlyErrorMessage(error, "pause"));
     }
   };
 
@@ -411,7 +411,7 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
     try {
       await nativeCrossBeam.cancelTransfer(id);
     } catch (error) {
-      setTransferError(friendlyErrorMessage(error));
+      setTransferError(friendlyErrorMessage(error, "cancel"));
     }
   };
 

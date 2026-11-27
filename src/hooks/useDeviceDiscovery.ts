@@ -105,7 +105,7 @@ export const useDeviceDiscovery = (enabled = true) => {
             : "Nearby sharing isn't available on this device.",
       );
     } catch (error) {
-      setStatusMessage(friendlyErrorMessage(error));
+      setStatusMessage(friendlyErrorMessage(error, "discovery"));
     } finally {
       refreshInFlight.current = false;
       setIsRefreshing(false);
@@ -151,7 +151,7 @@ export const useDeviceDiscovery = (enabled = true) => {
       })
       .catch((error) => {
         if (mounted) {
-          setStatusMessage(friendlyErrorMessage(error));
+          setStatusMessage(friendlyErrorMessage(error, "discovery"));
         }
       });
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useShareIntent as useExpoShareIntent } from "expo-share-intent";
 import * as FileSystem from "expo-file-system/legacy";
 
+import { friendlyErrorMessage } from "@/utils/userMessage";
 import AndroidShareService from "@/services/AndroidShareService";
 import { platformFeatureService } from "@/services/platformFeatureService";
 import { SelectedFile } from "@/types/domain";
@@ -10,9 +11,12 @@ export const useShareIntent = () => {
   const { hasShareIntent, shareIntent, resetShareIntent } = useExpoShareIntent();
   const [sharedFiles, setSharedFiles] = useState<SelectedFile[]>([]);
 
+  const [shareError, setShareError] = useState<string | null>(null);
+
   useEffect(() => {
     if (!hasShareIntent || !shareIntent) return;
     let cancelled = false;
+    setShareError(null);
 
     void (async () => {
       const incoming: SelectedFile[] = [];
@@ -53,6 +57,7 @@ export const useShareIntent = () => {
           AndroidShareService.handleIncomingFiles(incoming);
         }
       } catch (error) {
+        if (!cancelled) setShareError(friendlyErrorMessage(error, "share"));
         console.warn("[ShareIntent] Unable to prepare shared content:", error);
       } finally {
         if (!cancelled) resetShareIntent();
@@ -64,5 +69,5 @@ export const useShareIntent = () => {
     };
   }, [hasShareIntent, shareIntent, resetShareIntent]);
 
-  return { sharedFiles, setSharedFiles, shareError: null as string | null };
+  return { sharedFiles, setSharedFiles, shareError };
 };

@@ -365,7 +365,7 @@ export default function App() {
       await startNearbyDiscovery();
       await refreshDevices();
     } catch (error) {
-      reportTransferError(error);
+      reportTransferError(error, "discovery");
     } finally {
       discoveryRequestPending.current = false;
     }

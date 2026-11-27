@@ -13,6 +13,7 @@ import { darkColors } from "@/theme/colors";
 import { X } from "lucide-react-native";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
 import { haptics } from "@/services/haptics";
+import { friendlyErrorMessage } from "@/utils/userMessage";
 import { parsePairingPayload } from "@/utils/pairing";
 import type { Device } from "@/types/domain";
 
@@ -99,7 +100,7 @@ function ScannerSession({ onBack, onPaired, isCurrent }: Props & { isCurrent: ()
       if (!current()) return;
       void haptics.error();
       setReady(false);
-      setError(cause instanceof Error ? cause.message : "Pairing failed. Check that both devices are on the same network.");
+      setError(friendlyErrorMessage(cause, "pairing"));
       setPhase("error");
     }
   }

@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from "@/utils/userMessage";
 import { ShareIntentModule, parseShareIntent, getShareExtensionKey } from "expo-share-intent";
 import { useEffect, useState } from "react";
 
@@ -106,7 +107,7 @@ export const useShareIntent = () => {
           setSharedData(data);
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Unknown error");
+        setError(friendlyErrorMessage(err, "share"));
       } finally {
         setIsLoading(false);
       }

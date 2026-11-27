@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from "@/utils/userMessage";
 import { useCallback, useState, useEffect } from "react";
 import {
   biometricService,
@@ -89,7 +90,7 @@ export const useEnhancedBiometrics = () => {
         return true;
       } catch (error) {
         const errorMessage =
-          error instanceof Error ? error.message : "Authentication error";
+          friendlyErrorMessage(error, "unlock");
         setAuthState((prev) => ({
           ...prev,
           isAuthenticating: false,

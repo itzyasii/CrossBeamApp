@@ -6,21 +6,33 @@
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:padding="4dp">
-    <TextView
+    <FrameLayout
         android:id="@+id/crossbeam_widget_send"
         style="@style/CrossBeamWidgetAction"
-        android:drawableTop="@drawable/crossbeam_ic_send"
-        android:text="@string/crossbeam_action_send" />
+        android:contentDescription="@string/crossbeam_action_send">
+        <TextView
+            style="@style/CrossBeamWidgetActionLabel"
+            android:drawableTop="@drawable/crossbeam_ic_send"
+            android:text="@string/crossbeam_action_send" />
+    </FrameLayout>
 
-    <TextView
+    <FrameLayout
         android:id="@+id/crossbeam_widget_receive"
         style="@style/CrossBeamWidgetAction"
-        android:drawableTop="@drawable/crossbeam_ic_receive"
-        android:text="@string/crossbeam_action_receive" />
+        android:contentDescription="@string/crossbeam_action_receive">
+        <TextView
+            style="@style/CrossBeamWidgetActionLabel"
+            android:drawableTop="@drawable/crossbeam_ic_receive"
+            android:text="@string/crossbeam_action_receive" />
+    </FrameLayout>
 
-    <TextView
+    <FrameLayout
         android:id="@+id/crossbeam_widget_history"
         style="@style/CrossBeamWidgetAction"
-        android:drawableTop="@drawable/crossbeam_ic_history"
-        android:text="@string/crossbeam_action_history" />
+        android:contentDescription="@string/crossbeam_action_history">
+        <TextView
+            style="@style/CrossBeamWidgetActionLabel"
+            android:drawableTop="@drawable/crossbeam_ic_history"
+            android:text="@string/crossbeam_action_history" />
+    </FrameLayout>
 </LinearLayout>

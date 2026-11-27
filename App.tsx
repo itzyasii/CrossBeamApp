@@ -63,6 +63,7 @@ import {
   Activity,
   ShieldCheck,
   ChevronRight,
+  Menu,
   Wifi,
   FileText,
   X,
@@ -538,13 +539,13 @@ export default function App() {
 
           {/* ── Header ── */}
           <View style={[S.header, { paddingTop: insets.top + 10 }]}>
-            <FocusablePressable accessibilityLabel="Open menu" onPress={openDrawer} style={S.menuIcon}>
-              <View
-                style={[S.menuDot, { backgroundColor: colors.textPrimary }]}
-              />
-              <View
-                style={[S.menuDot, { backgroundColor: colors.textPrimary }]}
-              />
+            <FocusablePressable
+              accessibilityLabel="Open menu"
+              onPress={openDrawer}
+              hitSlop={6}
+              style={S.menuIcon}
+            >
+              <Menu size={22} color={colors.textPrimary} strokeWidth={2} />
             </FocusablePressable>
             <View style={S.headerCenter}>
               <CrossBeamLogo size={24} />
@@ -1199,8 +1200,7 @@ const S = StyleSheet.create({
     paddingHorizontal: SPACING.xl,
   },
   headerCenter: { flexDirection: "row", alignItems: "center", gap: 8 },
-  menuIcon: { width: 32, height: 32, justifyContent: "center", gap: 4 },
-  menuDot: { width: 4, height: 4, borderRadius: 2 },
+  menuIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   headerTitle: { fontSize: 12, fontWeight: "900", letterSpacing: 3 },
   headerIcon: {
     width: 36,

@@ -26,7 +26,7 @@
     "lint:fix": "eslint App.tsx src --ext .ts,.tsx --fix",
     "validate": "npm run typecheck && npm run lint && npm test && npm run doctor",
     "android:lint": "node scripts/run-gradle.js :app:lintRelease",
-    "android:bundle": "node scripts/run-gradle.js :app:bundleRelease",
+    "android:bundle": "node scripts/run-gradle.js :app:bundleRelease -PcrossbeamRequireUploadSigning=true",
     "android:apk": "node scripts/build-android-apk.js",
     "android:apk:all": "node scripts/build-android-apk.js --all",
     "clean": "npx expo-modules-core clean",
@@ -97,6 +97,9 @@
     "typescript": "~5.9.2"
   },
   "expo": {
+    "autolinking": {
+      "android": { "exclude": ["expo-share-intent"] }
+    },
     "plugins": [
       [
         "expo-file-system"

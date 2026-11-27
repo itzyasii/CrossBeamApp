@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, ViewProps, StyleSheet, Animated } from 'react-native';
+import { View, ViewProps, StyleSheet, Animated, Platform } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { useTheme } from '@/hooks/useTheme';
 import { RADIUS, SPACING } from '@/theme/colors';
@@ -11,7 +11,25 @@ interface GlassCardProps extends ViewProps {
   borderWidth?: number;
 }
 
-export const GlassCard = ({
+export const GlassCard = (props: GlassCardProps) => (
+  Platform.isTV ? <TvCard {...props} /> : <AnimatedGlassCard {...props} />
+);
+
+const TvCard = ({ children, style, padding = SPACING.lg, animate: _animate,
+  accentBorder = false, borderWidth = StyleSheet.hairlineWidth, ...props }: GlassCardProps) => {
+  const { colors } = useTheme();
+  return (
+    <View {...props} style={[styles.shell, {
+      borderColor: accentBorder ? colors.borderAccent : colors.border,
+      borderWidth: accentBorder ? 1 : borderWidth,
+      backgroundColor: colors.surface,
+    }, style]}>
+      <View style={[styles.inner, { padding }]}>{children}</View>
+    </View>
+  );
+};
+
+const AnimatedGlassCard = ({
   style,
   children,
   padding = SPACING.lg,

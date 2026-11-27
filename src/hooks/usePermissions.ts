@@ -120,7 +120,8 @@ export const usePermissions = () => {
   const requestLocationPermissions = async (): Promise<boolean> => {
     try {
       if (Platform.OS === "android") {
-        // Android requires fine location for Wi-Fi Direct and Bluetooth scanning
+        if (Number(Platform.Version) >= 33) return true;
+        // Older Android releases require fine location for nearby Wi-Fi.
         const { status } = await Location.requestForegroundPermissionsAsync();
         const granted = status === "granted";
         console.log(`[Permissions] Location access: ${status}`);
@@ -256,9 +257,9 @@ export const usePermissions = () => {
   const getMissingDiscoveryPermissions = async (): Promise<string[]> => {
     const missing: string[] = [];
 
-    const locPerm = await Location.getForegroundPermissionsAsync();
-    if (locPerm.status !== "granted") {
-      missing.push("Location");
+    if (Platform.OS !== "android" || Number(Platform.Version) < 33) {
+      const locPerm = await Location.getForegroundPermissionsAsync();
+      if (locPerm.status !== "granted") missing.push("Location");
     }
 
     if (

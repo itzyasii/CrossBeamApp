@@ -1,0 +1,57 @@
+"""Validate the packaged Android test APK and its merged manifest."""
+
+from pathlib import Path
+from sys import argv
+from xml.etree import ElementTree
+from zipfile import ZipFile
+
+ANDROID = "{http://schemas.android.com/apk/res/android}"
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+
+def has_filter(component, action, category, mime_type=None):
+    for intent_filter in component.findall("intent-filter"):
+        actions = {item.get(ANDROID + "name") for item in intent_filter.findall("action")}
+        categories = {item.get(ANDROID + "name") for item in intent_filter.findall("category")}
+        mime_types = {item.get(ANDROID + "mimeType") for item in intent_filter.findall("data")}
+        if action in actions and category in categories and (mime_type is None or mime_type in mime_types):
+            return True
+    return False
+
+
+def main(apk_path, manifest_path, expected_abis):
+    with ZipFile(apk_path) as apk:
+        names = apk.namelist()
+        bundled_abis = {
+            name.split("/")[1] for name in names if name.startswith("lib/") and name.endswith("/libreactnative.so")
+        }
+        require(bundled_abis == set(expected_abis.split(",")), f"Unexpected APK architectures: {sorted(bundled_abis)}")
+        require("assets/index.android.bundle" in names, "The APK requires Metro because its JS bundle is missing")
+
+    manifest = ElementTree.parse(manifest_path).getroot()
+    require(manifest.get("package") == "com.crossbeam.app", "Unexpected APK package ID")
+    application = manifest.find("application")
+    require(application is not None, "The APK is missing its application declaration")
+    main_activity = next((item for item in application.findall("activity")
+                          if item.get(ANDROID + "name", "").endswith(".MainActivity")), None)
+    require(main_activity is not None, "The APK is missing MainActivity")
+    for action in ("SEND", "SEND_MULTIPLE"):
+        require(has_filter(main_activity, f"android.intent.action.{action}", "android.intent.category.DEFAULT", "*/*"),
+                f"MainActivity does not handle {action}")
+    require(any(item.get(ANDROID + "name") == "android.app.shortcuts" for item in main_activity.findall("meta-data")),
+            "The launcher shortcuts are missing from MainActivity")
+    require(any(has_filter(item, "android.intent.action.MAIN", "android.intent.category.LEANBACK_LAUNCHER")
+                for item in application.findall("activity-alias")), "The Android TV launcher entry is missing")
+    widget = next((item for item in application.findall("receiver")
+                   if item.get(ANDROID + "name", "").endswith(".CrossBeamQuickWidgetProvider")), None)
+    require(widget is not None and any(item.get(ANDROID + "name") == "android.appwidget.provider"
+                                        for item in widget.findall("meta-data")), "The home-screen widget is missing")
+    print(f"Verified {Path(apk_path).name} for {', '.join(sorted(bundled_abis))}")
+
+
+if __name__ == "__main__":
+    main(*argv[1:])

@@ -97,6 +97,18 @@ android {
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }
+    def uploadSigning = [
+        storePath: providers.environmentVariable('CROSSBEAM_UPLOAD_STORE_FILE').orNull,
+        storeSecret: providers.environmentVariable('CROSSBEAM_UPLOAD_STORE_PASSWORD').orNull,
+        alias: providers.environmentVariable('CROSSBEAM_UPLOAD_KEY_ALIAS').orNull,
+        keySecret: providers.environmentVariable('CROSSBEAM_UPLOAD_KEY_PASSWORD').orNull,
+    ]
+    def hasUploadSigning = uploadSigning.values().every { it }
+    if (!hasUploadSigning && (uploadSigning.values().any { it } ||
+            providers.gradleProperty('crossbeamRequireUploadSigning').isPresent())) {
+        throw new GradleException('Set all four CROSSBEAM_UPLOAD_* environment variables for local release signing.')
+    }
+
     signingConfigs {
         debug {
             storeFile file('debug.keystore')
@@ -104,15 +116,21 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        if (hasUploadSigning) {
+            upload {
+                storeFile rootProject.file(uploadSigning.storePath)
+                storePassword uploadSigning.storeSecret
+                keyAlias uploadSigning.alias
+                keyPassword uploadSigning.keySecret
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            signingConfig = hasUploadSigning ? signingConfigs.upload : signingConfigs.debug
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds

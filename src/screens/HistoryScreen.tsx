@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Linking,
+  FlatList,
   Platform,
   RefreshControl,
   ScrollView,
@@ -17,6 +18,7 @@ import {
   Folder,
   Gauge,
   Search,
+  Send,
   Trash2,
   XCircle,
   RefreshCcw,
@@ -27,8 +29,8 @@ import * as FileSystem from "expo-file-system/legacy";
 import { GlassCard } from "@/components/GlassCard";
 import { useTheme } from "@/hooks/useTheme";
 import { FocusablePressable } from "@/components/FocusablePressable";
-import { clearTransferHistory, getTransferHistory } from "@/store/database";
-import { TransferJob } from "@/types/domain";
+import { nativeCrossBeam } from "@/native/crossbeamNative";
+import { SelectedFile, TransferFileResult, TransferJob } from "@/types/domain";
 import { formatBytes, formatDate } from "@/utils/helpers";
 import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
 import { transferRouteLabel, transferStatusLabel } from "@/utils/transferCopy";
@@ -41,6 +43,8 @@ import {
 type HistoryScreenProps = {
   transfers: TransferJob[];
   onRetry?: (id: string) => void;
+  onClearHistory: () => Promise<void>;
+  onSendReceivedFiles: (files: SelectedFile[]) => void;
 };
 
 const statusColor = (
@@ -61,19 +65,20 @@ const statusIcon = (status: TransferJob["status"]) => {
   return Clock3;
 };
 
-export function HistoryScreen({ transfers, onRetry }: HistoryScreenProps) {
+export function HistoryScreen({ transfers, onRetry, onClearHistory, onSendReceivedFiles }: HistoryScreenProps) {
   const { colors } = useTheme();
-  const [storedTransfers, setStoredTransfers] = useState<TransferJob[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [expandedFiles, setExpandedFiles] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "sent" | "received">("all");
   const [collections, setCollections] = useState<TransferCollection[]>([]);
   const [reports, setReports] = useState<Record<string, IntegrityReport>>({});
+  const reportRequests = useRef(new Set<string>());
+  const reportWrites = useRef(Promise.resolve());
 
   const loadHistory = useCallback(async () => {
     setRefreshing(true);
     try {
-      setStoredTransfers(await getTransferHistory());
       setCollections(await platformFeatureService.getCollections());
     } finally {
       setRefreshing(false);
@@ -82,36 +87,32 @@ export function HistoryScreen({ transfers, onRetry }: HistoryScreenProps) {
 
   useEffect(() => {
     void loadHistory();
-  }, [loadHistory, transfers.length]);
-
-  const mergedTransfers = useMemo(() => {
-    const byId = new Map<string, TransferJob>();
-    [...transfers, ...storedTransfers].forEach((job) => byId.set(job.id, job));
-    return Array.from(byId.values()).sort((a, b) => b.updatedAt - a.updatedAt);
-  }, [storedTransfers, transfers]);
+  }, [loadHistory]);
 
   useEffect(() => {
-    const syncReports = async () => {
-      const completed = mergedTransfers.filter(
-        (job) => job.status === "completed",
-      );
-      const entries = await Promise.all(
-        completed.map(
-          async (job) =>
-            [
-              job.id,
-              await platformFeatureService.ensureIntegrityReport(job),
-            ] as const,
-        ),
-      );
-      setReports(Object.fromEntries(entries));
-    };
-    if (mergedTransfers.length > 0) void syncReports();
-  }, [mergedTransfers]);
+    if (Platform.isTV) return;
+    const completed = transfers.filter((job) =>
+      job.status === "completed" && !reportRequests.current.has(job.id),
+    );
+    if (!completed.length) return;
+    completed.forEach((job) => reportRequests.current.add(job.id));
+    reportWrites.current = reportWrites.current.then(async () => {
+      const updates: Record<string, IntegrityReport> = {};
+      for (const job of completed) {
+        try {
+          updates[job.id] = await platformFeatureService.ensureIntegrityReport(job);
+        } catch (error) {
+          reportRequests.current.delete(job.id);
+          console.warn("[History] Failed to load integrity report:", error);
+        }
+      }
+      setReports((current) => ({ ...current, ...updates }));
+    });
+  }, [transfers]);
 
   const filteredTransfers = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
-    return mergedTransfers.filter((job) => {
+    return transfers.filter((job) => {
       const directionMatches =
         filter === "all" ||
         (filter === "sent" && job.fromDeviceName === "This Device") ||
@@ -130,7 +131,7 @@ export function HistoryScreen({ transfers, onRetry }: HistoryScreenProps) {
           .includes(normalizedQuery);
       return directionMatches && searchMatches;
     });
-  }, [filter, mergedTransfers, query]);
+  }, [filter, transfers, query]);
 
   const clearHistory = () => {
     Alert.alert(
@@ -142,8 +143,7 @@ export function HistoryScreen({ transfers, onRetry }: HistoryScreenProps) {
           text: "Clear",
           style: "destructive",
           onPress: async () => {
-            await clearTransferHistory();
-            await loadHistory();
+            await onClearHistory();
           },
         },
       ],
@@ -160,14 +160,14 @@ export function HistoryScreen({ transfers, onRetry }: HistoryScreenProps) {
     return `file:///storage/emulated/0/${path.replace(/^\/+/, "")}`;
   };
 
-  const handleJobPress = async (job: TransferJob) => {
-    if (job.status !== "completed") return;
+  const handleJobPress = async (job: TransferJob, file?: TransferFileResult) => {
+    if (!file && job.status !== "completed") return;
     try {
-      const fileName = job.fileNames?.[0] || job.fileName;
+      const fileName = file?.name ?? job.fileNames?.[0] ?? job.fileName;
       if (!fileName) return;
 
       const report = reports[job.id];
-      const mimeType = job.mimeType || "";
+      const mimeType = file?.mimeType ?? job.mimeType ?? "";
       const isReceived = job.toDeviceName === "This Device";
 
       const subfolder =
@@ -183,7 +183,7 @@ export function HistoryScreen({ transfers, onRetry }: HistoryScreenProps) {
                 ? "Documents"
                 : "Others";
 
-      const candidatePaths = [
+      const candidatePaths = file?.savedUri ? [file.savedUri] : [
         ...(job.fileResults ?? []).flatMap((file) => file.savedUri ? [file.savedUri] : []),
         ...(job.savedFilePaths ?? []),
         ...(job.localFilePaths ?? []),
@@ -196,7 +196,7 @@ export function HistoryScreen({ transfers, onRetry }: HistoryScreenProps) {
 
       const possibleUris = [
         ...candidatePaths.map(toFileUri),
-        ...(isReceived
+        ...(!file && isReceived
           ? [
               `file:///storage/emulated/0/Download/CrossBeam/${subfolder}/${fileName}`,
               `file:///storage/emulated/0/Downloads/CrossBeam/${subfolder}/${fileName}`,
@@ -205,9 +205,11 @@ export function HistoryScreen({ transfers, onRetry }: HistoryScreenProps) {
               `file:///storage/emulated/0/Downloads/CrossBeam/${fileName}`,
             ]
           : []),
-        `${FileSystem.documentDirectory}CrossBeam/${fileName}`,
-        `${FileSystem.cacheDirectory}${fileName}`,
-        `${FileSystem.documentDirectory}${fileName}`,
+        ...(!file ? [
+          `${FileSystem.documentDirectory}CrossBeam/${fileName}`,
+          `${FileSystem.cacheDirectory}${fileName}`,
+          `${FileSystem.documentDirectory}${fileName}`,
+        ] : []),
       ];
 
       let foundUri: string | null = null;
@@ -237,12 +239,10 @@ export function HistoryScreen({ transfers, onRetry }: HistoryScreenProps) {
 
       if (Platform.OS === "android") {
         try {
-          if (foundUri.startsWith("content://")) {
-            await Linking.openURL(foundUri);
-            return;
-          }
-          const contentUri = await FileSystem.getContentUriAsync(foundUri);
-          await Linking.openURL(contentUri);
+          const contentUri = foundUri.startsWith("content://")
+            ? foundUri
+            : await FileSystem.getContentUriAsync(foundUri);
+          await nativeCrossBeam.openTransferFile(contentUri, mimeType);
           return;
         } catch {
           // Fall back to share sheet below.
@@ -263,17 +263,16 @@ export function HistoryScreen({ transfers, onRetry }: HistoryScreenProps) {
   };
 
   return (
-    <ScrollView
+    <FlatList
+      data={filteredTransfers}
+      keyExtractor={(job) => job.id}
+      initialNumToRender={Platform.isTV ? 4 : 8}
+      maxToRenderPerBatch={Platform.isTV ? 4 : 8}
+      windowSize={Platform.isTV ? 3 : 7}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={S.container}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={loadHistory}
-          tintColor={colors.accent}
-        />
-      }
-    >
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadHistory} tintColor={colors.accent} />}
+      ListHeaderComponent={<>
       <View style={S.header}>
         <View style={S.headerCopy}>
           <Text style={[S.title, { color: colors.textPrimary }]}>
@@ -283,7 +282,7 @@ export function HistoryScreen({ transfers, onRetry }: HistoryScreenProps) {
             Files you've sent and received.
           </Text>
         </View>
-        {mergedTransfers.length > 0 && (
+        {transfers.length > 0 && (
           <FocusablePressable
             onPress={clearHistory}
             style={[S.clearButton, { borderColor: `${colors.error}44` }]}
@@ -294,7 +293,7 @@ export function HistoryScreen({ transfers, onRetry }: HistoryScreenProps) {
         )}
       </View>
 
-      {mergedTransfers.length > 0 && (
+      {transfers.length > 0 && (
         <View style={S.searchArea}>
           <View
             style={[
@@ -381,7 +380,8 @@ export function HistoryScreen({ transfers, onRetry }: HistoryScreenProps) {
         </View>
       )}
 
-      {mergedTransfers.length === 0 ? (
+      </>}
+      ListEmptyComponent={transfers.length === 0 ? (
         <GlassCard animate>
           <View style={S.empty}>
             <FileText size={34} color={colors.accentLight} strokeWidth={2.1} />
@@ -394,21 +394,27 @@ export function HistoryScreen({ transfers, onRetry }: HistoryScreenProps) {
           </View>
         </GlassCard>
       ) : (
-        <View style={S.list}>
-          {filteredTransfers.length === 0 ? (
-            <GlassCard>
-              <Text style={[S.emptyText, { color: colors.textSecondary }]}>
-                Nothing matches your search.
-              </Text>
-            </GlassCard>
-          ) : null}
-          {filteredTransfers.map((job) => {
+        <GlassCard>
+          <Text style={[S.emptyText, { color: colors.textSecondary }]}>Nothing matches your search.</Text>
+        </GlassCard>
+      )}
+      renderItem={({ item: job }) => {
             const color = statusColor(job.status, colors);
             const Icon = statusIcon(job.status);
+            const isExpanded = expandedFiles === job.id;
+            const verified = reports[job.id]?.verified ?? job.integrityVerified;
+            const receivedFiles = (job.fileResults ?? []).flatMap((file) => file.savedUri ? [{
+              id: file.savedUri,
+              name: file.name,
+              uri: toFileUri(file.savedUri),
+              sizeBytes: file.sizeBytes ?? 0,
+              mimeType: file.mimeType,
+            }] : []);
             return (
               <GlassCard key={job.id} padding={SPACING.md}>
                 <FocusablePressable
                   onPress={() => handleJobPress(job)}
+                  disabled={job.status !== "completed"}
                   style={S.item}
                 >
                   <View
@@ -432,7 +438,7 @@ export function HistoryScreen({ transfers, onRetry }: HistoryScreenProps) {
                     <Text style={[S.date, { color: colors.textMuted }]}>
                       {formatDate(job.updatedAt)}
                     </Text>
-                    {reports[job.id]?.verified && (
+                    {verified && (
                       <View style={S.integrityRow}>
                         <Gauge
                           size={12}
@@ -443,8 +449,7 @@ export function HistoryScreen({ transfers, onRetry }: HistoryScreenProps) {
                           style={[S.integrityText, { color: colors.success }]}
                           numberOfLines={1}
                         >
-                          File checked •{" "}
-                          {formatBytes(reports[job.id].averageBytesPerSecond)}/s
+                          SHA-256 verified
                         </Text>
                       </View>
                     )}
@@ -463,6 +468,42 @@ export function HistoryScreen({ transfers, onRetry }: HistoryScreenProps) {
                     </Text>
                   </View>
                 </FocusablePressable>
+                {job.errorMessage && (
+                  <Text style={[S.route, { color: colors.textSecondary }]}>{job.errorMessage}</Text>
+                )}
+                {receivedFiles.length > 1 && (
+                  <FocusablePressable
+                    accessibilityState={{ expanded: isExpanded }}
+                    onPress={() => setExpandedFiles(isExpanded ? null : job.id)}
+                    style={[S.retryButton, { borderColor: colors.borderStrong }]}
+                  >
+                    <Text style={[S.retryText, { color: colors.accent }]}>
+                      {isExpanded ? "Hide files" : `Show ${receivedFiles.length} files`}
+                    </Text>
+                  </FocusablePressable>
+                )}
+                {(receivedFiles.length === 1 || isExpanded) && job.fileResults?.map((file, index) => file.savedUri && (
+                  <FocusablePressable
+                    key={index}
+                    accessibilityLabel={`Open ${file.name}`}
+                    onPress={() => handleJobPress(job, file)}
+                    style={[S.retryButton, { borderColor: colors.borderStrong }]}
+                  >
+                    <Folder size={14} color={colors.accent} />
+                    <Text style={[S.retryText, { color: colors.accent }]} numberOfLines={1}>{file.name}</Text>
+                  </FocusablePressable>
+                ))}
+                {receivedFiles.length > 0 && (
+                  <FocusablePressable
+                    onPress={() => onSendReceivedFiles(receivedFiles)}
+                    style={[S.retryButton, { borderColor: colors.borderStrong }]}
+                  >
+                    <Send size={14} color={colors.accent} />
+                    <Text style={[S.retryText, { color: colors.accent }]}>
+                      {receivedFiles.length === 1 ? "Send received file" : `Send ${receivedFiles.length} received files`}
+                    </Text>
+                  </FocusablePressable>
+                )}
                 {job.retryable && onRetry && (
                   <FocusablePressable
                     onPress={() => onRetry(job.id)}
@@ -474,10 +515,8 @@ export function HistoryScreen({ transfers, onRetry }: HistoryScreenProps) {
                 )}
               </GlassCard>
             );
-          })}
-        </View>
-      )}
-    </ScrollView>
+      }}
+    />
   );
 }
 

@@ -167,7 +167,7 @@ const DeviceRow = ({
             </Text>
           </View>
           <PulseDot active={Boolean(device.isTransferReady)} />
-          <FocusablePressable
+          {onSelectDevice && <FocusablePressable
             onPress={() => onSelectDevice?.(device.id)}
             disabled={!canConnect || device.availability === 'connecting'}
             style={[
@@ -184,7 +184,7 @@ const DeviceRow = ({
             <Text style={[S.sendText, { color: device.isTransferReady ? '#FFFFFF' : colors.textPrimary }]}>
               {stateLabel}
             </Text>
-          </FocusablePressable>
+          </FocusablePressable>}
         </View>
       </GlassCard>
     </Animated.View>

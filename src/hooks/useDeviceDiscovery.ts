@@ -40,7 +40,7 @@ const describeRoute = (
     return {
       ...device,
       statusMessage:
-        networkType === Network.NetworkStateType.WIFI
+        (networkType === Network.NetworkStateType.WIFI || networkType === Network.NetworkStateType.ETHERNET)
           ? "Nearby, but not ready yet"
           : "Nearby — turn on Wi-Fi to connect",
     };
@@ -54,7 +54,7 @@ const scanningMessage = (
   readyCount: number,
 ): string => {
   if (deviceCount > 0) return `${deviceCount} found · ${readyCount} ready`;
-  if (networkType === Network.NetworkStateType.WIFI) {
+  if ((networkType === Network.NetworkStateType.WIFI || networkType === Network.NetworkStateType.ETHERNET)) {
     return "Looking for nearby devices…";
   }
   if (networkType === Network.NetworkStateType.CELLULAR) {
@@ -69,6 +69,7 @@ const scanningMessage = (
 export const useDeviceDiscovery = (enabled = true) => {
   const [devices, setDevices] = useState<Device[]>([]);
   const devicesRef = useRef<Device[]>([]);
+  const refreshInFlight = useRef(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastRefreshAt, setLastRefreshAt] = useState<number | null>(null);
   const networkTypeRef = useRef<Network.NetworkStateType | undefined>(undefined);
@@ -81,15 +82,17 @@ export const useDeviceDiscovery = (enabled = true) => {
   }, [devices]);
 
   const refreshDevices = useCallback(async () => {
+    if (refreshInFlight.current) return;
+    refreshInFlight.current = true;
     setIsRefreshing(true);
     try {
       const currentNetwork = await Network.getNetworkStateAsync().catch(() => ({ type: networkTypeRef.current }));
       const routeType = currentNetwork.type ?? networkTypeRef.current;
       networkTypeRef.current = routeType;
+      const capabilities = await nativeCrossBeam.getCapabilities();
       const result = mergeDiscoveredDevices(await discoverNearbyDevices()).map((device) =>
         describeRoute(device, routeType),
       );
-      const capabilities = await nativeCrossBeam.getCapabilities();
       setDevices(result);
       setLastRefreshAt(Date.now());
       setStatusMessage(
@@ -104,6 +107,7 @@ export const useDeviceDiscovery = (enabled = true) => {
     } catch (error) {
       setStatusMessage(friendlyErrorMessage(error));
     } finally {
+      refreshInFlight.current = false;
       setIsRefreshing(false);
     }
   }, []);
@@ -130,30 +134,6 @@ export const useDeviceDiscovery = (enabled = true) => {
     return () => subscription.remove();
   }, [enabled]);
 
-  const connectDevice = useCallback(async (deviceId: string) => {
-    setDevices((current) =>
-      current.map((device) =>
-        device.id === deviceId
-          ? { ...device, availability: "connecting", statusMessage: "Connecting…" }
-          : device,
-      ),
-    );
-    try {
-      const connected = await nativeCrossBeam.connectToWifiDirectPeer(deviceId);
-      setDevices((current) => mergeDiscoveredDevices([connected, ...current]));
-      return connected;
-    } catch (error) {
-      setDevices((current) =>
-        current.map((device) =>
-          device.id === deviceId
-            ? { ...device, availability: "unavailable", isTransferReady: false, statusMessage: friendlyErrorMessage(error) }
-            : device,
-        ),
-      );
-      throw error;
-    }
-  }, []);
-
   useEffect(() => {
     if (!enabled) {
       setDevices([]);
@@ -166,22 +146,20 @@ export const useDeviceDiscovery = (enabled = true) => {
       .then(() => {
         if (mounted) {
           setStatusMessage("Looking for nearby devices…");
+          void refreshDevices();
         }
       })
       .catch((error) => {
         if (mounted) {
           setStatusMessage(friendlyErrorMessage(error));
         }
-      })
-      .finally(() => {
-        if (mounted) void refreshDevices();
       });
 
     const removeFound = addNearbyDeviceFoundListener((device) => {
       setDevices((current) => {
-        const merged = mergeDiscoveredDevices([device, ...current]).map((item) =>
-          describeRoute(item, networkTypeRef.current),
-        );
+        const merged = mergeDiscoveredDevices([
+          device, ...current.filter((item) => item.id !== device.id),
+        ]).map((item) => describeRoute(item, networkTypeRef.current));
         const alreadyFound = current.some(
           (item) =>
             item.id === device.id ||
@@ -235,6 +213,5 @@ export const useDeviceDiscovery = (enabled = true) => {
     lastRefreshAt,
     statusMessage,
     refreshDevices,
-    connectDevice,
   };
 };

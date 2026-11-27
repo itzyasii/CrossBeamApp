@@ -1,7 +1,7 @@
 import { registerRootComponent } from 'expo';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import React, { useCallback, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import App from './App';
 import { AppLaunchSplash } from './src/components/AppLaunchSplash';
@@ -14,7 +14,7 @@ void SplashScreen.preventAutoHideAsync().catch(() => {
 });
 
 function Root() {
-  const [showLaunchSplash, setShowLaunchSplash] = useState(true);
+  const [showLaunchSplash, setShowLaunchSplash] = useState(!Platform.isTV);
   const [playLaunchSplash, setPlayLaunchSplash] = useState(false);
 
   const revealLaunchSplash = useCallback(async () => {
@@ -31,7 +31,10 @@ function Root() {
 
   return (
     <SafeAreaProvider>
-      <View style={{ flex: 1, backgroundColor: '#0A0A0F' }}>
+      <View
+        style={{ flex: 1, backgroundColor: '#0A0A0F' }}
+        onLayout={Platform.isTV ? () => { void SplashScreen.hideAsync().catch(() => {}); } : undefined}
+      >
         <App />
         {showLaunchSplash && (
           <AppLaunchSplash

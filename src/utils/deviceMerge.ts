@@ -8,11 +8,6 @@ const isPoorDeviceName = (name: string): boolean => {
   return false;
 };
 
-const normalizedName = (device: Device): string | null =>
-  isPoorDeviceName(device.name)
-    ? null
-    : device.name.trim().toLocaleLowerCase().replace(/\s+/g, " ");
-
 const deviceIdentity = (device: Device): string => device.deviceKey ?? device.id;
 const isWifiDirectIdentity = (device: Device): boolean =>
   device.connection === "wifi-direct" || deviceIdentity(device).startsWith("wifi-");
@@ -70,33 +65,7 @@ export const mergeDiscoveredDevices = (devices: Device[]): Device[] => {
     exact.set(key, existing ? mergePair(existing, device) : device);
   });
 
-  // Wi-Fi Direct exposes its own address rather than CrossBeam's stable key.
-  // Correlate only one unique stable peer with one unique direct peer by name.
-  const byName = new Map<string, Device[]>();
-  exact.forEach((device) => {
-    const name = normalizedName(device);
-    if (name) byName.set(name, [...(byName.get(name) ?? []), device]);
-  });
-  const consumed = new Set<string>();
-  const merged: Device[] = [];
-  exact.forEach((device, key) => {
-    if (consumed.has(key)) return;
-    const name = normalizedName(device);
-    const matches = name ? byName.get(name) ?? [] : [];
-    if (
-      matches.length === 2 &&
-      matches.some(isWifiDirectIdentity) &&
-      matches.some((item) => !isWifiDirectIdentity(item))
-    ) {
-      matches.forEach((item) => consumed.add(deviceIdentity(item)));
-      merged.push(mergePair(matches[0], matches[1]));
-    } else {
-      consumed.add(key);
-      merged.push(device);
-    }
-  });
-
-  return merged.sort((a, b) => {
+  return Array.from(exact.values()).sort((a, b) => {
     const readiness = readinessRank(b) - readinessRank(a);
     return readiness || b.lastSeenAt - a.lastSeenAt;
   });

@@ -3,8 +3,13 @@ package com.crossbeam.nativebridge
 import android.Manifest
 import android.content.Context
 import android.content.ContentValues
+import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.IpPrefix
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.provider.MediaStore
 import android.media.MediaScannerConnection
@@ -24,11 +29,13 @@ import java.io.DataOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.RandomAccessFile
+import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.security.MessageDigest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
@@ -44,7 +51,9 @@ import android.os.ParcelUuid
 import android.content.res.Configuration
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
@@ -62,6 +71,7 @@ import android.util.Base64
 
 import android.net.wifi.p2p.WifiP2pConfig
 import android.app.NotificationManager
+import android.app.ActivityManager
 import android.app.NotificationChannel
 import android.app.PendingIntent
 import androidx.core.app.NotificationCompat
@@ -72,33 +82,20 @@ import android.content.IntentFilter
 import android.content.BroadcastReceiver
 
 class CrossBeamNativeModule : Module() {
+  private val shareInbox = AndroidShareInbox()
   companion object {
     private var INSTANCE: CrossBeamNativeModule? = null
-    private val pendingNotificationActions = ConcurrentHashMap<String, Boolean>()
-
     @JvmStatic
     fun handleNotificationActionFromReceiver(transferId: String, accepted: Boolean) {
       INSTANCE?.onNotificationAction(transferId, accepted)
-        ?: run {
-          pendingNotificationActions[transferId] = accepted
-        }
     }
 
-    @JvmStatic
-    fun processPendingNotificationActions() {
-      val instance = INSTANCE ?: return
-      val snapshot = HashMap(pendingNotificationActions)
-      pendingNotificationActions.clear()
-      snapshot.forEach { (transferId, accepted) ->
-        instance.onNotificationAction(transferId, accepted)
-      }
-    }
   }
   private var wifiP2pManager: WifiP2pManager? = null
   private var wifiP2pChannel: WifiP2pManager.Channel? = null
   private var wifiP2pReceiver: BroadcastReceiver? = null
-  private var wifiP2pConnectionLatch: CountDownLatch? = null
-  private var wifiP2pTargetPeerId: String? = null
+  @Volatile private var wifiP2pConnectionLatch: CountDownLatch? = null
+  @Volatile private var wifiP2pTargetPeerId: String? = null
   @Volatile private var wifiP2pConnectionError: String? = null
   private val wifiP2pIntentFilter = IntentFilter().apply {
     addAction(WifiP2pManager.WIFI_P2P_STATE_CHANGED_ACTION)
@@ -117,10 +114,11 @@ class CrossBeamNativeModule : Module() {
   private var localServiceName: String? = null
   private val activeSockets = ConcurrentHashMap<String, Socket>()
   private val activeTransferCount = AtomicInteger(0)
+  private val incomingSlot = Semaphore(1)
+  private val outgoingSlot = Semaphore(1)
   private val cancelledTransfers = ConcurrentHashMap.newKeySet<String>()
   private val pausedTransfers = ConcurrentHashMap.newKeySet<String>()
-  private val pendingIncomingApprovals = ConcurrentHashMap<String, CountDownLatch>()
-  private val incomingApprovalResults = ConcurrentHashMap<String, Boolean>()
+  private val pendingIncomingApprovals = ConcurrentHashMap<String, CompletableFuture<Boolean>>()
   private val serviceType = "_crossbeam._tcp."
   private val protocolMagic = "CROSSBEAM1"
   private val chunkedProtocolVersion = 3
@@ -129,6 +127,9 @@ class CrossBeamNativeModule : Module() {
   private val DEFAULT_BUFFER_SIZE = 8192
   private val socketConnectTimeoutMs = 10_000
   private val socketReadTimeoutMs = 150_000
+  private val headerTimeoutMs = 10_000
+  private val progressEventIntervalMs = 125L
+  private val transferIdPattern = Regex("[A-Za-z0-9_-]{1,128}")
   private val maxFileCount = 100
   private val maxFileSize = 100L * 1024L * 1024L * 1024L
   private val maxBatchSize = 200L * 1024L * 1024L * 1024L
@@ -198,17 +199,14 @@ class CrossBeamNativeModule : Module() {
   }
 
   private fun hasTransferEndpoint(peer: Map<String, Any?>): Boolean {
+    val expiry = peer["qrExpiresAt"] as? Long
+    if (expiry != null && expiry <= System.currentTimeMillis()) return false
     val host = peer["host"] as? String
     val port = peer["port"] as? Number
     return !host.isNullOrBlank() && port != null && port.toInt() > 0
   }
 
   private fun isWifiDirectKey(deviceKey: String): Boolean = deviceKey.startsWith("wifi-")
-
-  private fun normalizedPeerName(name: String?): String? {
-    if (isPoorPeerName(name) || name == "Nearby Device") return null
-    return name!!.trim().lowercase().replace(Regex("\\s+"), " ")
-  }
 
   private fun routeRank(peer: Map<String, Any?>): Int {
     val endpointBonus = if (hasTransferEndpoint(peer)) 10 else 0
@@ -255,6 +253,7 @@ class CrossBeamNativeModule : Module() {
       "availableConnections" to connections,
       "host" to transferPeer["host"],
       "port" to transferPeer["port"],
+      "qrExpiresAt" to transferPeer["qrExpiresAt"],
       "wifiDirectAddress" to (transferPeer["wifiDirectAddress"] ?: other["wifiDirectAddress"]),
       "availability" to if (hasTransferEndpoint(transferPeer)) "ready" else
         (transferPeer["availability"] ?: other["availability"] ?: "discovered"),
@@ -271,67 +270,24 @@ class CrossBeamNativeModule : Module() {
   private fun findPeerByDeviceKey(deviceKey: String): Map<String, Any?>? =
     peers.values.firstOrNull { (it["deviceKey"] as? String) == deviceKey }
 
-  private fun removePeersExcept(keepId: String, deviceKey: String) {
-    peers.entries.removeIf { entry ->
-      entry.key != keepId && (entry.value["deviceKey"] as? String) == deviceKey
-    }
-  }
-
   private fun upsertPeer(incoming: Map<String, Any?>): Map<String, Any?> {
-    val rawDeviceKey = incoming["deviceKey"] as? String ?: incoming["id"] as String
-    val incomingName = normalizedPeerName(incoming["name"] as? String)
-    val correlated = if (incomingName != null) {
-      val candidates = peers.values
-        .filter { normalizedPeerName(it["name"] as? String) == incomingName }
-        .distinctBy { it["deviceKey"] as? String ?: it["id"] as String }
-      if (isWifiDirectKey(rawDeviceKey)) {
-        candidates.filter { !isWifiDirectKey(it["deviceKey"] as? String ?: "wifi-") }
-          .singleOrNull()
-      } else {
-        candidates.filter { isWifiDirectKey(it["deviceKey"] as? String ?: "") }
-          .singleOrNull()
-      }
-    } else {
-      null
-    }
-    val correlatedKey = correlated?.get("deviceKey") as? String
-    val deviceKey = when {
-      !isWifiDirectKey(rawDeviceKey) -> rawDeviceKey
-      correlatedKey != null && !isWifiDirectKey(correlatedKey) -> correlatedKey
-      else -> rawDeviceKey
-    }
-    val normalized = incoming.toMutableMap().apply {
-      put("deviceKey", deviceKey)
-      put("id", canonicalPeerId(deviceKey))
-      put("availableConnections", peerConnections(incoming).toList())
-    }
-
-    val existing = findPeerByDeviceKey(deviceKey)
-      ?: correlated
-      ?: peers[normalized["id"] as String]
-      ?: peers[incoming["id"] as String]
-
-    val merged = if (existing != null) mergePeerMaps(normalized, existing) else normalized
-    val correlatedId = correlated?.get("id") as? String
-    val obsoleteIds = peers.entries
-      .filter { (_, peer) ->
-        normalizedPeerName(peer["name"] as? String) == incomingName &&
-          (peer["deviceKey"] == rawDeviceKey || peer["id"] == incoming["id"] || peer["id"] == correlatedId)
-      }
-      .map { it.key }
-    removePeersExcept(merged["id"] as String, deviceKey)
-    obsoleteIds.forEach { obsoleteId ->
-      if (obsoleteId != merged["id"] && peers.remove(obsoleteId) != null) {
-        sendEvent("onPeerLost", mapOf("id" to obsoleteId))
-      }
-    }
-    peers[merged["id"] as String] = merged
-    sendEvent("onPeerFound", merged)
-    return merged
+    val deviceKey = incoming["deviceKey"] as? String ?: incoming["id"] as String
+    val id = canonicalPeerId(deviceKey)
+    val normalized = incoming + mapOf(
+      "id" to id,
+      "deviceKey" to deviceKey,
+      "availableConnections" to peerConnections(incoming).toList()
+    )
+    val peer = peers.compute(id) { _, existing ->
+      if (existing == null) normalized else mergePeerMaps(normalized, existing)
+    } ?: normalized
+    sendEvent("onPeerFound", peer)
+    return peer
   }
 
   private fun visiblePeers(): List<Map<String, Any?>> {
-    val grouped = peers.values.groupBy { it["deviceKey"] as? String ?: it["id"] as String }
+    val grouped = peers.values.filter { it["qrExpiresAt"] == null || hasTransferEndpoint(it) }
+      .groupBy { it["deviceKey"] as? String ?: it["id"] as String }
     return grouped.values.map { group ->
       group.reduce { acc, peer -> mergePeerMaps(acc, peer) }
     }
@@ -347,7 +303,7 @@ class CrossBeamNativeModule : Module() {
     val deviceKey = when {
       peerId.startsWith("peer-") -> peerId.removePrefix("peer-")
       peerId.startsWith("ble-") -> peerId.removePrefix("ble-")
-      else -> deviceKeyFromServiceName(peerId)
+      else -> deviceKeyFromServiceName(peerId) ?: peerId
     }
 
     if (!deviceKey.isNullOrBlank()) {
@@ -374,7 +330,6 @@ class CrossBeamNativeModule : Module() {
     OnCreate {
       val context = appContext.reactContext ?: return@OnCreate
       INSTANCE = this@CrossBeamNativeModule
-      processPendingNotificationActions()
       val bluetoothManager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
       bluetoothAdapter = bluetoothManager?.adapter
       if (bluetoothAdapter != null) {
@@ -395,6 +350,7 @@ class CrossBeamNativeModule : Module() {
     }
 
     Events(
+      "onAndroidShareReceived",
       "onPeerFound",
       "onPeerLost",
       "onTransferProgress",
@@ -402,6 +358,23 @@ class CrossBeamNativeModule : Module() {
       "onWiFiDirectPeersChanged",
       "onWiFiDirectConnectionChanged"
     )
+
+    OnNewIntent { intent ->
+      if (shareInbox.enqueue(intent)) sendEvent("onAndroidShareReceived", emptyMap<String, Any>())
+    }
+
+    OnActivityEntersForeground {
+      val intent = appContext.currentActivity?.intent
+      if (intent != null && shareInbox.enqueue(intent)) {
+        sendEvent("onAndroidShareReceived", emptyMap<String, Any>())
+      }
+    }
+
+    AsyncFunction("consumeAndroidShares") {
+      appContext.currentActivity?.intent?.let { shareInbox.enqueue(it) }
+      val context = appContext() ?: return@AsyncFunction emptyList<Map<String, Any?>>()
+      shareInbox.consume(context.contentResolver)
+    }
 
     AsyncFunction("isAvailable") {
       true
@@ -444,6 +417,10 @@ class CrossBeamNativeModule : Module() {
 
     AsyncFunction("showIncomingNotification") { transferId: String, title: String, body: String ->
       val context = appContext.reactContext ?: return@AsyncFunction false
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+      ) return@AsyncFunction false
+      if (pendingIncomingApprovals[transferId]?.isDone != false) return@AsyncFunction false
       val channelId = "incoming-transfers"
       val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return@AsyncFunction false
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -454,12 +431,14 @@ class CrossBeamNativeModule : Module() {
       }
 
       val acceptIntent = Intent(context, NotificationActionReceiver::class.java).apply {
-        action = "com.crossbeam.ACTION_INCOMING_TRANSFER"
+        action = "com.crossbeam.ACTION_ACCEPT_TRANSFER"
+        data = Uri.parse("crossbeam://incoming/$transferId")
         putExtra("transferId", transferId)
         putExtra("action", "accept")
       }
       val rejectIntent = Intent(context, NotificationActionReceiver::class.java).apply {
-        action = "com.crossbeam.ACTION_INCOMING_TRANSFER"
+        action = "com.crossbeam.ACTION_REJECT_TRANSFER"
+        data = Uri.parse("crossbeam://incoming/$transferId")
         putExtra("transferId", transferId)
         putExtra("action", "reject")
       }
@@ -477,13 +456,13 @@ class CrossBeamNativeModule : Module() {
         .addAction(0, "Accept", acceptPending)
         .addAction(0, "Reject", rejectPending)
 
-      NotificationManagerCompat.from(context).notify(transferId.hashCode(), builder.build())
+      NotificationManagerCompat.from(context).notify(transferId, 2, builder.build())
       true
     }
 
     AsyncFunction("dismissIncomingNotification") { transferId: String ->
       val context = appContext.reactContext ?: return@AsyncFunction false
-      NotificationManagerCompat.from(context).cancel(transferId.hashCode())
+      NotificationManagerCompat.from(context).cancel(transferId, 2)
       true
     }
 
@@ -514,7 +493,7 @@ class CrossBeamNativeModule : Module() {
     }
 
     AsyncFunction("startDiscovery") {
-      runCatching { startTransferServer() }.onFailure { Log.e("CrossBeamNative", "Failed to start transfer server", it) }
+      startTransferServer()
       runCatching { registerLocalService() }.onFailure { Log.e("CrossBeamNative", "Failed to register local service", it) }
       runCatching { startNsdDiscovery() }.onFailure { Log.e("CrossBeamNative", "Failed to start NSD discovery", it) }
       runCatching {
@@ -533,6 +512,28 @@ class CrossBeamNativeModule : Module() {
       stopTransferServer()
       stopBleDiscovery()
       releaseMulticastLock()
+    }
+
+    AsyncFunction("openTransferFile") { uriString: String, mimeType: String? ->
+      val context = appContext() ?: throw IllegalStateException("App context is unavailable")
+      val uri = Uri.parse(uriString)
+      require(uri.scheme == "content") { "Invalid file URI" }
+      val view = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, context.contentResolver.getType(uri) ?: mimeType ?: "application/octet-stream")
+        clipData = ClipData.newRawUri("CrossBeam file", uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+      }
+      context.startActivity(view)
+    }
+
+    AsyncFunction("isTransferRouteMetered") { peerId: String ->
+      val context = appContext() ?: throw IllegalStateException("App context is unavailable")
+      val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+      val host = resolvePeer(peerId)?.get("host") as? String
+      val route = host?.let { findLanNetwork(connectivity, InetAddress.getByName(it)) }
+      val capabilities = route?.let { connectivity.getNetworkCapabilities(it) }
+      if (capabilities == null) connectivity.isActiveNetworkMetered
+      else !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
     }
 
     AsyncFunction("getDiscoveredPeers") {
@@ -558,18 +559,25 @@ class CrossBeamNativeModule : Module() {
     }
 
     AsyncFunction("addQrPeer") { payload: Map<String, Any?> ->
-      val id = payload["id"] as? String ?: throw IllegalArgumentException("Pairing code is missing a device ID")
-      val host = payload["host"] as? String ?: throw IllegalArgumentException("Pairing code is missing an endpoint")
-      val port = (payload["port"] as? Number)?.toInt() ?: throw IllegalArgumentException("Pairing code has an invalid endpoint")
-      val expiresAt = (payload["expiresAt"] as? Number)?.toLong() ?: 0L
-      if (expiresAt < System.currentTimeMillis()) throw IllegalArgumentException("This pairing code has expired")
-      if (port !in 1..65535 || InetAddress.getByName(host).isLoopbackAddress) {
-        throw IllegalArgumentException("Pairing code has an invalid endpoint")
+      require(payload["scheme"] == "crossbeam-pair" && (payload["version"] as? Number)?.toInt() == 1) {
+        "Unsupported pairing code"
       }
       val context = appContext() ?: throw IllegalStateException("App context is unavailable")
+      val id = payload["id"] as? String ?: throw IllegalArgumentException("Pairing code is missing a device ID")
+      val deviceKey = payload["deviceKey"] as? String ?: id
+      require(transferIdPattern.matches(deviceKey) && deviceKey != getOrCreateDeviceKey(context)) {
+        "Pairing code has an invalid device ID"
+      }
+      val host = payload["host"] as? String ?: throw IllegalArgumentException("Pairing code is missing an endpoint")
+      val port = (payload["port"] as? Number)?.toInt()
+      val expiresAt = (payload["expiresAt"] as? Number)?.toLong() ?: 0L
+      require(expiresAt > System.currentTimeMillis()) { "This pairing code has expired" }
+      require(port == transferPort && isOnLinkIpv4(host)) {
+        "Connect both devices to the same local network to use this pairing code"
+      }
       val peer = mapOf<String, Any?>(
         "id" to id,
-        "deviceKey" to ((payload["deviceKey"] as? String) ?: id),
+        "deviceKey" to deviceKey,
         "name" to ((payload["name"] as? String) ?: "CrossBeam device"),
         "platform" to ((payload["platform"] as? String) ?: "android"),
         "connection" to "local-network",
@@ -577,13 +585,12 @@ class CrossBeamNativeModule : Module() {
         "port" to port,
         "availability" to "ready",
         "isTransferReady" to true,
-        "statusMessage" to "Connected with QR code",
+        "statusMessage" to "Added with QR code",
+        "qrExpiresAt" to expiresAt,
         "isTrusted" to false,
         "lastSeenAt" to System.currentTimeMillis()
       )
-      peers[id] = peer
-      sendEvent("onPeerFound", peer)
-      peer
+      upsertPeer(peer)
     }
 
     AsyncFunction("connectToWifiDirectPeer") { peerId: String ->
@@ -599,8 +606,7 @@ class CrossBeamNativeModule : Module() {
     }
 
     AsyncFunction("respondToIncomingTransfer") { transferId: String, accepted: Boolean ->
-      incomingApprovalResults[transferId] = accepted
-      pendingIncomingApprovals.remove(transferId)?.countDown()
+      onNotificationAction(transferId, accepted)
     }
 
     // Called from native BroadcastReceiver to handle notification action without JS
@@ -625,18 +631,22 @@ class CrossBeamNativeModule : Module() {
         ?: throw IllegalArgumentException("Peer host is unavailable")
       val port = (transferPeer["port"] as? Number)?.toInt()
         ?: throw IllegalArgumentException("Peer port is unavailable")
-      val transferId = UUID.randomUUID().toString()
+      val transferId = (request["transferId"] as? String) ?: UUID.randomUUID().toString()
+      require(transferIdPattern.matches(transferId)) { "Invalid transfer ID" }
+      require(files.size in 1..maxFileCount) { "Choose between 1 and $maxFileCount files" }
       val resolvedPeerId = transferPeer["id"] as String
-      sendFilesToPeer(transferId, host, port, resolvedPeerId, files)
+      val bindToLan = transferPeer["connection"] == "local-network"
+      sendFilesToPeer(transferId, host, port, resolvedPeerId, files, bindToLan)
       mapOf("transferId" to transferId)
     }
 
     AsyncFunction("cancelTransfer") { transferId: String ->
-      cancelledTransfers.add(transferId)
-      incomingApprovalResults[transferId] = false
-      pendingIncomingApprovals.remove(transferId)?.countDown()
-      activeSockets.remove(transferId)?.close()
-      emitTransfer(transferId, "unknown-peer", null, 0, 1, "cancelled", null)
+      val socket = activeSockets[transferId]
+      if (socket != null) {
+        cancelledTransfers.add(transferId)
+        pendingIncomingApprovals[transferId]?.complete(false)
+        socket.close()
+      }
     }
 
     AsyncFunction("pauseTransfer") { transferId: String ->
@@ -688,8 +698,7 @@ class CrossBeamNativeModule : Module() {
   // Not exposed to JS directly.
   // (keeps access to pendingIncomingApprovals map)
   private fun onNotificationAction(transferId: String, accepted: Boolean) {
-    incomingApprovalResults[transferId] = accepted
-    pendingIncomingApprovals.remove(transferId)?.countDown()
+    pendingIncomingApprovals[transferId]?.complete(accepted)
   }
 
   private fun getOrCreateSecretKey(alias: String): SecretKey {
@@ -733,15 +742,18 @@ class CrossBeamNativeModule : Module() {
     return if (isPoorPeerName(peerId)) "Nearby Device" else peerId
   }
 
-  private fun waitForIncomingApproval(transferId: String, timeoutMs: Long = 120_000L): Boolean {
-    val latch = CountDownLatch(1)
-    pendingIncomingApprovals[transferId] = latch
-    return try {
-      val completed = latch.await(timeoutMs, TimeUnit.MILLISECONDS)
-      completed && incomingApprovalResults.remove(transferId) == true
-    } finally {
-      pendingIncomingApprovals.remove(transferId)
-      incomingApprovalResults.remove(transferId)
+  @Synchronized
+  private fun beginForegroundTransfer(context: Context) {
+    if (activeTransferCount.incrementAndGet() != 1) return
+    val intent = Intent(context, CrossBeamTransferService::class.java)
+    runCatching { ContextCompat.startForegroundService(context, intent) }
+      .onFailure { Log.w("CrossBeamNative", "Foreground transfer service unavailable", it) }
+  }
+
+  @Synchronized
+  private fun endForegroundTransfer(context: Context) {
+    if (activeTransferCount.decrementAndGet() == 0) {
+      context.stopService(Intent(context, CrossBeamTransferService::class.java))
     }
   }
 
@@ -911,6 +923,8 @@ class CrossBeamNativeModule : Module() {
                   }
                 }
                 wifiP2pConnectionLatch?.countDown()
+              } else if (!info.groupFormed && wifiP2pConnectionLatch == null) {
+                clearWifiDirectRoutes()
               }
               sendEvent(
                 "onWiFiDirectConnectionChanged",
@@ -966,7 +980,9 @@ class CrossBeamNativeModule : Module() {
     wifiP2pChannel = null
   }
 
-  private fun connectWifiDirectPeer(peerId: String): Map<String, Any?> {
+  private val wifiDirectConnectLock = Any()
+
+  private fun connectWifiDirectPeer(peerId: String): Map<String, Any?> = synchronized(wifiDirectConnectLock) {
     val context = appContext.reactContext ?: throw IllegalStateException("Android context is unavailable")
     if (!hasNearbyWifiPermission(context)) {
       throw SecurityException("Nearby Wi-Fi permission is required")
@@ -1007,14 +1023,17 @@ class CrossBeamNativeModule : Module() {
     wifiP2pConnectionLatch = null
     if (!completed) {
       wifiP2pConnectionError = "Wi-Fi Direct connection timed out"
+      manager.cancelConnect(channel, null)
     }
     val connected = resolvePeer(peerId)
-    if (connected != null) return connected
+    if (connected != null && wifiP2pConnectionError == null) return@synchronized connected
 
     val message = wifiP2pConnectionError ?: "Wi-Fi Direct peer did not expose a transfer endpoint"
+    if (completed) disconnectWifiDirectGroup()
+    wifiP2pTargetPeerId = null
     upsertPeer(
       peer.toMutableMap().apply {
-        put("availability", "unavailable")
+        put("availability", "discovered")
         put("isTransferReady", false)
         put("statusMessage", message)
         put("lastSeenAt", System.currentTimeMillis())
@@ -1034,6 +1053,19 @@ class CrossBeamNativeModule : Module() {
     })
     wifiP2pTargetPeerId = null
     wifiP2pConnectionError = null
+    clearWifiDirectRoutes()
+  }
+
+  private fun clearWifiDirectRoutes() {
+    peers.forEach { (id, peer) ->
+      if (peer["connection"] != "wifi-direct" || !hasTransferEndpoint(peer)) return@forEach
+      val downgraded = peer - setOf("host", "port") + mapOf(
+        "availability" to "discovered",
+        "isTransferReady" to false,
+        "statusMessage" to "Nearby — tap Connect"
+      )
+      if (peers.replace(id, peer, downgraded)) sendEvent("onPeerFound", downgraded)
+    }
   }
 
   private fun cleanupPartialTransfers(maxAgeMs: Long): Int {
@@ -1050,6 +1082,7 @@ class CrossBeamNativeModule : Module() {
     }
     return deleted
   }
+  @Synchronized
   private fun startTransferServer() {
     if (serverSocket != null) return
     val socket = ServerSocket().apply {
@@ -1061,8 +1094,16 @@ class CrossBeamNativeModule : Module() {
       while (!socket.isClosed) {
         try {
           val client = socket.accept()
+          if (!incomingSlot.tryAcquire()) {
+            client.close()
+            continue
+          }
           thread(name = "CrossBeamIncomingTransfer", isDaemon = true) {
-            receiveFilesFromPeer(client)
+            try {
+              receiveFilesFromPeer(client)
+            } finally {
+              incomingSlot.release()
+            }
           }
         } catch (_: Exception) {
           if (!socket.isClosed) {
@@ -1073,7 +1114,47 @@ class CrossBeamNativeModule : Module() {
     }
   }
 
+  private fun isOnLinkIpv4(host: String): Boolean {
+    val octets = host.split('.').mapNotNull { it.toIntOrNull()?.takeIf { value -> value in 0..255 } }
+    if (octets.size != 4 || octets.joinToString(".") != host) return false
+    val address = InetAddress.getByAddress(octets.map(Int::toByte).toByteArray())
+    if (address.isAnyLocalAddress || address.isLoopbackAddress || address.isMulticastAddress) return false
+    return NetworkInterface.getNetworkInterfaces().toList().any { network ->
+      network.isUp && !network.isLoopback && network.interfaceAddresses.any { local ->
+        local.address is Inet4Address && local.address != address && local.networkPrefixLength > 0 &&
+          IpPrefix(local.address, local.networkPrefixLength.toInt()).contains(address)
+      }
+    }
+  }
+
+  private fun findLanNetwork(connectivity: ConnectivityManager, address: InetAddress): Network? {
+    val networks = listOfNotNull(connectivity.activeNetwork) + connectivity.allNetworks
+    return networks.distinct().firstOrNull { network ->
+      val capabilities = connectivity.getNetworkCapabilities(network) ?: return@firstOrNull false
+      if (!capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+        !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) return@firstOrNull false
+      connectivity.getLinkProperties(network)?.linkAddresses?.any { local ->
+        local.address.javaClass == address.javaClass &&
+          local.prefixLength > 0 && IpPrefix(local.address, local.prefixLength).contains(address)
+      } == true
+    }
+  }
+
   private fun localIpv4Address(): String? {
+    val connectivity = appContext()?.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    if (connectivity != null) {
+      val networks = listOfNotNull(connectivity.activeNetwork) + connectivity.allNetworks
+      for (network in networks.distinct()) {
+        val capabilities = connectivity.getNetworkCapabilities(network) ?: continue
+        if (!capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+          !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) continue
+        val address = connectivity.getLinkProperties(network)?.linkAddresses
+          ?.map { it.address }
+          ?.filterIsInstance<Inet4Address>()
+          ?.firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress }
+        if (address != null) return address.hostAddress
+      }
+    }
     return try {
       val interfaces = NetworkInterface.getNetworkInterfaces()
       while (interfaces.hasMoreElements()) {
@@ -1093,6 +1174,7 @@ class CrossBeamNativeModule : Module() {
     }
   }
 
+  @Synchronized
   private fun stopTransferServer() {
     try {
       serverSocket?.close()
@@ -1193,6 +1275,7 @@ class CrossBeamNativeModule : Module() {
             val advertisedKey = attributes["deviceKey"]?.toString(Charsets.UTF_8)
               ?: deviceKeyFromServiceName(resolved.serviceName)
               ?: resolved.serviceName
+            if (advertisedKey == getOrCreateDeviceKey(context)) return
             val displayName = bestPeerName(
               advertisedName,
               resolved.serviceName.takeUnless { it.startsWith("CrossBeam-") }
@@ -1287,29 +1370,30 @@ class CrossBeamNativeModule : Module() {
     host: String,
     port: Int,
     peerId: String,
-    files: List<Map<String, Any?>>
+    files: List<Map<String, Any?>>,
+    bindToLan: Boolean
   ) {
-    val context = appContext.reactContext ?: return
-    
-    // Start Foreground Service
-    val serviceIntent = Intent(context, CrossBeamTransferService::class.java)
-    runCatching {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.startForegroundService(serviceIntent)
-        } else {
-            context.startService(serviceIntent)
-        }
-    }.onFailure { Log.e("CrossBeamNative", "Failed to start foreground service", it) }
-    activeTransferCount.incrementAndGet()
+    val context = appContext() ?: throw IllegalStateException("App context is unavailable")
+    check(outgoingSlot.tryAcquire()) { "A file transfer is already being sent" }
+    val socket = Socket()
+    if (activeSockets.putIfAbsent(transferId, socket) != null) {
+      socket.close()
+      outgoingSlot.release()
+      throw IllegalStateException("Transfer is already active")
+    }
+    beginForegroundTransfer(context)
 
     thread(name = "CrossBeamOutgoingTransfer", isDaemon = true) {
       var totalBytes = 0L
       var transferred = 0L
+      var lastNotification = 0L
+      var lastProgressEvent = 0L
+      val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+      val sendBufferSize = if (activityManager?.isLowRamDevice == true) 256 * 1024 else transferChunkSize
       try {
-        if (files.isEmpty() || files.size > maxFileCount) {
-          throw IllegalArgumentException("A transfer must contain between 1 and $maxFileCount files")
-        }
+        emitTransfer(transferId, peerId, null, 0, 0, "in-progress", null)
         val outgoingFiles = files.map { file ->
+          if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()
           val name = sanitizeFileName(file["name"] as? String ?: "received-file")
           val uri = Uri.parse(file["uri"] as? String ?: throw IllegalArgumentException("Missing file URI"))
           val mimeType = (file["mimeType"] as? String)
@@ -1318,7 +1402,7 @@ class CrossBeamNativeModule : Module() {
                 Regex("^[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+$").matches(it)
             }
             ?: "application/octet-stream"
-          val (checksum, actualSize) = calculateSha256AndSize(context, uri)
+          val (checksum, actualSize) = calculateSha256AndSize(context, uri, transferId)
           validateOutgoingFile(name, mimeType, actualSize)
           OutgoingFileHeader(name, uri, mimeType, actualSize, checksum)
         }
@@ -1328,11 +1412,15 @@ class CrossBeamNativeModule : Module() {
           }
         }
 
-        Socket().use { socket ->
-          socket.connect(InetSocketAddress(host, port), socketConnectTimeoutMs)
+        socket.use {
+          val address = InetAddress.getByName(host)
+          if (bindToLan) {
+            val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            findLanNetwork(connectivity, address)?.bindSocket(socket)
+          }
+          socket.connect(InetSocketAddress(address, port), socketConnectTimeoutMs)
           socket.soTimeout = socketReadTimeoutMs
           socket.tcpNoDelay = true
-          activeSockets[transferId] = socket
           DataOutputStream(BufferedOutputStream(socket.getOutputStream())).use { output ->
             DataInputStream(BufferedInputStream(socket.getInputStream())).use { socketInput ->
               output.writeUTF(protocolMagic)
@@ -1356,7 +1444,7 @@ class CrossBeamNativeModule : Module() {
                 )
               }
 
-              outgoingFiles.forEach { file ->
+              outgoingFiles.forEachIndexed { index, file ->
                 val name = file.name
                 
                 val requestedOffset = socketInput.readLong()
@@ -1387,7 +1475,7 @@ class CrossBeamNativeModule : Module() {
                     }
 
                     BufferedInputStream(rawInput).use { input ->
-                      val buffer = ByteArray(transferChunkSize)
+                      val buffer = ByteArray(sendBufferSize)
                       var fileOffset = requestedOffset
                       var read = input.read(buffer)
                       while (read > 0) {
@@ -1421,28 +1509,34 @@ class CrossBeamNativeModule : Module() {
                       transferred += read
                       fileOffset += read
                       
-                      // Throttle notification updates somewhat (e.g. updating UI progress)
-                      if (transferred % (DEFAULT_BUFFER_SIZE * 50) == 0L || transferred == totalBytes) {
-                          val percent = (transferred * 100 / max(totalBytes, 1L)).toInt().coerceIn(0, 100)
+                      val now = android.os.SystemClock.elapsedRealtime()
+                      if (now - lastNotification >= 500) {
+                          lastNotification = now
+                          val percent = (transferred * 100 / max(totalBytes, 1L)).toInt().coerceIn(0, 99)
                           CrossBeamTransferService.updateNotification(
                               context,
-                              "Sending to $peerId",
+                              "Sending files",
                               "Progress: $percent%",
                               percent,
                               100
                           )
                       }
 
-                      emitTransfer(
-                        transferId,
-                        peerId,
-                        name,
-                        transferred,
-                        totalBytes,
-                        "in-progress",
-                        null,
-                        file.mimeType
-                      )
+                      if (now - lastProgressEvent >= progressEventIntervalMs) {
+                        lastProgressEvent = now
+                        emitTransfer(
+                          transferId,
+                          peerId,
+                          name,
+                          transferred,
+                          totalBytes,
+                          "in-progress",
+                          null,
+                          file.mimeType,
+                          fileIndex = index,
+                          fileSize = file.size
+                        )
+                      }
                         read = input.read(buffer)
                       }
                       if (fileOffset != file.size) {
@@ -1470,7 +1564,9 @@ class CrossBeamNativeModule : Module() {
                   file.mimeType,
                   null,
                   file.checksum,
-                  true
+                  true,
+                  index,
+                  file.size
                 )
                 output.flush()
               }
@@ -1491,26 +1587,24 @@ class CrossBeamNativeModule : Module() {
         } else {
           emitTransfer(transferId, peerId, null, totalBytes, totalBytes, "completed", null)
         }
-        activeSockets.remove(transferId)
       } catch (_: TransferCancelledException) {
-        activeSockets.remove(transferId)
         cancelledTransfers.remove(transferId)
         emitTransfer(transferId, peerId, null, transferred, max(totalBytes, 1L), "cancelled", null)
       } catch (error: TransferRejectedException) {
-        activeSockets.remove(transferId)
         emitTransfer(transferId, peerId, null, transferred, max(totalBytes, 1L), "rejected", error.message)
       } catch (error: Exception) {
-        activeSockets.remove(transferId)
         if (cancelledTransfers.remove(transferId)) {
           emitTransfer(transferId, peerId, null, transferred, max(totalBytes, 1L), "cancelled", null)
         } else {
           emitTransfer(transferId, peerId, null, transferred, max(totalBytes, 1L), "failed", error.message)
         }
       } finally {
+          runCatching { socket.close() }
+          activeSockets.remove(transferId, socket)
+          cancelledTransfers.remove(transferId)
           pausedTransfers.remove(transferId)
-          if (activeTransferCount.decrementAndGet() <= 0) {
-              context.stopService(serviceIntent)
-          }
+          endForegroundTransfer(context)
+          outgoingSlot.release()
       }
     }
   }
@@ -1563,7 +1657,12 @@ class CrossBeamNativeModule : Module() {
     if (!directory.exists() && !directory.mkdirs()) {
       throw IllegalStateException("Could not create partial transfer directory")
     }
-    return File(directory, "${header.checksum.take(24)}-${sanitizeFileName(header.name).take(180)}.crossbeam-part")
+    val nameBytes = header.name.toByteArray(Charsets.UTF_8)
+    val nameHash = sha256(nameBytes, nameBytes.size)
+    val legacy = File(directory, "${header.checksum.take(24)}-${header.name.take(180)}.crossbeam-part")
+    val partial = File(directory, "${header.checksum}-$nameHash.crossbeam-part")
+    if (!partial.exists() && legacy.isFile) legacy.renameTo(partial)
+    return partial
   }
 
   private fun uniqueMediaStoreName(context: Context, relativePath: String, fileName: String): String {
@@ -1615,7 +1714,7 @@ class CrossBeamNativeModule : Module() {
         if (resolver.update(destination, values, null, null) <= 0) {
           throw IllegalStateException("Could not publish the received file")
         }
-        if (!partial.delete()) partial.deleteOnExit()
+        partial.delete()
         return destination.toString()
       } catch (error: Exception) {
         resolver.delete(destination, null, null)
@@ -1623,18 +1722,33 @@ class CrossBeamNativeModule : Module() {
       }
     }
 
-    val downloadsRoot = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-    val outputDir = getStructuredOutputDir(downloadsRoot, header.mimeType)
-    if (!outputDir.exists() && !outputDir.mkdirs()) {
+    val canWritePublicDownloads = hasPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) &&
+      Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED
+    val outputDir = if (canWritePublicDownloads) {
+      getStructuredOutputDir(
+        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), header.mimeType
+      )
+    } else {
+      File(context.filesDir, "CrossBeam/${getMimeSubfolder(header.mimeType)}")
+    }
+    if (!outputDir.isDirectory && !outputDir.mkdirs()) {
       throw IllegalStateException("Could not create storage directory")
     }
     val destination = uniqueDestination(outputDir, header.name)
-    FileOutputStream(destination).use { output ->
-      partial.inputStream().use { input -> input.copyTo(output, DEFAULT_BUFFER_SIZE) }
-      output.fd.sync()
+    val staging = File.createTempFile(".crossbeam-", ".tmp", outputDir)
+    try {
+      FileOutputStream(staging).use { output ->
+        partial.inputStream().use { input -> input.copyTo(output, DEFAULT_BUFFER_SIZE) }
+        output.fd.sync()
+      }
+      if (!staging.renameTo(destination)) throw IllegalStateException("Could not publish the received file")
+    } finally {
+      staging.delete()
     }
-    if (!partial.delete()) partial.deleteOnExit()
-    MediaScannerConnection.scanFile(context, arrayOf(destination.absolutePath), arrayOf(header.mimeType), null)
+    partial.delete()
+    if (canWritePublicDownloads) {
+      MediaScannerConnection.scanFile(context, arrayOf(destination.absolutePath), arrayOf(header.mimeType), null)
+    }
     return destination.absolutePath
   }
 
@@ -1645,22 +1759,13 @@ class CrossBeamNativeModule : Module() {
     }
     val peerId = socket.inetAddress.hostAddress ?: "unknown-peer"
     var currentTransferId: String? = null
-    var batchTotal = 1L
+    var batchTotal = 0L
     var batchTransferred = 0L
-    
-    val serviceIntent = Intent(context, CrossBeamTransferService::class.java)
-    runCatching {
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        context.startForegroundService(serviceIntent)
-      } else {
-        context.startService(serviceIntent)
-      }
-    }.onFailure { Log.e("CrossBeamNative", "Failed to start foreground service", it) }
-    activeTransferCount.incrementAndGet()
+    var foregroundStarted = false
 
     socket.use transfer@ { client ->
       try {
-        client.soTimeout = socketReadTimeoutMs
+        client.soTimeout = headerTimeoutMs
         client.tcpNoDelay = true
         DataInputStream(BufferedInputStream(client.getInputStream())).use { input ->
           DataOutputStream(BufferedOutputStream(client.getOutputStream())).use { output ->
@@ -1668,11 +1773,7 @@ class CrossBeamNativeModule : Module() {
             if (input.readInt() != chunkedProtocolVersion) throw IllegalArgumentException("Unsupported protocol version")
 
             val transferId = input.readUTF()
-            if (transferId.isBlank() || transferId.length > 128) {
-              throw IllegalArgumentException("Invalid transfer ID")
-            }
-            currentTransferId = transferId
-            activeSockets[transferId] = client
+            require(transferIdPattern.matches(transferId)) { "Invalid transfer ID" }
             val fileCount = input.readInt()
             if (fileCount !in 1..maxFileCount) {
               throw IllegalArgumentException("Invalid file count")
@@ -1688,17 +1789,48 @@ class CrossBeamNativeModule : Module() {
               pendingFiles.add(header)
             }
 
-            checkStorageSpace(context, batchTotal)
+            if (activeSockets.putIfAbsent(transferId, client) != null) {
+              output.writeBoolean(false)
+              output.writeUTF("Transfer is already active")
+              output.flush()
+              return@transfer
+            }
+            currentTransferId = transferId
+            try {
+              checkStorageSpace(context, batchTotal)
+            } catch (error: IllegalStateException) {
+              output.writeBoolean(false)
+              output.writeUTF(error.message ?: "Receiver has insufficient storage")
+              output.flush()
+              throw error
+            }
 
-            emitIncomingTransferRequest(
-              transferId,
-              peerId,
-              pendingFiles.map { it.name },
-              batchTotal
-            )
-            val accepted = waitForIncomingApproval(transferId)
+            val decision = CompletableFuture<Boolean>()
+            pendingIncomingApprovals[transferId] = decision
+            val deadline = android.os.SystemClock.elapsedRealtime() + 120_000L
+            val accepted = try {
+              emitIncomingTransferRequest(
+                transferId, peerId, pendingFiles.map { it.name }, batchTotal
+              )
+              client.soTimeout = 250
+              while (!decision.isDone && android.os.SystemClock.elapsedRealtime() < deadline) {
+                try {
+                  if (input.read() < 0) throw TransferCancelledException()
+                  throw IllegalStateException("Received file data before approval")
+                } catch (_: SocketTimeoutException) {
+                  // Poll for a local decision while also detecting sender disconnects.
+                }
+              }
+              decision.getNow(false)
+            } finally {
+              pendingIncomingApprovals.remove(transferId, decision)
+              NotificationManagerCompat.from(context).cancel(transferId, 2)
+            }
+            if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()
+            client.soTimeout = socketReadTimeoutMs
+            val rejection = if (decision.isDone) "Transfer rejected by receiver" else "Approval timed out"
             output.writeBoolean(accepted)
-            output.writeUTF(if (accepted) "" else "Transfer rejected by receiver")
+            output.writeUTF(if (accepted) "" else rejection)
             output.flush()
             if (!accepted) {
               emitTransfer(
@@ -1708,13 +1840,19 @@ class CrossBeamNativeModule : Module() {
                 0,
                 batchTotal,
                 "rejected",
-                "Transfer rejected by receiver"
+                rejection
               )
               return@transfer
             }
 
-            batchTransferred = 0L
-            pendingFiles.forEach { header ->
+            beginForegroundTransfer(context)
+            foregroundStarted = true
+            emitTransfer(transferId, peerId, null, 0, batchTotal, "in-progress", null)
+            var lastNotification = 0L
+            var lastProgressEvent = 0L
+            var chunk = ByteArray(0)
+            pendingFiles.forEachIndexed { index, header ->
+              if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()
               val partial = partialFileFor(context, header)
               val offset = if (partial.exists() && partial.isFile && partial.length() <= header.size) partial.length() else 0L
               if (offset == 0L && partial.exists()) partial.delete()
@@ -1750,11 +1888,11 @@ class CrossBeamNativeModule : Module() {
                       throw IllegalArgumentException("Invalid chunk checksum")
                     }
                     
-                    val chunk = ByteArray(chunkLength)
-                    input.readFully(chunk)
+                    if (chunk.size < chunkLength) chunk = ByteArray(chunkLength)
+                    input.readFully(chunk, 0, chunkLength)
                     if (sha256(chunk, chunkLength) != chunkChecksum) throw IllegalStateException("Chunk checksum mismatch")
 
-                    fileOutput.write(chunk)
+                    fileOutput.write(chunk, 0, chunkLength)
                     fileOutput.fd.sync()
                     remaining -= chunkLength
                     batchTransferred += chunkLength
@@ -1762,11 +1900,19 @@ class CrossBeamNativeModule : Module() {
                     output.writeLong(fileOutput.filePointer)
                     output.flush()
                     
-                    if (batchTransferred % (DEFAULT_BUFFER_SIZE * 50) == 0L || batchTransferred == batchTotal) {
-                      val percent = (batchTransferred * 100 / max(batchTotal, 1L)).toInt().coerceIn(0, 100)
-                      CrossBeamTransferService.updateNotification(context, "Receiving from $peerId", "Progress: $percent%", percent, 100)
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (now - lastNotification >= 500) {
+                      lastNotification = now
+                      val percent = (batchTransferred * 100 / max(batchTotal, 1L)).toInt().coerceIn(0, 99)
+                      CrossBeamTransferService.updateNotification(context, "Receiving files", "Progress: $percent%", percent, 100)
                     }
-                    emitTransfer(transferId, peerId, header.name, batchTransferred, batchTotal, "in-progress", null, header.mimeType)
+                    if (now - lastProgressEvent >= progressEventIntervalMs) {
+                      lastProgressEvent = now
+                      emitTransfer(
+                        transferId, peerId, header.name, batchTransferred, batchTotal,
+                        "in-progress", null, header.mimeType, fileIndex = index, fileSize = header.size
+                      )
+                    }
                   }
                 }
               }
@@ -1779,6 +1925,7 @@ class CrossBeamNativeModule : Module() {
                 partial.delete()
                 throw IllegalStateException("Checksum mismatch")
               }
+              if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()
               val savedUri = try {
                 publishReceivedFile(context, partial, header)
               } catch (error: Exception) {
@@ -1787,9 +1934,6 @@ class CrossBeamNativeModule : Module() {
                 output.flush()
                 throw error
               }
-              output.writeBoolean(true)
-              output.writeUTF("")
-              output.flush()
               emitTransfer(
                 transferId,
                 peerId,
@@ -1801,21 +1945,26 @@ class CrossBeamNativeModule : Module() {
                 header.mimeType,
                 savedUri,
                 header.checksum,
-                true
+                true,
+                index,
+                header.size
               )
+              output.writeBoolean(true)
+              output.writeUTF("")
+              output.flush()
             }
+            emitTransfer(transferId, peerId, null, batchTotal, batchTotal, "completed", null)
             output.writeBoolean(true)
             output.writeUTF("")
             output.flush()
-            emitTransfer(transferId, peerId, null, batchTotal, batchTotal, "completed", null)
           }
         }
       } catch (_: TransferCancelledException) {
-        val transferId = currentTransferId ?: "unknown-transfer"
+        val transferId = currentTransferId ?: return@transfer
         cancelledTransfers.remove(transferId)
         emitTransfer(transferId, peerId, null, batchTransferred, max(batchTotal, 1L), "cancelled", null)
       } catch (error: Exception) {
-        val transferId = currentTransferId ?: "unidentified-${UUID.randomUUID()}"
+        val transferId = currentTransferId ?: return@transfer
         if (cancelledTransfers.remove(transferId)) {
           emitTransfer(transferId, peerId, null, batchTransferred, max(batchTotal, 1L), "cancelled", null)
         } else {
@@ -1823,12 +1972,12 @@ class CrossBeamNativeModule : Module() {
         }
       } finally {
         currentTransferId?.let {
-          activeSockets.remove(it)
+          activeSockets.remove(it, client)
+          cancelledTransfers.remove(it)
           pausedTransfers.remove(it)
-          pendingIncomingApprovals.remove(it)?.countDown()
-          incomingApprovalResults.remove(it)
+          pendingIncomingApprovals.remove(it)?.complete(false)
         }
-        if (activeTransferCount.decrementAndGet() <= 0) context.stopService(serviceIntent)
+        if (foregroundStarted) endForegroundTransfer(context)
       }
     }
   }
@@ -1930,7 +2079,7 @@ class CrossBeamNativeModule : Module() {
     }
   }
 
-  private fun calculateSha256AndSize(context: Context, uri: Uri): Pair<String, Long> {
+  private fun calculateSha256AndSize(context: Context, uri: Uri, transferId: String): Pair<String, Long> {
     val digest = MessageDigest.getInstance("SHA-256")
     var totalBytes = 0L
     context.contentResolver.openInputStream(uri)?.use { rawInput ->
@@ -1938,6 +2087,7 @@ class CrossBeamNativeModule : Module() {
         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
         var read = input.read(buffer)
         while (read > 0) {
+          if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()
           digest.update(buffer, 0, read)
           totalBytes = Math.addExact(totalBytes, read.toLong())
           if (totalBytes > maxFileSize) throw IllegalArgumentException("File size is not supported")
@@ -1978,7 +2128,9 @@ class CrossBeamNativeModule : Module() {
     mimeType: String? = null,
     savedFilePath: String? = null,
     checksum: String? = null,
-    integrityVerified: Boolean? = null
+    integrityVerified: Boolean? = null,
+    fileIndex: Int? = null,
+    fileSize: Long? = null
   ) {
     sendEvent(
       "onTransferProgress",
@@ -1986,6 +2138,8 @@ class CrossBeamNativeModule : Module() {
         "transferId" to transferId,
         "peerId" to peerId,
         "fileName" to fileName,
+        "fileIndex" to fileIndex,
+        "fileSize" to fileSize,
         "mimeType" to mimeType,
         "bytesTransferred" to bytesTransferred,
         "totalBytes" to totalBytes,
@@ -2003,7 +2157,18 @@ class CrossBeamNativeModule : Module() {
       .replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_")
       .trim()
       .trim('.')
-    return cleaned.ifBlank { "received-file" }
+    if (cleaned.toByteArray(Charsets.UTF_8).size <= 220) return cleaned.ifBlank { "received-file" }
+    val dot = cleaned.lastIndexOf('.')
+    val extension = if (dot > 0) cleaned.substring(dot).takeIf {
+      it.toByteArray(Charsets.UTF_8).size <= 20
+    }.orEmpty() else ""
+    val untrimmed = cleaned.removeSuffix(extension)
+    var base = untrimmed.substring(0, untrimmed.offsetByCodePoints(0, minOf(220, untrimmed.codePointCount(0, untrimmed.length))))
+    val maxBaseBytes = 220 - extension.toByteArray(Charsets.UTF_8).size
+    while (base.toByteArray(Charsets.UTF_8).size > maxBaseBytes) {
+      base = base.substring(0, base.offsetByCodePoints(base.length, -1))
+    }
+    return base + extension
   }
 
   private fun uniqueDestination(directory: File, fileName: String): File {

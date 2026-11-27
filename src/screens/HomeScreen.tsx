@@ -19,6 +19,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { formatSize } from "@/services/transferService";
 import { RADIUS, SPACING } from "@/theme/colors";
 import { Device, SelectedFile, TransferJob } from "@/types/domain";
+import { isActiveTransfer } from "@/utils/transferProgress";
 import { IncomingApprovalRequest } from "@/services/platformFeatureService";
 
 const approvalStatusLabel: Record<IncomingApprovalRequest["status"], string> = {
@@ -39,10 +40,13 @@ type Props = {
   onOpenScanner: () => void;
   onGoToTab: (tab: string) => void;
   onClearFiles: () => void;
+  onCancelTransfer: (id: string) => void;
   transferStatus?: string | null;
   isSending?: boolean;
   isRefreshing?: boolean;
   discoveryEnabled?: boolean;
+  discoveryStatus?: string;
+  onEnableReceiving: () => void;
   approvals?: IncomingApprovalRequest[];
   onApprovalAction?: (
     id: string,
@@ -74,17 +78,19 @@ export function HomeScreen({
   onOpenScanner,
   onGoToTab,
   onClearFiles,
+  onCancelTransfer,
   isRefreshing,
   discoveryEnabled = false,
+  discoveryStatus,
+  onEnableReceiving,
   approvals = [],
   onApprovalAction,
   receiverDeviceName = "Android TV",
 }: Props) {
   const { colors } = useTheme();
   const hasFiles = selectedFiles.length > 0;
-  const activeTransfers = transfers.filter(
-    (t) => t.status === "in-progress" || t.status === "queued",
-  );
+  const activeTransfers = transfers.filter((job) => isActiveTransfer(job.status));
+  const pendingApprovals = approvals.filter((approval) => approval.status === "pending");
   const totalSelectedBytes = selectedFiles.reduce(
     (total, file) => total + file.sizeBytes,
     0,
@@ -107,14 +113,40 @@ export function HomeScreen({
                 Ready for files
               </Text>
               <Text style={[S.tvStatusSub, { color: colors.textSecondary }]}>
-                Other devices can find “{receiverDeviceName}”
+                Open CrossBeam on your phone and find “{receiverDeviceName}” on the same network.
               </Text>
             </View>
           </View>
+          <FocusablePressable
+            hasTVPreferredFocus
+            onPress={onOpenScanner}
+            style={[S.sendNowBtn, { backgroundColor: colors.accent }]}
+          >
+            <Text style={S.sendNowText}>Show pairing code</Text>
+          </FocusablePressable>
         </GlassCard>
       )}
 
       <View style={S.actionHub}>
+        {!Platform.isTV && (
+          <GlassCard>
+            <View style={S.sectionHeader}>
+              <View style={S.approvalCopy}>
+                <Text style={[S.selectionTitle, { color: colors.textPrimary }]}>
+                  {discoveryEnabled ? "Nearby sharing is on" : "Receive a file"}
+                </Text>
+                <Text style={[S.selectionSub, { color: colors.textSecondary }]}>
+                  {discoveryEnabled ? discoveryStatus : "Make this device discoverable to nearby senders."}
+                </Text>
+              </View>
+              {!discoveryEnabled && (
+                <FocusablePressable onPress={onEnableReceiving} style={S.approvalBtn}>
+                  <Text style={{ color: colors.accent }}>Enable</Text>
+                </FocusablePressable>
+              )}
+            </View>
+          </GlassCard>
+        )}
         <View style={S.mainButtons}>
           {!Platform.isTV && (
             <FocusablePressable
@@ -149,14 +181,14 @@ export function HomeScreen({
           </FocusablePressable>
         </View>
 
-        {hasFiles && !Platform.isTV && (
+        {hasFiles && (
           <GlassCard animate style={S.selectionCard} accentBorder>
             <View style={S.selectionHeader}>
               <Text style={[S.selectionTitle, { color: colors.textPrimary }]}>
                 {selectedFiles.length} item{selectedFiles.length > 1 ? "s" : ""}{" "}
                 ready
               </Text>
-              <FocusablePressable onPress={onClearFiles}>
+              <FocusablePressable accessibilityLabel="Clear selected files" onPress={onClearFiles}>
                 <X size={18} color={colors.error} />
               </FocusablePressable>
             </View>
@@ -165,6 +197,7 @@ export function HomeScreen({
             </Text>
             <FocusablePressable
               onPress={() => onStartTransfer()}
+              disabled={isSending}
               style={[
                 S.sendNowBtn,
                 { backgroundColor: colors.success },
@@ -196,12 +229,12 @@ export function HomeScreen({
         )}
       </View>
 
-      {approvals.length > 0 && (
+      {pendingApprovals.length > 0 && (
         <View style={S.section}>
           <Text style={[S.sectionTitle, { color: colors.textPrimary }]}>
             Files waiting for you
           </Text>
-          {approvals.map((approval) => {
+          {pendingApprovals.map((approval) => {
             const pending = approval.status === "pending";
             return (
               <GlassCard
@@ -333,6 +366,7 @@ export function HomeScreen({
             {devices.map((device) => (
               <FocusablePressable
                 key={device.id}
+                disabled={Platform.isTV && !hasFiles}
                 onPress={() => onStartTransfer(device.id)}
                 style={S.deviceCard}
               >
@@ -366,7 +400,7 @@ export function HomeScreen({
       {activeTransfers.length > 0 && (
         <View style={S.section}>
           <Text style={[S.sectionTitle, { color: colors.textPrimary }]}>
-            Sending now
+            Active transfers
           </Text>
           {activeTransfers.map((job) => (
             <GlassCard key={job.id} style={S.jobCard}>
@@ -375,13 +409,26 @@ export function HomeScreen({
                   style={[S.jobName, { color: colors.textPrimary }]}
                   numberOfLines={1}
                 >
-                  {job.fileNames[0]}
+                  {job.fileNames[0] || "Incoming files"}
                 </Text>
                 <Text style={[S.jobProgress, { color: colors.accent }]}>
-                  {job.progress}%
+                  {job.status === "queued"
+                    ? "Preparing…"
+                    : job.status === "paused"
+                      ? "Paused"
+                      : (job.totalBytes ?? 0) > 0 && job.bytesTransferred === job.totalBytes
+                        ? "Verifying and saving…"
+                        : `${job.progress}%`}
                 </Text>
               </View>
-              <View style={S.progressTrack}>
+              <Text style={{ color: colors.textSecondary }}>
+                {job.fromDeviceName === "This Device" ? `To ${job.toDeviceName}` : `From ${job.fromDeviceName}`}
+              </Text>
+              <View
+                style={S.progressTrack}
+                accessibilityRole="progressbar"
+                accessibilityValue={{ min: 0, max: 100, now: job.progress }}
+              >
                 <View
                   style={[
                     S.progressFill,
@@ -392,6 +439,15 @@ export function HomeScreen({
                   ]}
                 />
               </View>
+              {job.status !== "queued" && (
+                <FocusablePressable
+                  accessibilityLabel={`Cancel ${job.fileNames[0] || "transfer"}`}
+                  onPress={() => onCancelTransfer(job.id)}
+                  style={S.approvalBtn}
+                >
+                  <Text style={{ color: colors.error }}>Cancel transfer</Text>
+                </FocusablePressable>
+              )}
             </GlassCard>
           ))}
         </View>

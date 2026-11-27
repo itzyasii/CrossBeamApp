@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="send" android:enabled="true" android:icon="@android:drawable/ic_menu_send" android:shortcutShortLabel="@string/crossbeam_action_send">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.crossbeam.app" android:targetClass="com.crossbeam.app.MainActivity" android:data="crossbeamapp://action/send" />
+    </shortcut>
+    <shortcut android:shortcutId="receive" android:enabled="true" android:icon="@android:drawable/stat_sys_download" android:shortcutShortLabel="@string/crossbeam_action_receive">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.crossbeam.app" android:targetClass="com.crossbeam.app.MainActivity" android:data="crossbeamapp://action/receive" />
+    </shortcut>
+    <shortcut android:shortcutId="history" android:enabled="true" android:icon="@android:drawable/ic_menu_recent_history" android:shortcutShortLabel="@string/crossbeam_action_history">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.crossbeam.app" android:targetClass="com.crossbeam.app.MainActivity" android:data="crossbeamapp://action/history" />
+    </shortcut>
+</shortcuts>

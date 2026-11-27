@@ -5,9 +5,17 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     env:
       ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a
     steps:
@@ -33,18 +41,28 @@ jobs:
         run: npm run lint
       - name: Unit tests
         run: npm test
-      - name: Expo project checks
-        run: npm run doctor
+      - name: Check dependencies against the installed Expo SDK
+        env:
+          EXPO_OFFLINE: "1"
+        run: npx expo install --check
       - name: Android release lint
         run: npm run android:lint
-      - name: Build universal debug APK
-        if: github.event_name == 'push'
-        run: npm run android:apk:all
-      - name: Upload universal debug APK
-        if: github.event_name == 'push'
+      - name: Build self-contained test APK
+        env:
+          CROSSBEAM_TEST_ABIS: ${{ github.event_name == 'push' && 'armeabi-v7a,arm64-v8a,x86,x86_64' || 'arm64-v8a' }}
+        run: node scripts/run-gradle.js :app:assembleRelease "-PreactNativeArchitectures=$CROSSBEAM_TEST_ABIS"
+      - name: Verify APK signature, payload, and Android entry points
+        env:
+          CROSSBEAM_TEST_ABIS: ${{ github.event_name == 'push' && 'armeabi-v7a,arm64-v8a,x86,x86_64' || 'arm64-v8a' }}
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$apk" > "$RUNNER_TEMP/crossbeam-manifest.xml"
+          python3 scripts/verify-android-apk.py "$apk" "$RUNNER_TEMP/crossbeam-manifest.xml" "$CROSSBEAM_TEST_ABIS"
+      - name: Upload verified test APK
         uses: actions/upload-artifact@v4
         with:
-          name: crossbeam-debug-all-${{ github.run_number }}
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: crossbeam-test-apk-${{ github.run_number }}
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/crossbeam_widget_background"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="4dp">
+    <TextView android:id="@+id/crossbeam_widget_send" style="@style/CrossBeamWidgetAction" android:text="@string/crossbeam_action_send" />
+    <TextView android:id="@+id/crossbeam_widget_receive" style="@style/CrossBeamWidgetAction" android:text="@string/crossbeam_action_receive" />
+    <TextView android:id="@+id/crossbeam_widget_history" style="@style/CrossBeamWidgetAction" android:text="@string/crossbeam_action_history" />
+</LinearLayout>

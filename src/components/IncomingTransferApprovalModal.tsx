@@ -1,7 +1,7 @@
 import React from "react";
 import {
   Modal,
-  Pressable,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -45,9 +45,9 @@ export function IncomingTransferApprovalModal({
       : (approval.fileNames[0] ?? "Unknown file");
 
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent>
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onReject}>
       <View style={S.overlay}>
-        <BlurView intensity={70} tint="dark" style={StyleSheet.absoluteFill} />
+        {!Platform.isTV && <BlurView intensity={70} tint="dark" style={StyleSheet.absoluteFill} />}
 
         <View
           style={[
@@ -72,9 +72,9 @@ export function IncomingTransferApprovalModal({
                 Check the sender before accepting
               </Text>
             </View>
-            <Pressable onPress={onReject} style={S.closeBtn} hitSlop={8}>
+            <FocusablePressable accessibilityLabel="Decline transfer" onPress={onReject} style={S.closeBtn} hitSlop={8}>
               <X size={22} color={colors.textSecondary} />
-            </Pressable>
+            </FocusablePressable>
           </View>
 
           <View
@@ -110,9 +110,9 @@ export function IncomingTransferApprovalModal({
 
           {approval.fileNames.length > 1 && (
             <ScrollView style={S.fileList} nestedScrollEnabled>
-              {approval.fileNames.map((fileName) => (
+              {approval.fileNames.map((fileName, index) => (
                 <Text
-                  key={fileName}
+                  key={`${index}-${fileName}`}
                   style={[S.fileItem, { color: colors.textMuted }]}
                   numberOfLines={1}
                 >
@@ -140,6 +140,7 @@ export function IncomingTransferApprovalModal({
 
           <View style={S.actions}>
             <FocusablePressable
+              hasTVPreferredFocus={Platform.isTV}
               onPress={onAccept}
               style={[S.primaryBtn, { backgroundColor: colors.accent }]}
             >

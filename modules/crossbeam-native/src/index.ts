@@ -47,6 +47,7 @@ export type NativeSelectedFile = {
 export type NativeTransferRequest = {
   peerId: string;
   files: NativeSelectedFile[];
+  transferId?: string;
 };
 
 export type NativeIncomingTransferRequest = {
@@ -62,6 +63,8 @@ export type NativeTransferEvent = {
   transferId: string;
   peerId: string;
   fileName?: string;
+  fileIndex?: number;
+  fileSize?: number;
   mimeType?: string;
   bytesTransferred: number;
   totalBytes: number;
@@ -107,6 +110,7 @@ export type NativeBackgroundTransferStatus = {
 };
 
 export type CrossBeamNativeEventsMap = {
+  onAndroidShareReceived: () => void;
   onPeerFound: (peer: NativePeer) => void;
   onPeerLost: (event: { id: string }) => void;
   onTransferProgress: (event: NativeTransferEvent) => void;
@@ -127,6 +131,11 @@ export type CrossBeamNativeModule = {
     listener: CrossBeamNativeEventsMap[EventName],
   ): NativeEventSubscription;
   isAvailable(): Promise<boolean>;
+  consumeAndroidShares?(): Promise<{
+    files: Omit<NativeSelectedFile, "id">[];
+    text?: string;
+    error?: string;
+  }[]>;
   getPlatformCapabilities(): Promise<string[]>;
   getChunkProtocol(): Promise<NativeChunkProtocol>;
   startDiscovery(): Promise<void>;
@@ -142,6 +151,8 @@ export type CrossBeamNativeModule = {
     accepted: boolean,
   ): Promise<void>;
   sendFiles(request: NativeTransferRequest): Promise<{ transferId: string }>;
+  isTransferRouteMetered?(peerId: string): Promise<boolean>;
+  openTransferFile?(uri: string, mimeType?: string): Promise<void>;
   cancelTransfer(transferId: string): Promise<void>;
   pauseTransfer(transferId: string): Promise<void>;
   resumeTransfer(transferId: string): Promise<void>;

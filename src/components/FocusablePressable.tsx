@@ -13,6 +13,8 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
   style,
   focusedStyle,
   onPress,
+  onFocus,
+  onBlur,
   ...props
 }) => {
   const [isFocused, setIsFocused] = useState(false);
@@ -34,10 +36,17 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
 
   return (
     <Pressable
+      accessibilityRole="button"
       {...props}
       onPress={onPress}
-      onFocus={() => setIsFocused(true)}
-      onBlur={() => setIsFocused(false)}
+      onFocus={(event) => {
+        setIsFocused(true);
+        onFocus?.(event);
+      }}
+      onBlur={(event) => {
+        setIsFocused(false);
+        onBlur?.(event);
+      }}
       style={combinedStyle}
     >
       {children}

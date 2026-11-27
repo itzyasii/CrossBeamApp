@@ -158,6 +158,15 @@ export const nativeCrossBeam = {
     return CrossBeamNative.sendFiles(request);
   },
 
+  async openTransferFile(uri: string, mimeType?: string): Promise<void> {
+    if (!CrossBeamNative?.openTransferFile) throw new Error("File viewer unavailable");
+    await CrossBeamNative.openTransferFile(uri, mimeType ?? "");
+  },
+
+  async isTransferRouteMetered(peerId: string): Promise<boolean | undefined> {
+    return CrossBeamNative?.isTransferRouteMetered?.(peerId);
+  },
+
   async cancelTransfer(transferId: string): Promise<void> {
     if (!CrossBeamNative || !this.isRuntimeSupported()) {
       throw new Error(

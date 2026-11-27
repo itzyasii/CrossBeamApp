@@ -68,6 +68,14 @@ const withAndroidReleaseConfig = (config) => {
       application.$["android:fullBackupContent"] = "false";
       application.$["android:requestLegacyExternalStorage"] = "false";
 
+      const mainActivity = AndroidConfig.Manifest.getMainActivityOrThrow(manifest);
+      AndroidConfig.Manifest.addMetaDataItemToMainApplication(
+        mainActivity,
+        "android.app.shortcuts",
+        "@xml/crossbeam_shortcuts",
+        "resource",
+      );
+
       for (const activity of application.activity ?? []) {
         const seenFilters = new Set();
         activity["intent-filter"] = (activity["intent-filter"] ?? []).filter(

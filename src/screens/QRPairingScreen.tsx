@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   StyleSheet,
   View,
@@ -7,7 +7,7 @@ import {
   Pressable,
   ActivityIndicator,
   Animated,
-  Image,
+  useWindowDimensions,
 } from "react-native";
 import {
   Gesture,
@@ -18,23 +18,17 @@ import QRCode from "react-native-qrcode-svg";
 import { Camera, CameraView } from "expo-camera";
 import { X, ShieldCheck, Zap } from "lucide-react-native";
 import { BlurView } from "expo-blur";
+import { FocusablePressable } from "@/components/FocusablePressable";
 import { useTheme } from "@/hooks/useTheme";
 import { haptics } from "@/services/haptics";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
 import { Device } from "@/types/domain";
-import qrCenterBadge from "../../assets/QR/crossbeam-qr-center-badge.png";
-import qrCornerFrame from "../../assets/QR/crossbeam-qr-corner-frame.png";
 import { parsePairingPayload } from "@/utils/pairing";
 
-// Keep the decorative treatment outside the QR data area. A high-contrast
-// surface, four-module quiet zone, and small protected logo make the branded
-// code reliable for phone cameras at TV viewing distance.
 const QR_LIGHT_SURFACE = "#F2FDFF";
 const QR_DARK_MODULE = "#02070A";
-const QR_ACCENT_MODULE = "#08788C";
 const QR_CODE_SIZE = 400;
 const QR_QUIET_ZONE = 32;
-const QR_LOGO_SIZE = 58;
 
 export const QRPairingScreen = ({
   onBack,
@@ -47,8 +41,14 @@ export const QRPairingScreen = ({
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [scanned, setScanned] = useState(false);
   const [qrData, setQrData] = useState<string | null>(null);
+  const [qrGeneration, setQrGeneration] = useState(0);
+  const { width, height } = useWindowDimensions();
+  const qrSize = Math.min(QR_CODE_SIZE, Math.round(width * 0.4), Math.round(height * 0.55));
+  const frameSize = Math.round(qrSize * 1.26);
   const [pairingError, setPairingError] = useState<string | null>(null);
 
+  const scanning = useRef(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const scanAnim = useRef(new Animated.Value(0)).current;
   const viewfinderAnim = useRef(new Animated.Value(0)).current;
 
@@ -87,28 +87,46 @@ export const QRPairingScreen = ({
       ).start();
     }
 
-    if (Platform.isTV) {
-      void (async () => {
-        const payload = await nativeCrossBeam.getPairingPayload();
-        if (!payload) {
-          setPairingError("Connect this TV to Wi-Fi to create a pairing code.");
-          return;
-        }
-        setQrData(JSON.stringify(payload));
-      })();
-    }
-  }, []);
+    return () => {
+      scanAnim.stopAnimation();
+      viewfinderAnim.stopAnimation();
+      clearTimeout(closeTimer.current);
+    };
+  }, [scanAnim, viewfinderAnim]);
+
+  const refreshQr = useCallback(() => setQrGeneration((value) => value + 1), []);
+  useEffect(() => {
+    if (!Platform.isTV) return;
+    let mounted = true;
+    let renewal: ReturnType<typeof setTimeout> | undefined;
+    setQrData(null);
+    setPairingError(null);
+    void nativeCrossBeam.getPairingPayload().then((payload) => {
+      if (!mounted) return;
+      if (!payload) throw new Error("No local address");
+      setQrData(JSON.stringify(payload));
+      renewal = setTimeout(refreshQr, Math.max(1_000, payload.expiresAt - Date.now() - 10_000));
+    }).catch(() => {
+      if (mounted) setPairingError("Connect this TV to Wi-Fi or Ethernet, then try again.");
+    });
+    return () => {
+      mounted = false;
+      clearTimeout(renewal);
+    };
+  }, [qrGeneration, refreshQr]);
 
   const handleBarCodeScanned = async ({ data }: { data: string }) => {
-    if (scanned) return;
+    if (scanning.current) return;
+    scanning.current = true;
     try {
       const payload = parsePairingPayload(data);
       const device = await nativeCrossBeam.addQrPeer(payload);
       setScanned(true);
       void haptics.success();
       onPaired?.(device);
-      setTimeout(onBack, 1200);
+      closeTimer.current = setTimeout(onBack, 1200);
     } catch (error) {
+      scanning.current = false;
       void haptics.error();
       setPairingError(
         error instanceof Error ? error.message : "Could not pair with this device.",
@@ -118,7 +136,7 @@ export const QRPairingScreen = ({
 
   if (Platform.isTV) {
     return (
-      <View style={[S.container, S.tvScreen]}>
+      <View style={[S.container, S.tvScreen, { backgroundColor: colors.background }]}>
         <View style={S.tvLayout}>
           <View style={S.tvContent}>
             <Text style={[S.tvTitle, { color: colors.textPrimary }]}>
@@ -130,52 +148,47 @@ export const QRPairingScreen = ({
 
             <View style={S.tvStatusRow}>
               <View
-                style={[S.statusDot, { backgroundColor: colors.success }]}
+                style={[S.statusDot, { backgroundColor: qrData ? colors.success : colors.warning }]}
               />
               <Text style={[S.statusText, { color: colors.textMuted }]}>
-                Ready to scan
+                {qrData ? "Ready to scan" : pairingError ? "Code unavailable" : "Creating code…"}
               </Text>
             </View>
           </View>
 
-          <View style={S.tvQrWrapper}>
-            <View style={S.qrHalo} />
-            <Image
-              source={qrCornerFrame}
-              style={S.tvCornerFrame}
-              resizeMode="contain"
-            />
+          <View style={[S.tvQrWrapper, { width: frameSize, height: frameSize }]}>
             <View style={[S.qrContainer, { backgroundColor: QR_LIGHT_SURFACE }]}>
               {qrData ? (
                 <QRCode
                   value={qrData}
-                  size={QR_CODE_SIZE}
+                  size={qrSize}
                   color={QR_DARK_MODULE}
                   backgroundColor={QR_LIGHT_SURFACE}
-                  quietZone={QR_QUIET_ZONE}
-                  enableLinearGradient
-                  linearGradient={[QR_DARK_MODULE, QR_ACCENT_MODULE]}
-                  gradientDirection={["0", "0", "1", "1"]}
-                  logo={qrCenterBadge}
-                  logoSize={QR_LOGO_SIZE}
-                  logoMargin={8}
-                  logoBorderRadius={QR_LOGO_SIZE / 2}
-                  logoBackgroundColor={QR_LIGHT_SURFACE}
+                  quietZone={Math.round(qrSize * QR_QUIET_ZONE / QR_CODE_SIZE)}
                   ecl="H"
                 />
-              ) : (
+              ) : pairingError ? null : (
                 <ActivityIndicator size="large" color={colors.accent} />
               )}
             </View>
-            <View style={S.qrGlow} />
           </View>
         </View>
 
         <View style={S.tvFooter}>
           <ShieldCheck size={20} color={colors.success} />
           <Text style={[S.footerText, { color: colors.textMuted }]}>
-            {pairingError ?? "Secure local pairing · code expires in 10 minutes"}
+            {pairingError ?? "Both devices need to be on the same local network."}
           </Text>
+        </View>
+        <View style={S.tvFooter}>
+          {pairingError && (
+            <FocusablePressable hasTVPreferredFocus onPress={refreshQr} style={S.permissionButton}>
+              <Text style={{ color: colors.textPrimary }}>Try again</Text>
+            </FocusablePressable>
+          )}
+          <FocusablePressable hasTVPreferredFocus={!pairingError} onPress={onBack} style={S.permissionButton}>
+            <Text style={{ color: colors.textPrimary }}>Back</Text>
+          </FocusablePressable>
         </View>
       </View>
     );
@@ -361,20 +374,20 @@ const S = StyleSheet.create({
   tvScreen: { backgroundColor: "#080E12" },
   tvLayout: {
     flex: 1,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-evenly",
-    paddingHorizontal: 48,
-    paddingVertical: 40,
+    gap: 24,
+    paddingHorizontal: 32,
+    paddingVertical: 16,
   },
-  tvContent: { alignItems: "center", gap: 12 },
-  tvTitle: { fontSize: 34, fontWeight: "900", letterSpacing: 3 },
+  tvContent: { flex: 1, alignItems: "center", gap: 12 },
+  tvTitle: { fontSize: 30, fontWeight: "900", letterSpacing: 2, textAlign: "center" },
   tvSub: { fontSize: 18, lineHeight: 26, opacity: 0.8, textAlign: "center" },
   tvStatusRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
   statusText: { fontSize: 14, fontWeight: "800", letterSpacing: 2 },
   tvQrWrapper: {
-    width: 560,
-    height: 560,
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "#02070A",
@@ -394,31 +407,12 @@ const S = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(112, 232, 244, 0.56)",
   },
-  qrHalo: {
-    position: "absolute",
-    width: 488,
-    height: 488,
-    backgroundColor: "rgba(34, 211, 238, 0.07)",
-    borderRadius: 244,
-  } as any,
-  qrGlow: {
-    position: "absolute",
-    width: 470,
-    height: 470,
-    borderWidth: 1,
-    borderColor: "rgba(34, 211, 238, 0.22)",
-    borderRadius: 235,
-  } as any,
-  tvCornerFrame: {
-    position: "absolute",
-    width: 560,
-    height: 560,
-    zIndex: 2,
-  },
   tvFooter: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+    justifyContent: "center",
+    paddingBottom: 12,
   },
   footerText: { fontSize: 14, fontWeight: "800", letterSpacing: 2 },
 

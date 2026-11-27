@@ -55,7 +55,7 @@ export const useShareIntent = () => {
       } catch (error) {
         console.warn("[ShareIntent] Unable to prepare shared content:", error);
       } finally {
-        resetShareIntent();
+        if (!cancelled) resetShareIntent();
       }
     })();
 
@@ -64,5 +64,5 @@ export const useShareIntent = () => {
     };
   }, [hasShareIntent, shareIntent, resetShareIntent]);
 
-  return { sharedFiles, setSharedFiles };
+  return { sharedFiles, setSharedFiles, shareError: null as string | null };
 };

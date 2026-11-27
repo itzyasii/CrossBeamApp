@@ -5,9 +5,11 @@
 - [ ] Run `npm run validate` with no errors.
 - [ ] Run `npm run android:lint` and review every release warning.
 - [ ] Build the production AAB with `npm run build:android`.
+- [ ] For a local production AAB, set `CROSSBEAM_UPLOAD_STORE_FILE`, `CROSSBEAM_UPLOAD_STORE_PASSWORD`, `CROSSBEAM_UPLOAD_KEY_ALIAS`, and `CROSSBEAM_UPLOAD_KEY_PASSWORD` in the build environment and run `npm run android:bundle`.
 - [ ] Confirm the AAB targets API 36 and contains armeabi-v7a and arm64-v8a.
 - [ ] Verify the final AAB reports `PAGE_ALIGNMENT_16K` with bundletool.
 - [ ] Test the Play-delivered split APK from an internal testing track.
+- [ ] Smoke-test the self-contained CI APK from a pull request or main run on a supported Android device.
 - [ ] Confirm the upload certificate is not the Android debug certificate.
 - [ ] Enroll in Play App Signing and securely retain the upload key.
 - [ ] Complete Data Safety using `store-listing/data-safety-draft.md` as a starting point.
@@ -27,6 +29,7 @@
 - [ ] Confirm the 320x180 banner and 160x160 xhdpi TV launcher icon appear correctly.
 - [ ] Confirm Back exits to the TV launcher without a phone-style confirmation dialog.
 - [ ] Complete every flow using only a D-pad remote.
+- [ ] Receive a batch from a phone and send it back from TV History over Wi-Fi and Ethernet.
 - [ ] Test 720p, 1080p, and 4K layouts plus a low-RAM Android TV device/emulator.
 - [ ] Verify QR pairing from at least two phone camera models and realistic TV viewing distance.
 - [ ] Confirm the app remains landscape and no camera/touchscreen hardware is required.

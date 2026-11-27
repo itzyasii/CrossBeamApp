@@ -2,10 +2,12 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Animated,
   Alert,
-  Dimensions,
+  useWindowDimensions,
   FlatList,
+  Linking,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -20,7 +22,11 @@ import * as DeviceInfo from "expo-device";
 import * as Application from "expo-application";
 import * as ScreenOrientation from "expo-screen-orientation";
 
-import { HomeScreen, SettingsScreen } from "@/screens";
+import { HomeScreen } from "@/screens/HomeScreen";
+
+const SettingsScreen = React.lazy(() =>
+  import("@/screens/SettingsScreen").then((m) => ({ default: m.SettingsScreen })),
+);
 
 const HistoryScreen = React.lazy(() =>
   import("@/screens/HistoryScreen").then((m) => ({ default: m.HistoryScreen })),
@@ -71,11 +77,14 @@ import {
   GestureHandlerRootView,
 } from "react-native-gesture-handler";
 
-const { width: SCREEN_W } = Dimensions.get("window");
 const DRAWER_W = 300;
 const TAB_BAR_H = 98;
 const DISPLAY_VERSION = Application.nativeApplicationVersion ?? "1.0.0";
 const DISPLAY_BUILD = Application.nativeBuildVersion;
+
+const canSendTo = (device: Device) =>
+  device.availability !== "unavailable" &&
+  Boolean(device.isTransferReady || device.connection === "wifi-direct" || device.wifiDirectAddress);
 
 type Tab = "home" | "discover" | "devices" | "history" | "settings";
 type TabConfig = { id: Tab; icon: any; label: string; desc: string };
@@ -112,15 +121,17 @@ import { Modal, BackHandler } from "react-native";
 import { FocusablePressable } from "@/components/FocusablePressable";
 import * as KeepAwake from "expo-keep-awake";
 import { platformFeatureService } from "@/services/platformFeatureService";
-import { notificationService } from "@/services/notificationService";
-import { Device } from "@/types/domain";
+import { Device, SelectedFile } from "@/types/domain";
 import { IncomingTransferApprovalModal } from "@/components/IncomingTransferApprovalModal";
 import { LegalDocumentModal } from "@/components/LegalDocumentModal";
 import { useIncomingTransferApprovals } from "@/hooks/useIncomingTransferApprovals";
 import { PRIVACY_SECTIONS, TERMS_SECTIONS } from "@/constants/legal";
+import { startNearbyDiscovery } from "@/services/deviceDiscovery";
+import { LauncherAction, parseLauncherAction } from "@/utils/launcherActions";
 
 export default function App() {
   const { colors, isDark } = useTheme();
+  const { width: screenWidth } = useWindowDimensions();
   // Keep the drawer visually tied to the main canvas. The elevated light token is
   // intentionally cream-colored for the bottom navigation and other accents.
   const DRAWER_BACKGROUND = colors.background;
@@ -139,9 +150,11 @@ export default function App() {
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [showDevicePicker, setShowDevicePicker] = useState(false);
   const [targetDevice, setTargetDevice] = useState<Device | null>(null);
-  const tvDiscoveryPermissionRequested = useRef(false);
+  const discoveryRequestPending = useRef(false);
   const insets = useSafeAreaInsets();
   const [tabIndex, setTabIndex] = useState(HOME_TAB_INDEX);
+  const pendingTab = useRef(HOME_TAB_INDEX);
+  const [launcherAction, setLauncherAction] = useState<LauncherAction | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [discoveryEnabled, setDiscoveryEnabled] = useState(Platform.isTV);
   const exitPromptVisible = useRef(false);
@@ -149,22 +162,21 @@ export default function App() {
   const positionedInitialTab = useRef(false);
 
   const goToTab = useCallback((idx: number) => {
+    pendingTab.current = idx;
     setTabIndex(idx);
-    pagerRef.current?.scrollToIndex({ index: idx, animated: true });
+    if (!Platform.isTV) pagerRef.current?.scrollToIndex({ index: idx, animated: true });
   }, []);
 
   const positionInitialTab = useCallback(() => {
-    if (positionedInitialTab.current) return;
+    if (Platform.isTV || positionedInitialTab.current) return;
     positionedInitialTab.current = true;
-    setTabIndex(HOME_TAB_INDEX);
     pagerRef.current?.scrollToIndex({
-      index: HOME_TAB_INDEX,
+      index: pendingTab.current,
       animated: false,
     });
   }, []);
 
   const {
-    getMissingPermissions,
     getMissingDiscoveryPermissions,
     requestDiscoveryPermissions,
   } = usePermissions();
@@ -173,11 +185,10 @@ export default function App() {
     isRefreshing,
     statusMessage,
     refreshDevices,
-    connectDevice,
   } = useDeviceDiscovery(discoveryEnabled);
   const { approvals, activeApproval, handleApprovalAction } =
     useIncomingTransferApprovals(devices);
-  const { sharedFiles, setSharedFiles } = useShareIntent();
+  const { sharedFiles, setSharedFiles, shareError } = useShareIntent();
   const {
     transfers,
     transferError,
@@ -189,8 +200,44 @@ export default function App() {
     startTransfer,
     addSelectedFiles,
     retryTransfer,
+    cancelTransfer,
+    activeTransferExists,
+    clearHistory,
     reportTransferError,
-  } = useTransferManager(devices);
+  } = useTransferManager(devices, !Platform.isTV || TABS[tabIndex]?.id === "history");
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    let mounted = true;
+    let receivedLiveLink = false;
+    const open = (url: string) => {
+      const action = parseLauncherAction(url);
+      if (action) setLauncherAction(action);
+    };
+    const subscriber = Linking.addEventListener("url", ({ url }) => {
+      receivedLiveLink = true;
+      open(url);
+    });
+    void Linking.getInitialURL().then((url) => {
+      if (mounted && !receivedLiveLink && url) open(url);
+    }).catch(() => {});
+    return () => {
+      mounted = false;
+      subscriber.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!launcherAction || isLocked) return;
+    setLauncherAction(null);
+    if (launcherAction === "history" || (launcherAction === "send" && Platform.isTV)) {
+      goToTab(TABS.findIndex((tab) => tab.id === "history"));
+    } else {
+      goToTab(HOME_TAB_INDEX);
+      if (launcherAction === "receive") setDiscoveryEnabled(true);
+      else void pickFiles();
+    }
+  }, [goToTab, isLocked, launcherAction, pickFiles]);
 
   useEffect(() => {
     if (!Platform.isTV) return;
@@ -200,14 +247,6 @@ export default function App() {
       console.warn("[App] Unable to lock Android TV orientation:", error);
     });
   }, []);
-
-  useEffect(() => {
-    if (!Platform.isTV || tvDiscoveryPermissionRequested.current) return;
-    tvDiscoveryPermissionRequested.current = true;
-    // NSD can still receive on a LAN when optional Wi-Fi Direct/BLE permissions
-    // are declined, so TV receiver mode must remain active.
-    void requestDiscoveryPermissions().finally(() => setDiscoveryEnabled(true));
-  }, [requestDiscoveryPermissions]);
 
   // Handle Back Button for TV and Android
   useEffect(() => {
@@ -286,15 +325,12 @@ export default function App() {
     handleApprovalAction,
   ]);
 
-  // Keep screen on during active transfers (especially for TV)
   useEffect(() => {
-    const hasActiveTransfer = transfers.some((t) => t.status === "in-progress");
-    if (hasActiveTransfer || (Platform.isTV && discoveryEnabled)) {
-      void KeepAwake.activateKeepAwakeAsync("crossbeam-active-transfer");
-    } else {
-      void KeepAwake.deactivateKeepAwake("crossbeam-active-transfer");
-    }
-  }, [discoveryEnabled, transfers]);
+    if (!activeTransferExists) return;
+    const tag = "crossbeam-active-transfer";
+    void KeepAwake.activateKeepAwakeAsync(tag).catch(() => {});
+    return () => { void KeepAwake.deactivateKeepAwake(tag); };
+  }, [activeTransferExists]);
 
   useEffect(() => {
     if (Platform.OS === "android") {
@@ -317,36 +353,23 @@ export default function App() {
   }, []);
 
   const handleStartDiscovery = useCallback(async () => {
-    const missingDiscovery = await getMissingDiscoveryPermissions();
-    if (missingDiscovery.length > 0) {
-      const granted = await requestDiscoveryPermissions();
-      if (!granted) {
-        const missing = await getMissingPermissions();
-        if (missing.length > 0) {
-          console.warn(`[App] Missing permissions: ${missing.join(", ")}`);
-        }
-        setDiscoveryEnabled(false);
-        return;
-      }
-    }
-
-    if (discoveryEnabled) {
-      await refreshDevices();
-      return;
-    }
-
     setDiscoveryEnabled(true);
-  }, [
-    discoveryEnabled,
-    getMissingDiscoveryPermissions,
-    getMissingPermissions,
-    refreshDevices,
-    requestDiscoveryPermissions,
-  ]);
+    if (discoveryRequestPending.current) return;
+    discoveryRequestPending.current = true;
+    try {
+      if ((await getMissingDiscoveryPermissions()).length > 0) {
+        await requestDiscoveryPermissions();
+      }
+      // A second start lets optional transports pick up any newly granted permissions.
+      await startNearbyDiscovery();
+      await refreshDevices();
+    } catch (error) {
+      reportTransferError(error);
+    } finally {
+      discoveryRequestPending.current = false;
+    }
+  }, [getMissingDiscoveryPermissions, refreshDevices, reportTransferError, requestDiscoveryPermissions]);
 
-  useEffect(() => {
-    void notificationService.requestPermissions();
-  }, []);
 
   const drawerX = useRef(new Animated.Value(-DRAWER_W)).current;
   const overlayOpacity = useRef(new Animated.Value(0)).current;
@@ -400,48 +423,41 @@ export default function App() {
 
   const sendToDevice = useCallback(
     async (device: Device) => {
-      try {
-        const readyDevice = device.isTransferReady
-          ? device
-          : device.connection === "wifi-direct"
-            ? await connectDevice(device.id)
-            : null;
-        if (!readyDevice?.isTransferReady) {
-          throw new Error(
-            device.statusMessage ||
-              "This device isn't ready to receive files yet.",
-          );
-        }
-        setTargetDevice(readyDevice);
-        setShowDevicePicker(false);
-        await startTransfer(readyDevice.id, readyDevice.name);
-      } catch (error) {
-        console.warn("[App] Device connection failed:", error);
-        reportTransferError(error);
-      }
+      setTargetDevice(device);
+      setShowDevicePicker(false);
+      await startTransfer(device.id, device.name);
     },
-    [connectDevice, reportTransferError, startTransfer],
+    [startTransfer],
   );
 
   const handleStartTransferRequest = useCallback(
     (deviceId?: string) => {
+      if (!selectedFiles.length) {
+        goToTab(HOME_TAB_INDEX);
+        if (!Platform.isTV) void pickFiles();
+        return;
+      }
       if (deviceId) {
-        const device = devices.find((d) => d.id === deviceId);
+        const device = devices.find((item) => item.id === deviceId);
         if (device) void sendToDevice(device);
         return;
       }
-      if (devices.length > 1) {
-        setShowDevicePicker(true);
-        return;
+      const available = devices.filter(canSendTo);
+      if (available.length > 1) setShowDevicePicker(true);
+      else if (available.length === 1) void sendToDevice(available[0]);
+      else {
+        setDiscoveryEnabled(true);
+        goToTab(TABS.findIndex((tab) => tab.id === "discover"));
       }
-      if (devices.length === 1) {
-        void sendToDevice(devices[0]);
-        return;
-      }
-      void startTransfer(null, "Device");
     },
-    [devices, sendToDevice, startTransfer],
+    [devices, goToTab, pickFiles, selectedFiles.length, sendToDevice],
   );
+
+  const selectReceivedFiles = (files: SelectedFile[]) => {
+    addSelectedFiles(files);
+    setDiscoveryEnabled(true);
+    goToTab(HOME_TAB_INDEX);
+  };
 
   const handleCreateClipboardBeam = useCallback(
     async (text: string) => {
@@ -462,7 +478,7 @@ export default function App() {
   }, [selectedFiles]);
 
   // Main app swipe gesture (new API)
-  const mainSwipeGesture = Gesture.Pan()
+  const mainSwipeGesture = Gesture.Pan().enabled(!Platform.isTV)
     .onEnd((event) => {
       if (isLocked) return;
       const { translationX, translationY, velocityX, velocityY, x, y } = event;
@@ -515,7 +531,7 @@ export default function App() {
 
           {/* ── Header ── */}
           <View style={[S.header, { paddingTop: insets.top + 10 }]}>
-            <FocusablePressable onPress={openDrawer} style={S.menuIcon}>
+            <FocusablePressable accessibilityLabel="Open menu" onPress={openDrawer} style={S.menuIcon}>
               <View
                 style={[S.menuDot, { backgroundColor: colors.textPrimary }]}
               />
@@ -530,6 +546,7 @@ export default function App() {
               </Text>
             </View>
             <FocusablePressable
+              accessibilityLabel="Find nearby devices"
               onPress={handleDiscoveryPress}
               style={[
                 S.headerIcon,
@@ -552,7 +569,15 @@ export default function App() {
             </FocusablePressable>
           </View>
 
-          {showQrPairing && (
+          {showQrPairing && Platform.isTV && (
+            <Modal visible animationType="fade" onRequestClose={() => setShowQrPairing(false)}>
+              <React.Suspense fallback={<View style={[S.root, { backgroundColor: colors.background }]} />}>
+                <QRPairingScreen onBack={() => setShowQrPairing(false)} />
+              </React.Suspense>
+            </Modal>
+          )}
+
+          {showQrPairing && !Platform.isTV && (
             <React.Suspense
               fallback={
                 <View style={{ padding: 24 }}>
@@ -572,24 +597,24 @@ export default function App() {
 
           <FlatList
             ref={pagerRef}
-            data={TABS}
+            data={Platform.isTV ? [TABS[tabIndex] ?? TABS[HOME_TAB_INDEX]] : TABS}
             keyExtractor={(t) => t.id}
             horizontal
             pagingEnabled
-            initialScrollIndex={HOME_TAB_INDEX}
+            initialScrollIndex={Platform.isTV ? 0 : HOME_TAB_INDEX}
             getItemLayout={(_, index) => ({
-              length: SCREEN_W,
-              offset: SCREEN_W * index,
+              length: screenWidth,
+              offset: screenWidth * index,
               index,
             })}
             onLayout={positionInitialTab}
-            scrollEnabled={!isLocked}
+            scrollEnabled={!Platform.isTV && !isLocked}
             showsHorizontalScrollIndicator={false}
             onMomentumScrollEnd={(e) =>
-              setTabIndex(Math.round(e.nativeEvent.contentOffset.x / SCREEN_W))
+              !Platform.isTV && setTabIndex(Math.round(e.nativeEvent.contentOffset.x / screenWidth))
             }
             renderItem={({ item: t }) => (
-              <View style={{ width: SCREEN_W }}>
+              <View style={{ width: screenWidth }}>
                 <View
                   style={[
                     S.pageContent,
@@ -603,12 +628,14 @@ export default function App() {
                     <HomeScreen
                       devices={devices}
                       transfers={transfers}
-                      transferError={transferError}
+                      transferError={transferError ?? shareError}
                       transferStatus={transferStatus}
                       isSending={isSending}
                       selectedFiles={selectedFiles}
                       isRefreshing={isRefreshing}
                       discoveryEnabled={discoveryEnabled}
+                      discoveryStatus={statusMessage}
+                      onEnableReceiving={() => setDiscoveryEnabled(true)}
                       approvals={approvals}
                       onApprovalAction={handleApprovalAction}
                       onCreateClipboardBeam={handleCreateClipboardBeam}
@@ -622,6 +649,7 @@ export default function App() {
                         goToTab(TABS.findIndex((x) => x.id === id))
                       }
                       onClearFiles={clearSelectedFiles}
+                      onCancelTransfer={cancelTransfer}
                     />
                   )}
                   {t.id === "discover" && (
@@ -638,7 +666,7 @@ export default function App() {
                         discoveryEnabled={discoveryEnabled}
                         statusMessage={statusMessage}
                         onRefresh={handleStartDiscovery}
-                        onSelectDevice={(id) => handleStartTransferRequest(id)}
+                        onSelectDevice={Platform.isTV && !selectedFiles.length ? undefined : handleStartTransferRequest}
                       />
                     </React.Suspense>
                   )}
@@ -666,10 +694,14 @@ export default function App() {
                       <HistoryScreen
                         transfers={transfers}
                         onRetry={retryTransfer}
+                        onClearHistory={clearHistory}
+                        onSendReceivedFiles={selectReceivedFiles}
                       />
                     </React.Suspense>
                   )}
-                  {t.id === "settings" && <SettingsScreen />}
+                  {t.id === "settings" && (
+                    <React.Suspense fallback={null}><SettingsScreen /></React.Suspense>
+                  )}
                 </View>
               </View>
             )}
@@ -684,7 +716,7 @@ export default function App() {
             ]}
           >
             <View style={S.tabBar}>
-              <BlurView
+              {!Platform.isTV && <BlurView
                 intensity={isDark ? 34 : 55}
                 tint={isDark ? "dark" : "light"}
                 pointerEvents="none"
@@ -699,7 +731,7 @@ export default function App() {
                       : "rgba(0,126,167,0.14)",
                   },
                 ]}
-              />
+              />}
               {BOTTOM_TABS.map((id) => {
                 if (id === "home") return <View key={id} style={S.centerGap} />;
 
@@ -743,7 +775,6 @@ export default function App() {
               <FocusablePressable
                 accessibilityRole="tab"
                 accessibilityLabel="Home"
-                hasTVPreferredFocus={Platform.isTV}
                 accessibilityState={{
                   selected: tabIndex === HOME_TAB_INDEX,
                 }}
@@ -800,8 +831,13 @@ export default function App() {
           )}
 
           {/* ── Drawer ── */}
-          <Modal visible={showDevicePicker} animationType="slide" transparent>
-            <BlurView intensity={80} tint="dark" style={S.modalContainer}>
+          <Modal
+            visible={showDevicePicker}
+            animationType="slide"
+            transparent
+            onRequestClose={() => setShowDevicePicker(false)}
+          >
+            <View style={[S.modalContainer, { backgroundColor: "#000A" }]}>
               <View
                 style={[
                   S.modalContent,
@@ -813,17 +849,19 @@ export default function App() {
                   <Text style={[S.modalTitle, { color: colors.textPrimary }]}>
                     Choose a device
                   </Text>
-                  <Pressable
+                  <FocusablePressable
+                    accessibilityLabel="Close device picker"
                     onPress={() => setShowDevicePicker(false)}
                     style={S.modalClose}
                   >
                     <X size={24} color={colors.textSecondary} />
-                  </Pressable>
+                  </FocusablePressable>
                 </View>
-                <View style={S.devicePickerList}>
-                  {devices.map((device) => (
+                <ScrollView contentContainerStyle={S.devicePickerList}>
+                  {devices.filter(canSendTo).map((device, index) => (
                     <FocusablePressable
                       key={device.id}
+                      hasTVPreferredFocus={Platform.isTV && index === 0}
                       onPress={() => sendToDevice(device)}
                       style={[
                         S.devicePickerItem,
@@ -861,12 +899,12 @@ export default function App() {
                       <ChevronRight size={18} color={colors.accent} />
                     </FocusablePressable>
                   ))}
-                </View>
+                </ScrollView>
               </View>
-            </BlurView>
+            </View>
           </Modal>
 
-          <Animated.View
+          {drawerOpen && <Animated.View
             style={[S.drawer, { transform: [{ translateX: drawerX }] }]}
           >
             <View
@@ -1099,7 +1137,7 @@ export default function App() {
                 </FocusablePressable>
               </View>
             </View>
-          </Animated.View>
+          </Animated.View>}
 
           <LegalDocumentModal
             kind="privacy"

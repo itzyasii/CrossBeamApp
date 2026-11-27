@@ -4,8 +4,10 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.IBinder
 import android.content.pm.ServiceInfo
@@ -70,6 +72,9 @@ class CrossBeamTransferService : Service() {
 
     companion object {
         fun updateNotification(context: Context, title: String, text: String, progress: Int, max: Int) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) return
             val notification = NotificationCompat.Builder(context, "crossbeam_transfer")
                 .setSmallIcon(android.R.drawable.stat_sys_download)
                 .setContentTitle(title)

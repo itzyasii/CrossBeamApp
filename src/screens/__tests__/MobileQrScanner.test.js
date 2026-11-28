@@ -10,6 +10,7 @@ import { MobileQrScanner } from "../MobileQrScanner";
 jest.mock("@/hooks/useTheme", () => ({
   useTheme: () => ({ colors: jest.requireActual("@/theme/colors").darkColors, isDark: true }),
 }));
+jest.mock("@/components/MotionView", () => ({ MotionView: "MotionView" }));
 jest.mock("expo-camera", () => ({
   CameraView: "CameraView",
   Camera: { getCameraPermissionsAsync: jest.fn(), requestCameraPermissionsAsync: jest.fn() },

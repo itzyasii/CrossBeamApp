@@ -10,6 +10,7 @@ import { gradients, FONT_SIZE, RADIUS, SPACING } from '@/theme/colors';
 import { Device } from '@/types/domain';
 import { FocusablePressable } from '@/components/FocusablePressable';
 import { canSendTo, deviceReadinessLabel } from '@/utils/deviceReadiness';
+import { easeOut, MOTION, useMotion } from '@/theme/motion';
 
 export type NearbyDevicesProps = {
   devices: Device[];
@@ -22,13 +23,12 @@ export type NearbyDevicesProps = {
   compact?: boolean;
   nearbyAccessMissing?: boolean;
   discoveryError?: string | null;
-  reduceMotion?: boolean;
 };
 
-const COPY_ENTER = FadeIn.duration(160).reduceMotion(ReduceMotion.System);
+const COPY_ENTER = FadeIn.duration(MOTION.fade).reduceMotion(ReduceMotion.System);
 const COPY_EXIT = FadeOut.duration(100).reduceMotion(ReduceMotion.System);
-const DEVICE_ENTER = FadeInDown.duration(190).reduceMotion(ReduceMotion.System);
-const DISCOVERY_LAYOUT = LinearTransition.duration(190).reduceMotion(ReduceMotion.System);
+const DEVICE_ENTER = FadeInDown.duration(MOTION.reveal).withInitialValues({ opacity: 0, transform: [{ translateY: 5 }] }).reduceMotion(ReduceMotion.System);
+const DISCOVERY_LAYOUT = LinearTransition.duration(MOTION.reveal).reduceMotion(ReduceMotion.System);
 
 const platformLabel: Record<Device['platform'], string> = {
   android: 'Android Phone',
@@ -56,10 +56,11 @@ const PlatformIcon = ({ platform, trusted }: { platform: Device['platform']; tru
 
 const PulseDot = ({ active }: { active: boolean }) => {
   const { colors } = useTheme();
+  const { reduceMotion } = useMotion();
   const s = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    if (!active) return undefined;
+    if (!active || reduceMotion) return undefined;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(s, { toValue: 1.8, duration: 750, useNativeDriver: true }),
@@ -68,11 +69,11 @@ const PulseDot = ({ active }: { active: boolean }) => {
     );
     loop.start();
     return () => loop.stop();
-  }, [active, s]);
+  }, [active, reduceMotion, s]);
 
   return (
     <View style={S.pulseWrap}>
-      {active && (
+      {active && !reduceMotion && (
         <Animated.View
           style={[
             S.pulseHalo,
@@ -138,16 +139,25 @@ const DeviceRow = ({
   compact?: boolean;
 }) => {
   const { colors } = useTheme();
-  const fade = useRef(new Animated.Value(0)).current;
-  const tx = useRef(new Animated.Value(24)).current;
+  const { reduceMotion } = useMotion();
+  const animate = !compact && !reduceMotion;
+  const fade = useRef(new Animated.Value(animate ? 0 : 1)).current;
 
   useEffect(() => {
-    if (compact) return;
-    Animated.parallel([
-      Animated.timing(fade, { toValue: 1, duration: 320, delay: index * 70, useNativeDriver: true }),
-      Animated.spring(tx, { toValue: 0, tension: 90, friction: 12, delay: index * 70, useNativeDriver: true }),
-    ]).start();
-  }, [compact, fade, tx, index]);
+    if (!animate) {
+      fade.setValue(1);
+      return;
+    }
+    const entrance = Animated.timing(fade, {
+      toValue: 1,
+      duration: MOTION.reveal,
+      delay: Math.min(index, 3) * 20,
+      easing: easeOut,
+      useNativeDriver: true,
+    });
+    entrance.start();
+    return () => entrance.stop();
+  }, [animate, fade, index]);
 
   const canConnect = compact ? canSendTo(device) : device.isTransferReady || device.connection === 'wifi-direct';
   const stateLabel = device.isTransferReady
@@ -158,7 +168,7 @@ const DeviceRow = ({
         ? 'Connect'
         : 'Not ready';
   return (
-    <Animated.View style={compact ? undefined : { opacity: fade, transform: [{ translateX: tx }] }}>
+    <Animated.View style={animate ? { opacity: fade } : undefined}>
       <GlassCard padding={SPACING.md}>
         <View style={S.deviceRow}>
           <PlatformIcon platform={device.platform} trusted={device.isTrusted} />
@@ -225,10 +235,10 @@ export function NearbyDevicesSection({
   compact = false,
   nearbyAccessMissing = false,
   discoveryError = null,
-  reduceMotion = false,
 }: NearbyDevicesProps) {
   const { colors } = useTheme();
-  const radarActive = discoveryEnabled || isRefreshing;
+  const { reduceMotion } = useMotion();
+  const radarActive = isRefreshing && !reduceMotion;
   const phase = isRefreshing ? 'searching'
     : nearbyAccessMissing ? 'permission'
       : !discoveryEnabled ? 'idle'

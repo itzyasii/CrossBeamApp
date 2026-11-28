@@ -13,6 +13,8 @@ import { FileText, Info, ShieldCheck, X } from "lucide-react-native";
 import { LegalSection, LEGAL_LAST_UPDATED } from "@/constants/legal";
 import { useTheme } from "@/hooks/useTheme";
 import { FocusablePressable } from "@/components/FocusablePressable";
+import { MotionView } from "@/components/MotionView";
+import { useMotion } from "@/theme/motion";
 
 const DOCUMENT_HEADERS = {
   about: { title: "About CrossBeam", Icon: Info },
@@ -38,17 +40,18 @@ export const LegalDocumentModal = ({
   onClose,
 }: Props) => {
   const { colors } = useTheme();
+  const { reduceMotion } = useMotion();
   const { title, Icon } = DOCUMENT_HEADERS[kind];
 
   return (
     <Modal
       visible={visible}
-      animationType="slide"
+      animationType={reduceMotion ? "none" : "fade"}
       transparent
       onRequestClose={onClose}
     >
       <BlurView intensity={80} tint="dark" style={S.overlay}>
-        <View
+        <MotionView
           style={[
             S.card,
             Platform.isTV && S.tvCard,
@@ -96,7 +99,7 @@ export const LegalDocumentModal = ({
               </View>
             ))}
           </ScrollView>
-        </View>
+        </MotionView>
       </BlurView>
     </Modal>
   );

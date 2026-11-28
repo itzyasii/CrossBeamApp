@@ -27,6 +27,7 @@ import {
 import { GlassCard } from "@/components/GlassCard";
 import { useTheme } from "@/hooks/useTheme";
 import { FocusablePressable } from "@/components/FocusablePressable";
+import { MotionView } from "@/components/MotionView";
 import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
 import { StorageService } from "@/utils/storage";
 import { clearTransferHistory } from "@/store/database";
@@ -243,67 +244,69 @@ export const SettingsScreen: React.FC = () => {
                 <ChevronDown size={18} color={colors.accent} />
               </FocusablePressable>
             )}
-            {showDiagnostics && <>
-            <View style={S.diagnosticsGrid}>
-              {[
-                {
-                  label: "Device",
-                  value: getDefaultDeviceName(),
-                },
-                {
-                  label: "Nearby sharing",
-                  value: diagnostics.nativeAvailable
-                    ? Platform.OS === "android" ? "Available" : "Ready"
-                    : "Not available",
-                },
-                {
-                  label: "Wi-Fi",
-                  value: diagnostics.isWifiConnected ? "Connected" : "Inactive",
-                },
-                {
-                  label: "Space available",
-                  value: formatBytes(diagnostics.freeDiskBytes),
-                },
-              ].map((item) => (
-                <View key={item.label} style={S.diagnosticItem}>
-                  <View
-                    style={[
-                      S.iconBox,
-                      { backgroundColor: colors.surfaceHover },
-                    ]}
-                  >
-                    <Activity
-                      size={17}
-                      color={colors.accent}
-                      strokeWidth={2.4}
-                    />
-                  </View>
-                  <View style={S.settingCopy}>
-                    <Text style={[S.footerLabel, { color: colors.textMuted }]}>
-                      {item.label}
-                    </Text>
-                    <Text
-                      style={[S.settingTitle, { color: colors.textPrimary }]}
-                    >
-                      {item.value}
-                    </Text>
-                  </View>
+            {showDiagnostics && (
+              <MotionView animateExit>
+                <View style={S.diagnosticsGrid}>
+                  {[
+                    {
+                      label: "Device",
+                      value: getDefaultDeviceName(),
+                    },
+                    {
+                      label: "Nearby sharing",
+                      value: diagnostics.nativeAvailable
+                        ? Platform.OS === "android" ? "Available" : "Ready"
+                        : "Not available",
+                    },
+                    {
+                      label: "Wi-Fi",
+                      value: diagnostics.isWifiConnected ? "Connected" : "Inactive",
+                    },
+                    {
+                      label: "Space available",
+                      value: formatBytes(diagnostics.freeDiskBytes),
+                    },
+                  ].map((item) => (
+                    <View key={item.label} style={S.diagnosticItem}>
+                      <View
+                        style={[
+                          S.iconBox,
+                          { backgroundColor: colors.surfaceHover },
+                        ]}
+                      >
+                        <Activity
+                          size={17}
+                          color={colors.accent}
+                          strokeWidth={2.4}
+                        />
+                      </View>
+                      <View style={S.settingCopy}>
+                        <Text style={[S.footerLabel, { color: colors.textMuted }]}>
+                          {item.label}
+                        </Text>
+                        <Text
+                          style={[S.settingTitle, { color: colors.textPrimary }]}
+                        >
+                          {item.value}
+                        </Text>
+                      </View>
+                    </View>
+                  ))}
                 </View>
-              ))}
-            </View>
-            {diagnostics.blockedPermissions.length > 0 && (
-              <View style={S.blockedList}>
-                {diagnostics.blockedPermissions.map((item) => (
-                  <Text
-                    key={item}
-                    style={[S.blockedText, { color: colors.warning }]}
-                  >
-                    {item}
-                  </Text>
-                ))}
-              </View>
+                {diagnostics.blockedPermissions.length > 0 && (
+                  <View style={S.blockedList}>
+                    {diagnostics.blockedPermissions.map((item) => (
+                      <Text
+                        key={item}
+                        style={[S.blockedText, { color: colors.warning }]}
+                      >
+                        {item}
+                      </Text>
+                    ))}
+                  </View>
+                )}
+              </MotionView>
             )}
-            </>}
           </GlassCard>
         </View>
       )}

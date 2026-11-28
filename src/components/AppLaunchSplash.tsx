@@ -1,14 +1,13 @@
 import { Asset } from "expo-asset";
 import React, { useEffect, useRef, useState } from "react";
 import {
-  AccessibilityInfo,
   Animated,
-  Easing,
   Platform,
   StyleSheet,
   View,
   useWindowDimensions,
 } from "react-native";
+import { easeOut, MOTION, useMotion } from "@/theme/motion";
 import splashGlow from "../../assets/splash/splash-glow.png";
 import splashMark from "../../assets/splash/splash-mark.png";
 import splashParticles from "../../assets/splash/splash-particles.png";
@@ -25,18 +24,19 @@ const SPLASH_ASSETS = [splashGlow, splashMark, splashParticles, splashWordmark];
 
 export const AppLaunchSplash = ({ shouldStart, onReady, onFinish }: Props) => {
   const { width, height } = useWindowDimensions();
+  const { reduceMotion, resolved } = useMotion();
   const [assetsLoaded, setAssetsLoaded] = useState(false);
   const [hasLayout, setHasLayout] = useState(false);
   const readyNotified = useRef(false);
   const overlayOpacity = useRef(new Animated.Value(1)).current;
   const markOpacity = useRef(new Animated.Value(0)).current;
-  const markScale = useRef(new Animated.Value(0.82)).current;
+  const markScale = useRef(new Animated.Value(0.94)).current;
   const glowOpacity = useRef(new Animated.Value(0)).current;
-  const glowScale = useRef(new Animated.Value(0.72)).current;
+  const glowScale = useRef(new Animated.Value(0.9)).current;
   const particlesOpacity = useRef(new Animated.Value(0)).current;
   const particlesProgress = useRef(new Animated.Value(0)).current;
   const wordmarkOpacity = useRef(new Animated.Value(0)).current;
-  const wordmarkOffset = useRef(new Animated.Value(12)).current;
+  const wordmarkOffset = useRef(new Animated.Value(6)).current;
   const finished = useRef(false);
 
   useEffect(() => {
@@ -62,15 +62,13 @@ export const AppLaunchSplash = ({ shouldStart, onReady, onFinish }: Props) => {
   }, []);
 
   useEffect(() => {
-    if (!assetsLoaded || !hasLayout || readyNotified.current) return;
+    if ((!assetsLoaded && !(resolved && reduceMotion)) || !hasLayout || readyNotified.current) return;
     readyNotified.current = true;
     onReady();
-  }, [assetsLoaded, hasLayout, onReady]);
+  }, [assetsLoaded, hasLayout, onReady, reduceMotion, resolved]);
 
   useEffect(() => {
-    if (!shouldStart) return;
-
-    let animation: Animated.CompositeAnimation | undefined;
+    if (!shouldStart || !resolved) return;
 
     const finish = () => {
       if (finished.current) return;
@@ -78,112 +76,29 @@ export const AppLaunchSplash = ({ shouldStart, onReady, onFinish }: Props) => {
       onFinish();
     };
 
-    const start = async () => {
-      const reduceMotion = await AccessibilityInfo.isReduceMotionEnabled().catch(
-        () => false,
-      );
+    if (reduceMotion) {
+      finish();
+      return;
+    }
 
-      if (reduceMotion) {
-        markOpacity.setValue(1);
-        markScale.setValue(1);
-        glowOpacity.setValue(0.45);
-        glowScale.setValue(1);
-        particlesOpacity.setValue(0.7);
-        wordmarkOpacity.setValue(1);
-        wordmarkOffset.setValue(0);
+    const timing = (value: Animated.Value, toValue: number, duration: number, delay = 0) =>
+      Animated.timing(value, { toValue, duration, delay, easing: easeOut, useNativeDriver: true });
 
-        animation = Animated.sequence([
-          Animated.delay(500),
-          Animated.timing(overlayOpacity, {
-            toValue: 0,
-            duration: 180,
-            useNativeDriver: true,
-          }),
-        ]);
-        animation.start(({ finished: didFinish }) => didFinish && finish());
-        return;
-      }
-
-      animation = Animated.sequence([
-        Animated.parallel([
-          Animated.timing(markOpacity, {
-            toValue: 1,
-            duration: 220,
-            easing: Easing.out(Easing.quad),
-            useNativeDriver: true,
-          }),
-          Animated.spring(markScale, {
-            toValue: 1,
-            damping: 10,
-            stiffness: 105,
-            mass: 0.75,
-            useNativeDriver: true,
-          }),
-          Animated.timing(glowOpacity, {
-            toValue: 0.72,
-            duration: 600,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: true,
-          }),
-          Animated.timing(glowScale, {
-            toValue: 1.08,
-            duration: 850,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: true,
-          }),
-          Animated.timing(particlesOpacity, {
-            toValue: 0.82,
-            duration: 500,
-            delay: 120,
-            useNativeDriver: true,
-          }),
-          Animated.timing(particlesProgress, {
-            toValue: 1,
-            duration: 1450,
-            easing: Easing.inOut(Easing.quad),
-            useNativeDriver: true,
-          }),
-        ]),
-        Animated.parallel([
-          Animated.timing(wordmarkOpacity, {
-            toValue: 1,
-            duration: 360,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: true,
-          }),
-          Animated.timing(wordmarkOffset, {
-            toValue: 0,
-            duration: 420,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: true,
-          }),
-          Animated.sequence([
-            Animated.timing(glowOpacity, {
-              toValue: 0.95,
-              duration: 180,
-              useNativeDriver: true,
-            }),
-            Animated.timing(glowOpacity, {
-              toValue: 0.5,
-              duration: 360,
-              useNativeDriver: true,
-            }),
-          ]),
-        ]),
-        Animated.delay(280),
-        Animated.timing(overlayOpacity, {
-          toValue: 0,
-          duration: 320,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-      ]);
-
-      animation.start(({ finished: didFinish }) => didFinish && finish());
-    };
-
-    void start();
-    return () => animation?.stop();
+    const animation = Animated.sequence([
+      Animated.parallel([
+        timing(markOpacity, 1, 240),
+        timing(markScale, 1, 400),
+        timing(glowOpacity, 0.65, 480),
+        timing(glowScale, 1.03, 520),
+        timing(particlesOpacity, 0.65, 380, 100),
+        timing(particlesProgress, 1, 580),
+        timing(wordmarkOpacity, 1, 260, 150),
+        timing(wordmarkOffset, 0, 300, 150),
+      ]),
+      timing(overlayOpacity, 0, MOTION.reveal),
+    ]);
+    animation.start(({ finished: didFinish }) => { if (didFinish) finish(); });
+    return () => animation.stop();
   }, [
     glowOpacity,
     glowScale,
@@ -193,6 +108,8 @@ export const AppLaunchSplash = ({ shouldStart, onReady, onFinish }: Props) => {
     overlayOpacity,
     particlesOpacity,
     particlesProgress,
+    reduceMotion,
+    resolved,
     shouldStart,
     wordmarkOffset,
     wordmarkOpacity,

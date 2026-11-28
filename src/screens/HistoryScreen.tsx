@@ -30,6 +30,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import { GlassCard } from "@/components/GlassCard";
 import { useTheme } from "@/hooks/useTheme";
 import { FocusablePressable } from "@/components/FocusablePressable";
+import { MotionView } from "@/components/MotionView";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
 import { SelectedFile, TransferFileResult, TransferJob } from "@/types/domain";
 import { formatBytes, formatDate } from "@/utils/helpers";
@@ -534,21 +535,25 @@ export function HistoryScreen({ transfers, onRetry, onCancel, onClearHistory, on
                     </Text>
                   </FocusablePressable>
                 )}
-                {(receivedFiles.length === 1 || isExpanded) && job.fileResults?.map((file, index) => file.savedUri && (
-                  <FocusablePressable
-                    key={index}
-                    hasTVPreferredFocus={Platform.isTV && preferredControl === `${job.id}:file:${index}`}
-                    accessibilityLabel={`Open ${file.name}`}
-                    onPress={() => {
-                      restorePreviewFocus(`${job.id}:file:${index}`);
-                      void handleJobPress(job, file);
-                    }}
-                    style={[S.retryButton, { borderColor: colors.borderStrong }]}
-                  >
-                    <Folder size={14} color={colors.accent} />
-                    <Text style={[S.retryText, { color: colors.accent }]} numberOfLines={1}>{Platform.OS === "android" ? `Open ${file.name}` : file.name}</Text>
-                  </FocusablePressable>
-                ))}
+                {(receivedFiles.length === 1 || isExpanded) && (
+                  <MotionView animate={receivedFiles.length > 1} animateExit={receivedFiles.length > 1}>
+                    {job.fileResults?.map((file, index) => file.savedUri && (
+                      <FocusablePressable
+                        key={index}
+                        hasTVPreferredFocus={Platform.isTV && preferredControl === `${job.id}:file:${index}`}
+                        accessibilityLabel={`Open ${file.name}`}
+                        onPress={() => {
+                          restorePreviewFocus(`${job.id}:file:${index}`);
+                          void handleJobPress(job, file);
+                        }}
+                        style={[S.retryButton, { borderColor: colors.borderStrong }]}
+                      >
+                        <Folder size={14} color={colors.accent} />
+                        <Text style={[S.retryText, { color: colors.accent }]} numberOfLines={1}>{Platform.OS === "android" ? `Open ${file.name}` : file.name}</Text>
+                      </FocusablePressable>
+                    ))}
+                  </MotionView>
+                )}
                 {Platform.OS === "android" && job.status === "completed" && receivedFiles.length === 0 && (
                   <FocusablePressable
                     hasTVPreferredFocus={Platform.isTV && preferredControl === `${job.id}:open`}

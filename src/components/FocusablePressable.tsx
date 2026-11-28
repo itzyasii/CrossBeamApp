@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
-import { Pressable, PressableProps, ViewStyle } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Pressable, PressableProps, StyleSheet, ViewStyle } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
+import { easeOut, MOTION, useMotion } from '@/theme/motion';
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 interface FocusablePressableProps extends PressableProps {
   style?: any;
@@ -13,15 +16,21 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
   style,
   focusedStyle,
   onPress,
+  onPressIn,
+  onPressOut,
   onFocus,
   onBlur,
+  disabled,
   ...props
 }) => {
   const [isFocused, setIsFocused] = useState(false);
+  const [isPressed, setIsPressed] = useState(false);
   const { colors } = useTheme();
+  const { reduceMotion } = useMotion();
+  const feedback = useRef(new Animated.Value(1)).current;
 
-  const combinedStyle = (state: { pressed: boolean }) => [
-    typeof style === 'function' ? style(state) : style,
+  const combinedStyle = [
+    typeof style === 'function' ? style({ pressed: isPressed }) : style,
     isFocused && (focusedStyle || { 
       borderColor: colors.accent, 
       borderWidth: 2,
@@ -31,14 +40,47 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
       shadowRadius: 10,
       elevation: 5,
     }),
-    state.pressed && { opacity: 0.7, transform: [{ scale: 0.98 }] },
   ];
+  const baseOpacity = StyleSheet.flatten(combinedStyle)?.opacity ?? 1;
+  const opacity = useMemo(() => Animated.multiply(feedback, baseOpacity), [feedback, baseOpacity]);
+
+  useEffect(() => {
+    if (disabled) {
+      setIsPressed(false);
+      feedback.setValue(1);
+    }
+  }, [disabled, feedback]);
+
+  const updatePress = (pressed: boolean) => {
+    setIsPressed(pressed);
+    const toValue = pressed ? 0.84 : 1;
+    if (reduceMotion) {
+      feedback.setValue(toValue);
+      return;
+    }
+    Animated.timing(feedback, {
+      toValue,
+      duration: pressed ? MOTION.pressIn : MOTION.pressOut,
+      easing: easeOut,
+      useNativeDriver: true,
+      isInteraction: false,
+    }).start();
+  };
 
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       {...props}
+      disabled={disabled}
       onPress={onPress}
+      onPressIn={(event) => {
+        updatePress(true);
+        onPressIn?.(event);
+      }}
+      onPressOut={(event) => {
+        updatePress(false);
+        onPressOut?.(event);
+      }}
       onFocus={(event) => {
         setIsFocused(true);
         onFocus?.(event);
@@ -47,9 +89,9 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
         setIsFocused(false);
         onBlur?.(event);
       }}
-      style={combinedStyle}
+      style={[combinedStyle, { opacity }]}
     >
       {children}
-    </Pressable>
+    </AnimatedPressable>
   );
 };

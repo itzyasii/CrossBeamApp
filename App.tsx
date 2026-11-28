@@ -1,10 +1,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  AccessibilityInfo,
   ActivityIndicator,
   Animated,
   Alert,
-  Easing,
   useWindowDimensions,
   FlatList,
   Linking,
@@ -81,6 +79,7 @@ import {
   Moon,
 } from "lucide-react-native";
 import { SPACING } from "@/theme/colors";
+import { easeIn, easeOut, MOTION, useMotion } from "@/theme/motion";
 import {
   Gesture,
   GestureDetector,
@@ -152,6 +151,7 @@ const HISTORY_TAB_INDEX = TABS.findIndex((tab) => tab.id === "history");
 
 import { Modal, BackHandler } from "react-native";
 import { FocusablePressable } from "@/components/FocusablePressable";
+import { MotionView } from "@/components/MotionView";
 import * as KeepAwake from "expo-keep-awake";
 import { platformFeatureService } from "@/services/platformFeatureService";
 import { Device, SelectedFile } from "@/types/domain";
@@ -175,6 +175,7 @@ const DOCUMENT_SECTIONS = {
 
 export default function App() {
   const { colors, isDark } = useTheme();
+  const { reduceMotion } = useMotion();
   const { width: screenWidth } = useWindowDimensions();
   // Keep the drawer visually tied to the main canvas. The elevated light token is
   // intentionally cream-colored for the bottom navigation and other accents.
@@ -219,25 +220,7 @@ export default function App() {
   const tvPage = useRef(new Animated.Value(HOME_TAB_INDEX)).current;
   const tvScreenProgress = useRef(new Animated.Value(1)).current;
   const lastTvTab = useRef(HOME_TAB_INDEX);
-  const [reduceMotion, setReduceMotion] = useState(false);
   const [tabCenters, setTabCenters] = useState<Partial<Record<Tab, number>>>({});
-
-  useEffect(() => {
-    if (!ANDROID_NAVIGATION) return;
-    let mounted = true;
-    let receivedChange = false;
-    const listener = AccessibilityInfo.addEventListener("reduceMotionChanged", (value) => {
-      receivedChange = true;
-      setReduceMotion(value);
-    });
-    void AccessibilityInfo.isReduceMotionEnabled().then((value) => {
-      if (mounted && !receivedChange) setReduceMotion(value);
-    }).catch(() => {});
-    return () => {
-      mounted = false;
-      listener.remove();
-    };
-  }, []);
 
   const measureTabCenter = (tab: Tab, { x, width }: LayoutRectangle) => {
     if (width <= 0) return;
@@ -289,7 +272,7 @@ export default function App() {
     }
 
     tvScreenProgress.setValue(0);
-    const timing = { duration: 210, easing: Easing.out(Easing.cubic), useNativeDriver: true };
+    const timing = { duration: MOTION.navigate, easing: easeOut, useNativeDriver: true };
     const transition = Animated.parallel([
       Animated.timing(tvPage, { ...timing, toValue: tabIndex }),
       Animated.timing(tvScreenProgress, { ...timing, toValue: 1 }),
@@ -547,42 +530,45 @@ export default function App() {
     }
   }, [goToTab, isLocked, launcherAction, openReceive, pickFilesForSend]);
 
-  const drawerX = useRef(new Animated.Value(-DRAWER_W)).current;
-  const overlayOpacity = useRef(new Animated.Value(0)).current;
+  const drawerProgress = useRef(new Animated.Value(0)).current;
+  const drawerRequestedOpen = useRef(false);
+  const drawerX = useMemo(
+    () => drawerProgress.interpolate({ inputRange: [0, 1], outputRange: [-DRAWER_W, 0] }),
+    [drawerProgress],
+  );
+
+  const moveDrawer = (open: boolean) => {
+    if (drawerRequestedOpen.current === open) return;
+    drawerRequestedOpen.current = open;
+    drawerProgress.stopAnimation();
+    if (reduceMotion) {
+      drawerProgress.setValue(open ? 1 : 0);
+      setDrawerOpen(open);
+      return;
+    }
+    if (open) setDrawerOpen(true);
+    Animated.timing(drawerProgress, {
+      toValue: open ? 1 : 0,
+      duration: open ? MOTION.drawerIn : MOTION.drawerOut,
+      easing: open ? easeOut : easeIn,
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (finished && !drawerRequestedOpen.current) setDrawerOpen(false);
+    });
+  };
+
+  useEffect(() => {
+    if (!reduceMotion) return;
+    const open = drawerRequestedOpen.current;
+    drawerProgress.setValue(open ? 1 : 0);
+    setDrawerOpen(open);
+  }, [drawerProgress, reduceMotion]);
 
   const openDrawer = () => {
     void haptics.light();
-    setDrawerOpen(true);
-    Animated.parallel([
-      Animated.spring(drawerX, {
-        toValue: 0,
-        tension: 65,
-        friction: 11,
-        useNativeDriver: true,
-      }),
-      Animated.timing(overlayOpacity, {
-        toValue: 1,
-        duration: 250,
-        useNativeDriver: true,
-      }),
-    ]).start();
+    moveDrawer(true);
   };
-
-  const closeDrawer = () => {
-    Animated.parallel([
-      Animated.spring(drawerX, {
-        toValue: -DRAWER_W,
-        tension: 85,
-        friction: 13,
-        useNativeDriver: true,
-      }),
-      Animated.timing(overlayOpacity, {
-        toValue: 0,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-    ]).start(() => setDrawerOpen(false));
-  };
+  const closeDrawer = () => moveDrawer(false);
 
   useEffect(() => {
     if (sharedFiles.length > 0) {
@@ -724,7 +710,7 @@ export default function App() {
           <View style={S.gestureOverlay} pointerEvents="none" />
 
           {drawerOpen && (
-            <Animated.View style={[S.overlay, { opacity: overlayOpacity }]}>
+            <Animated.View style={[S.overlay, { opacity: drawerProgress }]}>
               <TouchableOpacity
                 style={StyleSheet.absoluteFill}
                 activeOpacity={1}
@@ -744,7 +730,7 @@ export default function App() {
               <Menu size={22} color={colors.textPrimary} strokeWidth={2} />
             </FocusablePressable>
             <View style={S.headerCenter}>
-              <CrossBeamLogo size={24} />
+              <CrossBeamLogo size={24} animate={false} />
               <Text style={[S.headerTitle, { color: colors.textPrimary }]}>
                 CROSSBEAM
               </Text>
@@ -776,7 +762,7 @@ export default function App() {
           {showQrPairing && !isLocked && !activeApproval && !showDevicePicker && (
             <Modal
               visible
-              animationType="fade"
+              animationType={reduceMotion ? "none" : "fade"}
               statusBarTranslucent={!Platform.isTV}
               navigationBarTranslucent={!Platform.isTV}
               onRequestClose={() => finishPairing(false)}
@@ -792,7 +778,7 @@ export default function App() {
           {showReceiveCode && !isLocked && !activeApproval && !showQrPairing && !showDevicePicker && (
             <Modal
               visible
-              animationType="fade"
+              animationType={reduceMotion ? "none" : "fade"}
               statusBarTranslucent
               navigationBarTranslucent
               onRequestClose={() => setShowReceiveCode(false)}
@@ -805,7 +791,7 @@ export default function App() {
           {showSettings && !isLocked && !activeApproval && !showQrPairing && !showReceiveCode && !showDevicePicker && (
             <Modal
               visible
-              animationType="fade"
+              animationType={reduceMotion ? "none" : "fade"}
               statusBarTranslucent={!Platform.isTV}
               navigationBarTranslucent={!Platform.isTV}
               onRequestClose={() => setShowSettings(false)}
@@ -926,7 +912,6 @@ export default function App() {
                           discoveryEnabled,
                           statusMessage,
                           discoveryError,
-                          reduceMotion,
                           onRefresh: handleStartDiscovery,
                           nearbyAccessMissing,
                           onSelectDevice: Platform.isTV && !selectedFiles.length ? undefined : handleStartTransferRequest,
@@ -1110,12 +1095,12 @@ export default function App() {
           {/* ── Drawer ── */}
           <Modal
             visible={showDevicePicker}
-            animationType="slide"
+            animationType={reduceMotion ? "none" : "fade"}
             transparent
             onRequestClose={() => setShowDevicePicker(false)}
           >
             <View style={[S.modalContainer, { backgroundColor: "#000A" }]}>
-              <View
+              <MotionView
                 style={[
                   S.modalContent,
                   { backgroundColor: colors.backgroundElevated },
@@ -1221,7 +1206,7 @@ export default function App() {
                     </FocusablePressable>
                   ))}
                 </ScrollView>
-              </View>
+              </MotionView>
             </View>
           </Modal>
 

@@ -5,6 +5,7 @@ import { Platform, View } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import App from './App';
 import { AppLaunchSplash } from './src/components/AppLaunchSplash';
+import { MotionProvider } from './src/theme/motion';
 
 // Keep the native launch screen in place until the animated splash has loaded
 // and painted its first frame. Calling this outside React avoids a one-frame
@@ -30,21 +31,23 @@ function Root() {
   }, []);
 
   return (
-    <SafeAreaProvider>
-      <View
-        style={{ flex: 1, backgroundColor: '#0A0A0F' }}
-        onLayout={Platform.isTV ? () => { void SplashScreen.hideAsync().catch(() => {}); } : undefined}
-      >
-        <App />
-        {showLaunchSplash && (
-          <AppLaunchSplash
-            shouldStart={playLaunchSplash}
-            onReady={revealLaunchSplash}
-            onFinish={finishLaunchSplash}
-          />
-        )}
-      </View>
-    </SafeAreaProvider>
+    <MotionProvider>
+      <SafeAreaProvider>
+        <View
+          style={{ flex: 1, backgroundColor: '#0A0A0F' }}
+          onLayout={Platform.isTV ? () => { void SplashScreen.hideAsync().catch(() => {}); } : undefined}
+        >
+          <App />
+          {showLaunchSplash && (
+            <AppLaunchSplash
+              shouldStart={playLaunchSplash}
+              onReady={revealLaunchSplash}
+              onFinish={finishLaunchSplash}
+            />
+          )}
+        </View>
+      </SafeAreaProvider>
+    </MotionProvider>
   );
 }
 

@@ -10,7 +10,7 @@ jest.mock("@/hooks/useTheme", () => ({
 }));
 jest.mock("react-native-reanimated", () => {
   const { Text, View } = jest.requireActual("react-native");
-  const builder = { duration: () => builder, reduceMotion: () => builder };
+  const builder = { duration: () => builder, reduceMotion: () => builder, withInitialValues: () => builder };
   return {
     __esModule: true,
     default: { Text, View },

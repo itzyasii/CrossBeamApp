@@ -18,9 +18,11 @@ import {
 
 import { useTheme } from "@/hooks/useTheme";
 import { FocusablePressable } from "@/components/FocusablePressable";
+import { MotionView } from "@/components/MotionView";
 import { IncomingApprovalRequest } from "@/services/platformFeatureService";
 import { formatBytes } from "@/utils/helpers";
 import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
+import { useMotion } from "@/theme/motion";
 
 type Props = {
   approval: IncomingApprovalRequest | null;
@@ -36,6 +38,7 @@ export function IncomingTransferApprovalModal({
   onTrust,
 }: Props) {
   const { colors } = useTheme();
+  const { reduceMotion } = useMotion();
 
   if (!approval) return null;
 
@@ -45,11 +48,11 @@ export function IncomingTransferApprovalModal({
       : (approval.fileNames[0] ?? "Unknown file");
 
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onReject}>
+    <Modal visible transparent animationType={reduceMotion ? "none" : "fade"} statusBarTranslucent onRequestClose={onReject}>
       <View style={S.overlay}>
         {!Platform.isTV && <BlurView intensity={70} tint="dark" style={StyleSheet.absoluteFill} />}
 
-        <View
+        <MotionView
           style={[
             S.modal,
             {
@@ -187,7 +190,7 @@ export function IncomingTransferApprovalModal({
               </Text>
             </FocusablePressable>
           </View>
-        </View>
+        </MotionView>
       </View>
     </Modal>
   );

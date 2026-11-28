@@ -243,7 +243,7 @@ export function HomeScreen({
         )}
 
         {transferStatus && !transferError && (!isAndroid || activeTransfers.length === 0) && (
-          <GlassCard style={S.transferStatusCard} accentBorder>
+          <GlassCard animate style={S.transferStatusCard} accentBorder>
             <Text style={[S.transferStatusText, { color: colors.accent }]}>
               {transferStatus}
             </Text>
@@ -251,7 +251,7 @@ export function HomeScreen({
         )}
 
         {transferError && (
-          <GlassCard padding={SPACING.sm} style={S.transferErrorCard}>
+          <GlassCard animate padding={SPACING.sm} style={S.transferErrorCard}>
             <Text accessibilityLiveRegion="polite" style={[S.transferErrorText, { color: colors.textPrimary }]}>
               {transferError}
             </Text>

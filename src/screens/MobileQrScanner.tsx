@@ -8,6 +8,7 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-g
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { CrossBeamLogo } from "@/components/CrossBeamLogo";
 import { PairingFrame } from "@/components/PairingFrame";
+import { MotionView } from "@/components/MotionView";
 import { useTheme } from "@/hooks/useTheme";
 import { darkColors } from "@/theme/colors";
 import { X } from "lucide-react-native";
@@ -149,7 +150,11 @@ function ScannerSession({ onBack, onPaired, isCurrent }: Props & { isCurrent: ()
             {phase === "preview" && <PairingFrame size={size} />}
             <View style={[styles.panel, phase === "error" && styles.errorPanel]}>
               {(phase === "checking" || phase === "pairing" || (phase === "preview" && !ready)) && <ActivityIndicator color="white" />}
-              <Text accessibilityLiveRegion="polite" style={[styles.message, phase === "error" && styles.errorText]}>{message}</Text>
+              <View accessibilityLiveRegion="polite">
+                <MotionView key={message}>
+                  <Text style={[styles.message, phase === "error" && styles.errorText]}>{message}</Text>
+                </MotionView>
+              </View>
               {phase === "preview" && ready && <Text style={styles.hint}>Connect both devices to the same local network.</Text>}
               {(phase === "permission" || phase === "settings" || phase === "error") && (
                 <Pressable accessibilityRole="button" style={styles.action} onPress={() => {

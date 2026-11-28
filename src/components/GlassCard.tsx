@@ -1,8 +1,9 @@
-import React, { useEffect, useRef } from 'react';
-import { View, ViewProps, StyleSheet, Animated, Platform } from 'react-native';
+import React from 'react';
+import { View, ViewProps, StyleSheet, Platform } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { useTheme } from '@/hooks/useTheme';
 import { RADIUS, SPACING } from '@/theme/colors';
+import { MotionView } from '@/components/MotionView';
 
 interface GlassCardProps extends ViewProps {
   padding?: number;
@@ -39,24 +40,12 @@ const AnimatedGlassCard = ({
   ...props
 }: GlassCardProps) => {
   const { isDark, glass, colors } = useTheme();
-  const opacity = useRef(new Animated.Value(animate ? 0 : 1)).current;
-  const translateY = useRef(new Animated.Value(animate ? 8 : 0)).current;
-
-  useEffect(() => {
-    if (!animate) return;
-    Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 500, useNativeDriver: true }),
-      Animated.spring(translateY, { toValue: 0, tension: 40, friction: 12, useNativeDriver: true }),
-    ]).start();
-  }, [animate]);
-
   return (
-    <Animated.View
+    <MotionView
+      animate={animate}
       style={[
         styles.shell,
         {
-          opacity,
-          transform: [{ translateY }],
           borderColor: accentBorder ? colors.borderAccent : colors.border,
           borderWidth: accentBorder ? 1 : borderWidth,
           backgroundColor: isDark ? 'rgba(255,255,255,0.01)' : 'rgba(0,0,0,0.01)',
@@ -71,7 +60,7 @@ const AnimatedGlassCard = ({
         style={StyleSheet.absoluteFill}
       />
       <View style={[styles.inner, { padding }]}>{children}</View>
-    </Animated.View>
+    </MotionView>
   );
 };
 

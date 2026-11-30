@@ -2,10 +2,7 @@ import { requireOptionalNativeModule } from "expo-modules-core";
 
 export type NativePeerPlatform = "android" | "android-tv" | "ios";
 export type NativePeerConnection =
-  | "wifi-direct"
-  | "local-network"
-  | "multipeer"
-  | "ble";
+  "wifi-direct" | "local-network" | "multipeer" | "ble";
 
 export type NativePeer = {
   id: string;
@@ -34,6 +31,8 @@ export type NativePairingPayload = {
   host: string;
   port: number;
   expiresAt: number;
+  expiresInMs?: number;
+  token?: string;
 };
 
 export type NativeSelectedFile = {
@@ -48,6 +47,7 @@ export type NativeTransferRequest = {
   peerId: string;
   files: NativeSelectedFile[];
   transferId?: string;
+  preferWifiDirect?: boolean;
 };
 
 export type NativeIncomingTransferRequest = {
@@ -133,11 +133,13 @@ export type CrossBeamNativeModule = {
     listener: CrossBeamNativeEventsMap[EventName],
   ): NativeEventSubscription;
   isAvailable(): Promise<boolean>;
-  consumeAndroidShares?(): Promise<{
-    files: Omit<NativeSelectedFile, "id">[];
-    text?: string;
-    error?: string;
-  }[]>;
+  consumeAndroidShares?(): Promise<
+    {
+      files: Omit<NativeSelectedFile, "id">[];
+      text?: string;
+      error?: string;
+    }[]
+  >;
   getPlatformCapabilities(): Promise<string[]>;
   getChunkProtocol(): Promise<NativeChunkProtocol>;
   startDiscovery(): Promise<void>;

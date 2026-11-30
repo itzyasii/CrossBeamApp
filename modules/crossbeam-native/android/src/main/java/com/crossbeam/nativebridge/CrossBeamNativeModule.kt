@@ -18,6 +18,7 @@ import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Environment
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
 import expo.modules.kotlin.modules.Module
@@ -28,6 +29,7 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.io.RandomAccessFile
 import java.net.Inet4Address
 import java.net.InetAddress
@@ -78,6 +80,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import android.net.wifi.p2p.WifiP2pDevice
 import android.net.wifi.p2p.WifiP2pManager
+import android.net.wifi.p2p.nsd.WifiP2pDnsSdServiceInfo
+import android.net.wifi.p2p.nsd.WifiP2pDnsSdServiceRequest
 import android.content.IntentFilter
 import android.content.BroadcastReceiver
 
@@ -94,6 +98,10 @@ class CrossBeamNativeModule : Module() {
   private var wifiP2pManager: WifiP2pManager? = null
   private var wifiP2pChannel: WifiP2pManager.Channel? = null
   private var wifiP2pReceiver: BroadcastReceiver? = null
+  private var wifiP2pService: WifiP2pDnsSdServiceInfo? = null
+  private var wifiP2pServiceRequest: WifiP2pDnsSdServiceRequest? = null
+  private val wifiDirectPeers = ConcurrentHashMap<String, Map<String, Any?>>()
+  private val wifiDirectEndpoints = ConcurrentHashMap<String, Map<String, Any?>>()
   @Volatile private var wifiP2pConnectionLatch: CountDownLatch? = null
   @Volatile private var wifiP2pTargetPeerId: String? = null
   @Volatile private var wifiP2pConnectionError: String? = null
@@ -121,6 +129,14 @@ class CrossBeamNativeModule : Module() {
   private val pendingIncomingApprovals = ConcurrentHashMap<String, CompletableFuture<Boolean>>()
   private val serviceType = "_crossbeam._tcp."
   private val protocolMagic = "CROSSBEAM1"
+  private val pairingProbeMagic = "CROSSBEAM_QR1"
+  private val pairingLifetimeMs = 600_000
+  private val pairingRenewalLeadMs = 10_000
+  private val pairingTokenPattern = Regex("[a-f0-9]{32}")
+  private val pairingCodesLock = Any()
+  private data class LocalPairingCode(val token: String, val expiresAtElapsed: Long)
+  private var currentPairingCode: LocalPairingCode? = null
+  private var previousPairingCode: LocalPairingCode? = null
   private val chunkedProtocolVersion = 3
   private val transferChunkSize = 1024 * 1024
   private val transferPort = 53_545
@@ -145,6 +161,7 @@ class CrossBeamNativeModule : Module() {
 
   private fun appContext(): Context? = appContext.reactContext
 
+  @Synchronized
   private fun getOrCreateDeviceKey(context: Context): String {
     localDeviceKey?.let { return it }
     val prefs = context.getSharedPreferences("crossbeam", Context.MODE_PRIVATE)
@@ -176,6 +193,46 @@ class CrossBeamNativeModule : Module() {
   }
 
   private fun canonicalPeerId(deviceKey: String) = "peer-$deviceKey"
+
+  private fun issuePairingCode(): Pair<String, Int> = synchronized(pairingCodesLock) {
+    val now = SystemClock.elapsedRealtime()
+    val current = currentPairingCode
+    if (current != null && current.expiresAtElapsed - now > pairingRenewalLeadMs) {
+      return@synchronized current.token to (current.expiresAtElapsed - now).toInt()
+    }
+    previousPairingCode = current?.takeIf { it.expiresAtElapsed > now }
+    val token = UUID.randomUUID().toString().replace("-", "")
+    currentPairingCode = LocalPairingCode(token, now + pairingLifetimeMs)
+    token to pairingLifetimeMs
+  }
+
+  private fun pairingMillisecondsRemaining(token: String): Int = synchronized(pairingCodesLock) {
+    val now = SystemClock.elapsedRealtime()
+    val matching = listOfNotNull(currentPairingCode, previousPairingCode).find { it.token == token }
+    ((matching?.expiresAtElapsed ?: now) - now).coerceAtLeast(0).toInt()
+  }
+
+  private fun confirmPairingCode(context: Context, host: String, port: Int, key: String, token: String): Int {
+    val address = InetAddress.getByName(host)
+    val remaining = try {
+      Socket().use { socket ->
+        val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        findLanNetwork(connectivity, address)?.bindSocket(socket)
+        socket.connect(InetSocketAddress(address, port), 3_000)
+        socket.soTimeout = 3_000
+        val output = DataOutputStream(socket.getOutputStream())
+        output.writeUTF(pairingProbeMagic)
+        output.writeUTF(key)
+        output.writeUTF(token)
+        output.flush()
+        DataInputStream(socket.getInputStream()).readInt()
+      }
+    } catch (error: IOException) {
+      throw IllegalStateException("Couldn't reach this device on the local network", error)
+    }
+    require(remaining in 1..pairingLifetimeMs) { "This pairing code has expired. Scan the new code." }
+    return remaining
+  }
 
   private fun isPoorPeerName(name: String?): Boolean {
     if (name.isNullOrBlank()) return true
@@ -228,7 +285,9 @@ class CrossBeamNativeModule : Module() {
   }
 
   private fun mergePeerMaps(a: Map<String, Any?>, b: Map<String, Any?>): Map<String, Any?> {
-    val transferPeer = if (routeRank(b) > routeRank(a)) b else a
+    val preferExistingLan = routeRank(a) == routeRank(b) &&
+      a["qrExpiresAt"] != null && b["qrExpiresAt"] == null
+    val transferPeer = if (routeRank(b) > routeRank(a) || preferExistingLan) b else a
     val other = if (transferPeer == b) a else b
     val deviceKey = listOfNotNull(a["deviceKey"] as? String, b["deviceKey"] as? String)
       .firstOrNull { !isWifiDirectKey(it) }
@@ -286,11 +345,26 @@ class CrossBeamNativeModule : Module() {
   }
 
   private fun visiblePeers(): List<Map<String, Any?>> {
-    val grouped = peers.values.filter { it["qrExpiresAt"] == null || hasTransferEndpoint(it) }
+    val grouped = peers.values.filter {
+      (it["qrExpiresAt"] == null || hasTransferEndpoint(it)) &&
+        (it["connection"] != "wifi-direct" || hasTransferEndpoint(it) || hasNearbyDirectPeer(it["id"] as String))
+    }
       .groupBy { it["deviceKey"] as? String ?: it["id"] as String }
     return grouped.values.map { group ->
       group.reduce { acc, peer -> mergePeerMaps(acc, peer) }
+    }.map { peer ->
+      val id = peer["id"] as String
+      if (peer["connection"] != "wifi-direct" && !hasNearbyDirectPeer(id) && !wifiDirectEndpoints.containsKey(id)) {
+        peer - "wifiDirectAddress" + ("availableConnections" to (peerConnections(peer) - "wifi-direct").toList())
+      } else {
+        peer
+      }
     }
+  }
+
+  private fun hasNearbyDirectPeer(peerId: String): Boolean {
+    val lastSeen = (wifiDirectPeers[peerId]?.get("lastSeenAt") as? Number)?.toLong() ?: return false
+    return System.currentTimeMillis() - lastSeen < 60_000L
   }
 
   private fun resolvePeer(peerId: String): Map<String, Any?>? {
@@ -545,6 +619,7 @@ class CrossBeamNativeModule : Module() {
       startTransferServer()
       val host = localIpv4Address()
         ?: throw IllegalStateException("Connect this device to the local network before creating a pairing code")
+      val (token, remainingMs) = issuePairingCode()
       mapOf(
         "scheme" to "crossbeam-pair",
         "version" to 1,
@@ -554,7 +629,9 @@ class CrossBeamNativeModule : Module() {
         "platform" to localPlatform(context),
         "host" to host,
         "port" to (serverSocket?.localPort ?: transferPort),
-        "expiresAt" to (System.currentTimeMillis() + 10 * 60 * 1000)
+        "expiresAt" to (System.currentTimeMillis() + remainingMs),
+        "expiresInMs" to remainingMs,
+        "token" to token
       )
     }
 
@@ -570,10 +647,17 @@ class CrossBeamNativeModule : Module() {
       }
       val host = payload["host"] as? String ?: throw IllegalArgumentException("Pairing code is missing an endpoint")
       val port = (payload["port"] as? Number)?.toInt()
-      val expiresAt = (payload["expiresAt"] as? Number)?.toLong() ?: 0L
-      require(expiresAt > System.currentTimeMillis()) { "This pairing code has expired" }
       require(port == transferPort && isOnLinkIpv4(host)) {
         "Connect both devices to the same local network to use this pairing code"
+      }
+      val token = payload["token"]
+      val expiresAt = if (token == null) {
+        val legacyExpiry = (payload["expiresAt"] as? Number)?.toLong() ?: 0L
+        require(legacyExpiry > System.currentTimeMillis()) { "This pairing code has expired" }
+        legacyExpiry
+      } else {
+        require(token is String && pairingTokenPattern.matches(token)) { "Invalid pairing code" }
+        System.currentTimeMillis() + confirmPairingCode(context, host, transferPort, deviceKey, token)
       }
       val peer = mapOf<String, Any?>(
         "id" to id,
@@ -622,21 +706,14 @@ class CrossBeamNativeModule : Module() {
       @Suppress("UNCHECKED_CAST")
       val files = request["files"] as? List<Map<String, Any?>>
         ?: throw IllegalArgumentException("Missing files")
-      var peer = resolvePeer(peerId)
-      if (peer == null && peers[peerId]?.get("connection") == "wifi-direct") {
-        peer = connectWifiDirectPeer(peerId)
-      }
-      val transferPeer = peer ?: throw IllegalArgumentException("Peer is not transfer-ready")
-      val host = transferPeer["host"] as? String
-        ?: throw IllegalArgumentException("Peer host is unavailable")
-      val port = (transferPeer["port"] as? Number)?.toInt()
-        ?: throw IllegalArgumentException("Peer port is unavailable")
       val transferId = (request["transferId"] as? String) ?: UUID.randomUUID().toString()
       require(transferIdPattern.matches(transferId)) { "Invalid transfer ID" }
       require(files.size in 1..maxFileCount) { "Choose between 1 and $maxFileCount files" }
-      val resolvedPeerId = transferPeer["id"] as String
-      val bindToLan = transferPeer["connection"] == "local-network"
-      sendFilesToPeer(transferId, host, port, resolvedPeerId, files, bindToLan)
+      val peer = resolvePeer(peerId)
+      val canonicalId = peer?.get("id") as? String ?: peerId
+      val preferWifiDirect = request["preferWifiDirect"] == true
+      require(peer != null || hasNearbyDirectPeer(canonicalId)) { "Peer is not transfer-ready" }
+      sendFilesToPeer(transferId, canonicalId, peer, files, preferWifiDirect)
       mapOf("transferId" to transferId)
     }
 
@@ -845,59 +922,26 @@ class CrossBeamNativeModule : Module() {
               WifiP2pManager.WIFI_P2P_STATE_DISABLED
             ) == WifiP2pManager.WIFI_P2P_STATE_ENABLED
             if (!enabled) {
-              peers.values
-                .filter { it["connection"] == "wifi-direct" && !hasTransferEndpoint(it) }
-                .forEach { peer ->
-                  upsertPeer(peer.toMutableMap().apply {
-                    put("availability", "unavailable")
-                    put("isTransferReady", false)
-                    put("statusMessage", "Turn on Wi-Fi to use Wi-Fi Direct")
-                    put("lastSeenAt", System.currentTimeMillis())
-                  })
-                }
+              clearWifiDirectRoutes()
+              forgetWifiDirectPeers()
+              wifiP2pConnectionError = "Turn on Wi-Fi to use Wi-Fi Direct"
+              wifiP2pConnectionLatch?.countDown()
             }
           }
           WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION -> {
             if (!hasNearbyWifiPermission(context)) return
-            wifiP2pManager?.requestPeers(wifiP2pChannel) { peersList ->
-              val peerMapList = peersList.deviceList.map { device ->
-                val deviceKey = "wifi-${device.deviceAddress.replace(":", "")}"
-                val availability = when (device.status) {
-                  WifiP2pDevice.INVITED, WifiP2pDevice.CONNECTED -> "connecting"
-                  WifiP2pDevice.FAILED, WifiP2pDevice.UNAVAILABLE -> "unavailable"
-                  else -> "discovered"
-                }
-                val statusMessage = when (device.status) {
-                  WifiP2pDevice.INVITED -> "Wi-Fi Direct invitation sent"
-                  WifiP2pDevice.CONNECTED -> "Establishing direct transfer route"
-                  WifiP2pDevice.FAILED -> "Wi-Fi Direct connection failed; refresh to retry"
-                  WifiP2pDevice.UNAVAILABLE -> "Wi-Fi Direct peer is currently unavailable"
-                  else -> "Nearby over Wi-Fi Direct; tap Connect"
-                }
-                val peer = mapOf(
-                  "id" to canonicalPeerId(deviceKey),
-                  "deviceKey" to deviceKey,
-                  "name" to device.deviceName,
-                  "platform" to inferPeerPlatform(device.deviceName),
-                  "connection" to "wifi-direct",
-                  "wifiDirectAddress" to device.deviceAddress,
-                  "availability" to availability,
-                  "isTransferReady" to false,
-                  "statusMessage" to statusMessage,
-                  "lastSeenAt" to System.currentTimeMillis(),
-                  "status" to when (device.status) {
-                    WifiP2pDevice.AVAILABLE -> "available"
-                    WifiP2pDevice.INVITED -> "invited"
-                    WifiP2pDevice.CONNECTED -> "connected"
-                    WifiP2pDevice.FAILED -> "failed"
-                    WifiP2pDevice.UNAVAILABLE -> "unavailable"
-                    else -> "unknown"
-                  }
-                )
-                upsertPeer(peer)
-                peer
+            wifiP2pManager?.requestPeers(wifiP2pChannel) { peerList ->
+              val visibleAddresses = peerList.deviceList
+                .filter { it.status != WifiP2pDevice.FAILED && it.status != WifiP2pDevice.UNAVAILABLE }
+                .mapTo(HashSet()) { it.deviceAddress }
+              val confirmed = wifiDirectPeers.entries.mapNotNull { (id, peer) ->
+                val address = peer["wifiDirectAddress"] as? String ?: return@mapNotNull null
+                if (address !in visibleAddresses) return@mapNotNull null
+                val refreshed = peer + ("lastSeenAt" to System.currentTimeMillis())
+                if (!wifiDirectPeers.replace(id, peer, refreshed)) return@mapNotNull null
+                refreshed
               }
-              sendEvent("onWiFiDirectPeersChanged", mapOf("peers" to peerMapList))
+              sendEvent("onWiFiDirectPeersChanged", mapOf("peers" to confirmed))
             }
           }
           WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION -> {
@@ -906,23 +950,32 @@ class CrossBeamNativeModule : Module() {
               if (info.groupFormed && targetId != null) {
                 if (info.isGroupOwner) {
                   wifiP2pConnectionError = "This device became the Wi-Fi Direct group owner. Retry from the sending device."
+                  wifiP2pConnectionLatch?.countDown()
                 } else {
-                  val peer = peers[targetId]
-                  if (peer != null && info.groupOwnerAddress != null) {
-                    upsertPeer(
-                      peer.toMutableMap().apply {
-                        put("host", info.groupOwnerAddress.hostAddress)
-                        put("port", transferPort)
-                        put("connection", "wifi-direct")
-                        put("availability", "ready")
-                        put("isTransferReady", true)
-                        put("statusMessage", "Connected over Wi-Fi Direct")
-                        put("lastSeenAt", System.currentTimeMillis())
-                      }
-                    )
+                  wifiP2pManager?.requestGroupInfo(wifiP2pChannel) { group ->
+                    if (wifiP2pTargetPeerId != targetId) return@requestGroupInfo
+                    val peer = wifiDirectPeers[targetId]
+                    val expectedAddress = peer?.get("wifiDirectAddress") as? String
+                    val address = info.groupOwnerAddress?.hostAddress
+                    if (peer != null && address != null && expectedAddress != null &&
+                      expectedAddress.equals(group?.owner?.deviceAddress, ignoreCase = true)
+                    ) {
+                      val ready = peer + mapOf(
+                        "host" to address,
+                        "port" to transferPort,
+                        "availability" to "ready",
+                        "isTransferReady" to true,
+                        "statusMessage" to "Connected over Wi-Fi Direct",
+                        "lastSeenAt" to System.currentTimeMillis()
+                      )
+                      wifiDirectEndpoints[targetId] = ready
+                      upsertPeer(ready)
+                    } else {
+                      wifiP2pConnectionError = "Wi-Fi Direct connected to a different device"
+                    }
+                    wifiP2pConnectionLatch?.countDown()
                   }
                 }
-                wifiP2pConnectionLatch?.countDown()
               } else if (!info.groupFormed && wifiP2pConnectionLatch == null) {
                 clearWifiDirectRoutes()
               }
@@ -949,35 +1002,114 @@ class CrossBeamNativeModule : Module() {
   }
 
   private fun startWifiP2pDiscovery() {
-    val context = appContext.reactContext ?: return
+    val context = appContext() ?: return
+    val manager = wifiP2pManager ?: return
     val channel = wifiP2pChannel ?: return
     if (!hasNearbyWifiPermission(context)) return
-    wifiP2pManager?.discoverPeers(channel, object : WifiP2pManager.ActionListener {
-      override fun onSuccess() = Unit
-      override fun onFailure(reason: Int) = Unit
-    })
-  }
+    val ownKey = getOrCreateDeviceKey(context)
+    val type = serviceType.trimEnd('.')
 
-  private fun stopWifiP2pDiscovery() {
-    val channel = wifiP2pChannel
-    if (channel != null) {
-      runCatching {
-        wifiP2pManager?.stopPeerDiscovery(channel, object : WifiP2pManager.ActionListener {
+    manager.setDnsSdResponseListeners(channel, { _, _, _ -> }, { domain, record, device ->
+      if (wifiP2pChannel !== channel || !domain.trimEnd('.').endsWith(".$type.local", ignoreCase = true)) {
+        return@setDnsSdResponseListeners
+      }
+      val key = record["deviceKey"]?.takeIf { transferIdPattern.matches(it) && it != ownKey }
+        ?: return@setDnsSdResponseListeners
+      val address = device.deviceAddress.takeIf { !it.isNullOrBlank() } ?: return@setDnsSdResponseListeners
+      val id = canonicalPeerId(key)
+      val name = bestPeerName(record["deviceName"], device.deviceName)
+      val peer = mapOf<String, Any?>(
+        "id" to id,
+        "deviceKey" to key,
+        "name" to name,
+        "platform" to (record["platform"] ?: inferPeerPlatform(name)),
+        "connection" to "wifi-direct",
+        "wifiDirectAddress" to address,
+        "availability" to "discovered",
+        "isTransferReady" to false,
+        "statusMessage" to "Available over Wi-Fi Direct",
+        "lastSeenAt" to System.currentTimeMillis()
+      )
+      wifiDirectPeers[id] = peer
+      upsertPeer(peer)
+    })
+
+    if (wifiP2pService == null) {
+      val local = WifiP2pDnsSdServiceInfo.newInstance(
+        "CrossBeam-$ownKey", type,
+        mapOf(
+          "deviceKey" to ownKey,
+          "deviceName" to getFriendlyDeviceName(context).take(60),
+          "platform" to localPlatform(context)
+        )
+      )
+      wifiP2pService = local
+      manager.addLocalService(channel, local, object : WifiP2pManager.ActionListener {
+        override fun onSuccess() = Unit
+        override fun onFailure(reason: Int) {
+          if (wifiP2pService === local) wifiP2pService = null
+          Log.w("CrossBeamNative", "Wi-Fi Direct service advertisement failed: $reason")
+        }
+      })
+    }
+
+    val discover = {
+      if (wifiP2pChannel === channel) {
+        manager.discoverServices(channel, object : WifiP2pManager.ActionListener {
           override fun onSuccess() = Unit
-          override fun onFailure(reason: Int) = Unit
+          override fun onFailure(reason: Int) {
+            Log.w("CrossBeamNative", "Wi-Fi Direct service discovery failed: $reason")
+          }
         })
       }
     }
-    
-    val context = appContext.reactContext ?: return
-    wifiP2pReceiver?.let {
-      try {
-        context.unregisterReceiver(it)
-      } catch (_: Exception) {}
+    if (wifiP2pServiceRequest == null) {
+      val request = WifiP2pDnsSdServiceRequest.newInstance(type)
+      wifiP2pServiceRequest = request
+      manager.addServiceRequest(channel, request, object : WifiP2pManager.ActionListener {
+        override fun onSuccess() = discover()
+        override fun onFailure(reason: Int) {
+          if (wifiP2pServiceRequest === request) wifiP2pServiceRequest = null
+          Log.w("CrossBeamNative", "Wi-Fi Direct service request failed: $reason")
+        }
+      })
+    } else {
+      discover()
     }
+  }
+
+  private fun stopWifiP2pDiscovery() {
+    val manager = wifiP2pManager
+    val channel = wifiP2pChannel
+    wifiP2pChannel = null
+    if (manager != null && channel != null) {
+      wifiP2pServiceRequest?.let { runCatching { manager.removeServiceRequest(channel, it, null) } }
+      wifiP2pService?.let { runCatching { manager.removeLocalService(channel, it, null) } }
+      runCatching { manager.stopPeerDiscovery(channel, null) }
+    }
+    wifiP2pServiceRequest = null
+    wifiP2pService = null
+    clearWifiDirectRoutes()
+    forgetWifiDirectPeers()
+
+    val context = appContext.reactContext
+    wifiP2pReceiver?.let { if (context != null) runCatching { context.unregisterReceiver(it) } }
     wifiP2pReceiver = null
     wifiP2pManager = null
-    wifiP2pChannel = null
+  }
+
+  private fun forgetWifiDirectPeers() {
+    wifiDirectPeers.clear()
+    peers.forEach { (id, peer) ->
+      if ("wifi-direct" !in peerConnections(peer)) return@forEach
+      val routes = peerConnections(peer) - "wifi-direct"
+      if (peer["connection"] == "wifi-direct") {
+        if (peers.remove(id, peer)) sendEvent("onPeerLost", mapOf("id" to id))
+      } else {
+        val remaining = peer - "wifiDirectAddress" + ("availableConnections" to routes.toList())
+        if (peers.replace(id, peer, remaining)) sendEvent("onPeerFound", remaining)
+      }
+    }
   }
 
   private val wifiDirectConnectLock = Any()
@@ -990,7 +1122,9 @@ class CrossBeamNativeModule : Module() {
     initWifiP2p()
     val manager = wifiP2pManager ?: throw IllegalStateException("Wi-Fi Direct is unavailable")
     val channel = wifiP2pChannel ?: throw IllegalStateException("Wi-Fi Direct channel is unavailable")
-    val peer = peers[peerId] ?: throw IllegalArgumentException("Wi-Fi Direct peer is no longer available")
+    wifiDirectEndpoints[peerId]?.let { return@synchronized it }
+    val peer = wifiDirectPeers[peerId]?.takeIf { hasNearbyDirectPeer(peerId) }
+      ?: throw IllegalArgumentException("Wi-Fi Direct peer is no longer available")
     val address = peer["wifiDirectAddress"] as? String
       ?: throw IllegalArgumentException("Wi-Fi Direct address is unavailable")
 
@@ -1025,7 +1159,7 @@ class CrossBeamNativeModule : Module() {
       wifiP2pConnectionError = "Wi-Fi Direct connection timed out"
       manager.cancelConnect(channel, null)
     }
-    val connected = resolvePeer(peerId)
+    val connected = wifiDirectEndpoints[peerId]
     if (connected != null && wifiP2pConnectionError == null) return@synchronized connected
 
     val message = wifiP2pConnectionError ?: "Wi-Fi Direct peer did not expose a transfer endpoint"
@@ -1057,12 +1191,13 @@ class CrossBeamNativeModule : Module() {
   }
 
   private fun clearWifiDirectRoutes() {
+    wifiDirectEndpoints.clear()
     peers.forEach { (id, peer) ->
       if (peer["connection"] != "wifi-direct" || !hasTransferEndpoint(peer)) return@forEach
       val downgraded = peer - setOf("host", "port") + mapOf(
         "availability" to "discovered",
         "isTransferReady" to false,
-        "statusMessage" to "Nearby — tap Connect"
+        "statusMessage" to "Available over Wi-Fi Direct"
       )
       if (peers.replace(id, peer, downgraded)) sendEvent("onPeerFound", downgraded)
     }
@@ -1309,8 +1444,15 @@ class CrossBeamNativeModule : Module() {
         if (lostId != null) {
           val peer = peers[lostId]
           val routes = peer?.let { peerConnections(it) } ?: emptySet()
+          val direct = wifiDirectEndpoints[lostId]
+          if (direct != null) {
+            val replacement = direct + ("availableConnections" to (routes - "local-network").toList())
+            peers[lostId] = replacement
+            sendEvent("onPeerFound", replacement)
+            return
+          }
           val fallbackConnection = when {
-            peer?.get("wifiDirectAddress") != null && routes.contains("wifi-direct") -> "wifi-direct"
+            hasNearbyDirectPeer(lostId) -> "wifi-direct"
             routes.contains("ble") -> "ble"
             else -> null
           }
@@ -1325,7 +1467,7 @@ class CrossBeamNativeModule : Module() {
               put(
                 "statusMessage",
                 if (fallbackConnection == "wifi-direct")
-                  "Local network route was lost; tap Connect for Wi-Fi Direct"
+                  "Available over Wi-Fi Direct"
                 else
                   "Local network route was lost; nearby over Bluetooth"
               )
@@ -1365,25 +1507,38 @@ class CrossBeamNativeModule : Module() {
     }
   }
 
+  private fun connectTransferSocket(context: Context, socket: Socket, route: Map<String, Any?>) {
+    val host = route["host"] as? String ?: throw IOException("Peer host is unavailable")
+    val port = (route["port"] as? Number)?.toInt() ?: throw IOException("Peer port is unavailable")
+    val address = InetAddress.getByName(host)
+    if (route["connection"] == "local-network") {
+      val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+      findLanNetwork(connectivity, address)?.bindSocket(socket)
+    }
+    socket.connect(InetSocketAddress(address, port), socketConnectTimeoutMs)
+    socket.soTimeout = socketReadTimeoutMs
+    socket.tcpNoDelay = true
+  }
+
   private fun sendFilesToPeer(
     transferId: String,
-    host: String,
-    port: Int,
     peerId: String,
+    preferredRoute: Map<String, Any?>?,
     files: List<Map<String, Any?>>,
-    bindToLan: Boolean
+    preferWifiDirect: Boolean
   ) {
     val context = appContext() ?: throw IllegalStateException("App context is unavailable")
     check(outgoingSlot.tryAcquire()) { "A file transfer is already being sent" }
-    val socket = Socket()
-    if (activeSockets.putIfAbsent(transferId, socket) != null) {
-      socket.close()
+    val initialSocket = Socket()
+    if (activeSockets.putIfAbsent(transferId, initialSocket) != null) {
+      initialSocket.close()
       outgoingSlot.release()
       throw IllegalStateException("Transfer is already active")
     }
     beginForegroundTransfer(context)
 
     thread(name = "CrossBeamOutgoingTransfer", isDaemon = true) {
+      var socket = initialSocket
       var totalBytes = 0L
       var transferred = 0L
       var lastNotification = 0L
@@ -1412,15 +1567,31 @@ class CrossBeamNativeModule : Module() {
           }
         }
 
-        socket.use {
-          val address = InetAddress.getByName(host)
-          if (bindToLan) {
-            val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            findLanNetwork(connectivity, address)?.bindSocket(socket)
+        val route = if (preferWifiDirect || preferredRoute == null) {
+          connectWifiDirectPeer(peerId)
+        } else {
+          preferredRoute
+        }
+        if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()
+        try {
+          connectTransferSocket(context, socket, route)
+        } catch (error: IOException) {
+          if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()
+          if (route["connection"] != "local-network" || !hasNearbyDirectPeer(peerId)) throw error
+
+          socket.close()
+          val replacement = Socket()
+          if (!activeSockets.replace(transferId, socket, replacement)) {
+            replacement.close()
+            throw error
           }
-          socket.connect(InetSocketAddress(address, port), socketConnectTimeoutMs)
-          socket.soTimeout = socketReadTimeoutMs
-          socket.tcpNoDelay = true
+          socket = replacement
+          if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()
+          val fallback = connectWifiDirectPeer(peerId)
+          if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()
+          connectTransferSocket(context, socket, fallback)
+        }
+        socket.use {
           DataOutputStream(BufferedOutputStream(socket.getOutputStream())).use { output ->
             DataInputStream(BufferedInputStream(socket.getInputStream())).use { socketInput ->
               output.writeUTF(protocolMagic)
@@ -1774,7 +1945,18 @@ class CrossBeamNativeModule : Module() {
         client.tcpNoDelay = true
         DataInputStream(BufferedInputStream(client.getInputStream())).use { input ->
           DataOutputStream(BufferedOutputStream(client.getOutputStream())).use { output ->
-            if (input.readUTF() != protocolMagic) throw IllegalArgumentException("Unsupported CrossBeam protocol")
+            val magic = input.readUTF()
+            if (magic == pairingProbeMagic) {
+              val key = input.readUTF()
+              val token = input.readUTF()
+              val remaining = if (key == getOrCreateDeviceKey(context) && pairingTokenPattern.matches(token)) {
+                pairingMillisecondsRemaining(token)
+              } else 0
+              output.writeInt(remaining)
+              output.flush()
+              return@transfer
+            }
+            if (magic != protocolMagic) throw IllegalArgumentException("Unsupported CrossBeam protocol")
             if (input.readInt() != chunkedProtocolVersion) throw IllegalArgumentException("Unsupported protocol version")
 
             val transferId = input.readUTF()
@@ -2002,8 +2184,6 @@ class CrossBeamNativeModule : Module() {
     if (bluetoothAdapter == null || bluetoothAdapter?.isEnabled == false) return
 
     val deviceKey = getOrCreateDeviceKey(context)
-    val friendlyName = getFriendlyDeviceName(context)
-
     bleAdvertiser = if (hasBluetoothAdvertisePermission(context)) {
       bluetoothAdapter?.bluetoothLeAdvertiser
     } else {
@@ -2019,35 +2199,36 @@ class CrossBeamNativeModule : Module() {
       .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
       .build()
 
-    val data = AdvertiseData.Builder()
-      .setIncludeDeviceName(false)
-      .addServiceUuid(ParcelUuid(bleServiceUuid))
-      .addServiceData(ParcelUuid(bleServiceUuid), deviceKey.toByteArray(Charsets.UTF_8))
-      .build()
-
-    val scanResponse = AdvertiseData.Builder()
-      .setIncludeDeviceName(true)
-      .build()
-
-    bleAdvertiseCallback = object : AdvertiseCallback() {
-      override fun onStartSuccess(settingsInEffect: AdvertiseSettings?) = Unit
-      override fun onStartFailure(errorCode: Int) {
-        bleAdvertiseCallback = null
+    val identity = deviceKey.toByteArray(Charsets.UTF_8)
+    val advertiser = bleAdvertiser
+    if (advertiser != null && bleAdvertiseCallback == null && identity.size <= 13) {
+      val uuid = ParcelUuid(bleServiceUuid)
+      // Keep the UUID and identity in separate legacy packets. Each has a 31-byte limit.
+      val data = AdvertiseData.Builder().addServiceUuid(uuid).build()
+      val scanResponse = AdvertiseData.Builder().addServiceData(uuid, identity).build()
+      val callback = object : AdvertiseCallback() {
+        override fun onStartSuccess(settingsInEffect: AdvertiseSettings?) = Unit
+        override fun onStartFailure(errorCode: Int) {
+          if (bleAdvertiseCallback === this) bleAdvertiseCallback = null
+          Log.w("CrossBeamNative", "Bluetooth discovery advertisement failed: $errorCode")
+        }
       }
-    }
-
-    if (hasBluetoothAdvertisePermission(context)) {
-      bleAdvertiser?.startAdvertising(settings, data, scanResponse, bleAdvertiseCallback)
+      bleAdvertiseCallback = callback
+      advertiser.startAdvertising(settings, data, scanResponse, callback)
     }
 
     // --- Start Scanning ---
+    val scanner = bleScanner ?: return
+    if (bleScanCallback != null) return
     val filter = ScanFilter.Builder()
       .setServiceUuid(ParcelUuid(bleServiceUuid))
       .build()
 
     bleScanCallback = object : ScanCallback() {
       override fun onScanResult(callbackType: Int, result: ScanResult) {
-        val deviceKey = parseBleDeviceKey(result) ?: result.device.address
+        val deviceKey = parseBleDeviceKey(result)
+          ?.takeIf { transferIdPattern.matches(it) && it != getOrCreateDeviceKey(context) }
+          ?: return
         val name = parseBleDeviceName(result) ?: "Nearby Device"
 
         val peer = mapOf(
@@ -2070,7 +2251,7 @@ class CrossBeamNativeModule : Module() {
       }
     }
 
-    bleScanner?.startScan(listOf(filter), android.bluetooth.le.ScanSettings.Builder().build(), bleScanCallback)
+    scanner.startScan(listOf(filter), android.bluetooth.le.ScanSettings.Builder().build(), bleScanCallback)
   }
 
   private fun stopBleDiscovery() {

@@ -19,15 +19,16 @@ import {
   View,
 } from "react-native";
 import {
-  CheckCircle2,
-  Clock3,
+  ArrowDownLeft,
+  ArrowUpRight,
+  ChevronDown,
+  ChevronUp,
   FileText,
   Folder,
-  Gauge,
   Search,
   Send,
   Trash2,
-  XCircle,
+  X,
   RefreshCcw,
 } from "lucide-react-native";
 import * as Sharing from "expo-sharing";
@@ -36,16 +37,11 @@ import * as FileSystem from "expo-file-system/legacy";
 import { GlassCard } from "@/components/GlassCard";
 import { useTheme } from "@/hooks/useTheme";
 import { FocusablePressable } from "@/components/FocusablePressable";
-import { MotionView } from "@/components/MotionView";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
 import { SelectedFile, TransferFileResult, TransferJob } from "@/types/domain";
 import { formatBytes, formatDate } from "@/utils/helpers";
 import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
-import {
-  transferPhaseLabel,
-  transferRouteLabel,
-  transferStatusLabel,
-} from "@/utils/transferCopy";
+import { transferPhaseLabel, transferRouteLabel } from "@/utils/transferCopy";
 import { isActiveTransfer } from "@/utils/transferProgress";
 import { TransferActivity } from "@/components/CrossBeamActivity";
 import { transferErrorSummary } from "@/utils/userMessage";
@@ -72,18 +68,47 @@ const statusColor = (
   if (status === "failed" || status === "cancelled" || status === "rejected")
     return colors.error;
   if (status === "blocked" || status === "paused") return colors.warning;
-  return colors.accent;
-};
-
-const statusIcon = (status: TransferJob["status"]) => {
-  if (status === "completed") return CheckCircle2;
-  if (status === "failed" || status === "cancelled" || status === "rejected")
-    return XCircle;
-  return Clock3;
+  return colors.accentLight;
 };
 
 const HISTORY_FILTERS = ["all", "sent", "received", "active"] as const;
 type HistoryFilter = (typeof HISTORY_FILTERS)[number];
+
+function HistoryAction({
+  label,
+  icon: Icon,
+  onPress,
+  tone = "secondary",
+  expanded,
+  preferredFocus,
+  accessibilityLabel,
+}: {
+  label: string;
+  icon?: typeof Send;
+  onPress: () => void;
+  tone?: "primary" | "secondary" | "danger";
+  expanded?: boolean;
+  preferredFocus?: boolean;
+  accessibilityLabel?: string;
+}) {
+  const { colors } = useTheme();
+  const color = tone === "danger" ? colors.error : colors.accentLight;
+  return (
+    <FocusablePressable
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={expanded === undefined ? undefined : { expanded }}
+      onPress={onPress}
+      hasTVPreferredFocus={Platform.isTV && preferredFocus}
+      style={[
+        S.action,
+        tone === "primary" && { backgroundColor: colors.accentHighlight },
+      ]}
+    >
+      {Icon && <Icon size={15} color={color} strokeWidth={2.2} />}
+      <Text style={[S.actionText, { color }]}>{label}</Text>
+    </FocusablePressable>
+  );
+}
 
 export function HistoryScreen({
   transfers,
@@ -95,7 +120,8 @@ export function HistoryScreen({
 }: HistoryScreenProps) {
   const { colors } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
-  const [expandedFiles, setExpandedFiles] = useState<string | null>(null);
+  const [expandedJob, setExpandedJob] = useState<string | null>(null);
+  const [showCollections, setShowCollections] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<HistoryFilter>(
     viewRequest?.filter ?? "all",
@@ -114,6 +140,7 @@ export function HistoryScreen({
     lastViewRequest.current = viewRequest;
     setFilter(viewRequest?.filter ?? "all");
     setQuery("");
+    setExpandedJob(null);
     list.current?.scrollToOffset({ offset: 0, animated: false });
   }, [viewRequest]);
 
@@ -172,7 +199,7 @@ export function HistoryScreen({
 
   const filteredTransfers = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
-    return transfers.filter((job) => {
+    const matches = transfers.filter((job) => {
       const directionMatches =
         filter === "all" ||
         (filter === "sent" && job.fromDeviceName === "This Device") ||
@@ -192,6 +219,11 @@ export function HistoryScreen({
           .includes(normalizedQuery);
       return directionMatches && searchMatches;
     });
+    return matches.sort(
+      (first, second) =>
+        Number(isActiveTransfer(second.status)) -
+        Number(isActiveTransfer(first.status)),
+    );
   }, [filter, transfers, query]);
 
   const clearHistory = () => {
@@ -338,6 +370,8 @@ export function HistoryScreen({
       initialNumToRender={Platform.isTV ? 4 : 8}
       maxToRenderPerBatch={Platform.isTV ? 4 : 8}
       windowSize={Platform.isTV ? 3 : 7}
+      keyboardDismissMode="on-drag"
+      keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       contentContainerStyle={S.container}
       refreshControl={
@@ -349,27 +383,12 @@ export function HistoryScreen({
       }
       ListHeaderComponent={
         <>
-          <View style={S.header}>
-            <View style={S.headerCopy}>
-              <Text style={[S.title, { color: colors.textPrimary }]}>
-                Sharing history
-              </Text>
-              <Text style={[S.subtitle, { color: colors.textSecondary }]}>
-                Files you've sent and received.
-              </Text>
-            </View>
-            {transfers.length > 0 && (
-              <FocusablePressable
-                onPress={clearHistory}
-                style={[S.clearButton, { borderColor: `${colors.error}44` }]}
-              >
-                <Trash2 size={16} color={colors.error} strokeWidth={2.2} />
-                <Text style={[S.clearText, { color: colors.error }]}>
-                  Clear
-                </Text>
-              </FocusablePressable>
-            )}
-          </View>
+          <Text
+            accessibilityRole="header"
+            style={[S.title, { color: colors.textPrimary }]}
+          >
+            Sharing history
+          </Text>
 
           {transfers.length > 0 && (
             <View style={S.searchArea}>
@@ -386,34 +405,52 @@ export function HistoryScreen({
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
-                  placeholder="Search files or devices..."
+                  accessibilityLabel="Search sharing history"
+                  placeholder="Search files or devices"
                   placeholderTextColor={colors.textMuted}
                   style={[S.searchInput, { color: colors.textPrimary }]}
                 />
+                {query !== "" && (
+                  <FocusablePressable
+                    accessibilityLabel="Clear search"
+                    onPress={() => setQuery("")}
+                    style={S.clearSearch}
+                  >
+                    <X size={17} color={colors.textSecondary} />
+                  </FocusablePressable>
+                )}
               </View>
               <View style={S.filterRow}>
                 {HISTORY_FILTERS.filter(
                   (item) => item !== "active" || Platform.OS === "android",
                 ).map((item) => {
-                  const active = item === filter;
+                  const selected = item === filter;
                   return (
                     <FocusablePressable
                       key={item}
-                      onPress={() => setFilter(item)}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected }}
+                      onPress={() => {
+                        setFilter(item);
+                        setExpandedJob(null);
+                      }}
                       style={[
                         S.filterChip,
                         {
-                          backgroundColor: active
-                            ? colors.accent
-                            : colors.surfaceHover,
-                          borderColor: active ? colors.accent : colors.border,
+                          backgroundColor: selected
+                            ? colors.accentHighlight
+                            : "transparent",
                         },
                       ]}
                     >
                       <Text
                         style={[
                           S.filterText,
-                          { color: active ? "#FFFFFF" : colors.textSecondary },
+                          {
+                            color: selected
+                              ? colors.accentLight
+                              : colors.textSecondary,
+                          },
                         ]}
                       >
                         {item}
@@ -424,12 +461,32 @@ export function HistoryScreen({
               </View>
             </View>
           )}
-
-          {collections.length > 0 && (
-            <View style={S.collectionStrip}>
-              <Text style={[S.listHeader, { color: colors.textMuted }]}>
-                SAVED GROUPS
-              </Text>
+        </>
+      }
+      ListFooterComponent={
+        filter === "all" &&
+        !query.trim() &&
+        (transfers.length > 0 || collections.length > 0) ? (
+          <View style={S.footer}>
+            <View style={S.actions}>
+              {collections.length > 0 && (
+                <HistoryAction
+                  label="Saved groups"
+                  icon={showCollections ? ChevronUp : Folder}
+                  expanded={showCollections}
+                  onPress={() => setShowCollections(!showCollections)}
+                />
+              )}
+              {transfers.length > 0 && (
+                <HistoryAction
+                  label="Clear history"
+                  icon={Trash2}
+                  tone="danger"
+                  onPress={clearHistory}
+                />
+              )}
+            </View>
+            {showCollections && collections.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 {collections.map((collection) => (
                   <GlassCard
@@ -470,9 +527,9 @@ export function HistoryScreen({
                   </GlassCard>
                 ))}
               </ScrollView>
-            </View>
-          )}
-        </>
+            )}
+          </View>
+        ) : null
       }
       ListEmptyComponent={
         transfers.length === 0 ? (
@@ -492,231 +549,248 @@ export function HistoryScreen({
             </View>
           </GlassCard>
         ) : (
-          <GlassCard>
+          <View style={S.empty}>
             <Text style={[S.emptyText, { color: colors.textSecondary }]}>
-              Nothing matches your search.
+              {query.trim()
+                ? "No matches. Try another file or device name."
+                : filter === "active"
+                  ? "No active transfers."
+                  : filter === "sent"
+                    ? "No sent files yet."
+                    : "No received files yet."}
             </Text>
-          </GlassCard>
+          </View>
         )
       }
       renderItem={({ item: job }) => {
+        const active = isActiveTransfer(job.status);
+        const received = job.toDeviceName === "This Device";
+        const DirectionIcon = received ? ArrowDownLeft : ArrowUpRight;
         const color = statusColor(job.status, colors);
-        const Icon = statusIcon(job.status);
-        const isExpanded = expandedFiles === job.id;
+        const expanded = expandedJob === job.id;
         const verified = reports[job.id]?.verified ?? job.integrityVerified;
-        const receivedFiles = (job.fileResults ?? []).flatMap((file) =>
-          file.savedUri
-            ? [
-                {
-                  id: file.savedUri,
-                  name: file.name,
-                  uri: toFileUri(file.savedUri),
-                  sizeBytes: file.sizeBytes ?? 0,
-                  mimeType: file.mimeType,
-                },
-              ]
-            : [],
+        const fileName = job.fileNames?.[0] ?? job.fileName ?? "Transfer";
+        const fileCount = Math.max(
+          1,
+          job.fileNames?.length ?? 0,
+          job.sourceFiles?.length ?? 0,
+          job.fileResults?.length ?? 0,
         );
+        const savedFiles = (job.fileResults ?? []).filter(
+          (file): file is TransferFileResult & { savedUri: string } =>
+            Boolean(file.savedUri),
+        );
+        const shareFiles = savedFiles.length
+          ? savedFiles.map((file) => ({
+              id: file.savedUri,
+              name: file.name,
+              uri: toFileUri(file.savedUri),
+              sizeBytes: file.sizeBytes ?? 0,
+              mimeType: file.mimeType,
+            }))
+          : job.status === "completed" && Platform.OS === "android"
+            ? (job.sourceFiles ?? [])
+            : [];
         const committedCount =
           job.fileResults?.filter((file) => file.status === "completed")
             .length ?? 0;
-        const fileCount = job.sourceFiles?.length ?? job.fileNames.length;
         const partial = committedCount > 0 && committedCount < fileCount;
-        const shareFiles =
-          receivedFiles.length > 0
-            ? receivedFiles
-            : job.status === "completed"
-              ? (job.sourceFiles ?? [])
-              : [];
-        const rowControl = `${job.id}:row`;
+        const canRetry = !active && Boolean(job.retryable && onRetry);
+        const canShare = !active && shareFiles.length > 0;
+        const canOpen =
+          !active && (job.status === "completed" || savedFiles.length > 0);
+        const canOpenBatch = canOpen && savedFiles.length > 1;
+        const openPrimary =
+          canOpen && !canOpenBatch && !canRetry && (received || !canShare);
+        const sharePrimary =
+          canShare && !canRetry && !canOpenBatch && !openPrimary;
+        const showDetails = !active && !canOpenBatch;
+        const toggleDetails = () => setExpandedJob(expanded ? null : job.id);
+        const openFile = (file?: TransferFileResult, index?: number) => {
+          restorePreviewFocus(job.id + ":open:" + (index ?? "primary"));
+          void handleJobPress(job, file);
+        };
+        const statusLabel = transferPhaseLabel(job);
+        const progress = Math.min(100, Math.max(0, job.progress));
         return (
-          <GlassCard key={job.id} padding={SPACING.md}>
-            <FocusablePressable
-              hasTVPreferredFocus={
-                Platform.isTV && preferredControl === rowControl
-              }
-              onPress={() => {
-                restorePreviewFocus(rowControl);
-                void handleJobPress(job);
-              }}
-              disabled={job.status !== "completed"}
-              style={S.item}
-            >
-              <View style={[S.statusIcon, { backgroundColor: `${color}1F` }]}>
-                <Icon size={20} color={color} strokeWidth={2.4} />
+          <GlassCard padding={SPACING.md} accentBorder={active}>
+            <View style={S.item}>
+              <View
+                style={[
+                  S.directionIcon,
+                  { backgroundColor: colors.accentHighlight },
+                ]}
+              >
+                {active ? (
+                  <TransferActivity job={job} size={23} />
+                ) : (
+                  <DirectionIcon
+                    size={19}
+                    color={colors.accentLight}
+                    strokeWidth={2.4}
+                  />
+                )}
               </View>
               <View style={S.itemCopy}>
                 <Text
                   style={[S.name, { color: colors.textPrimary }]}
-                  numberOfLines={1}
+                  numberOfLines={2}
                 >
-                  {job.fileNames?.join(", ") || job.fileName || "Transfer"}
+                  {fileName}
                 </Text>
                 <Text
                   style={[S.route, { color: colors.textSecondary }]}
                   numberOfLines={1}
                 >
-                  {transferRouteLabel(job)} · {formatBytes(job.sizeBytes)}
+                  {transferRouteLabel(job)}
                 </Text>
-                <Text style={[S.date, { color: colors.textMuted }]}>
-                  {formatDate(job.updatedAt)}
-                </Text>
-                {verified && (
-                  <View style={S.integrityRow}>
-                    <Gauge size={12} color={colors.success} strokeWidth={2.5} />
-                    <Text
-                      style={[S.integrityText, { color: colors.success }]}
-                      numberOfLines={1}
-                    >
-                      SHA-256 verified
-                    </Text>
-                  </View>
-                )}
+                <View style={S.metadata}>
+                  {(received || job.status !== "completed") && (
+                    <Text style={[S.statusText, { color }]}>{statusLabel}</Text>
+                  )}
+                  <Text style={[S.metaText, { color: colors.textMuted }]}>
+                    {[
+                      fileCount > 1 && fileCount + " files",
+                      formatBytes(job.sizeBytes),
+                      formatDate(job.updatedAt),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </Text>
+                </View>
               </View>
+            </View>
+            {job.status === "in-progress" && (
               <View
+                accessibilityRole="progressbar"
+                accessibilityLabel="Transfer progress"
+                accessibilityValue={{ min: 0, max: 100, now: progress }}
                 style={[
-                  S.statusPill,
-                  {
-                    backgroundColor: `${color}18`,
-                    borderColor: `${color}44`,
-                  },
+                  S.progressTrack,
+                  { backgroundColor: colors.surfaceHover },
                 ]}
               >
-                {isActiveTransfer(job.status) && (
-                  <TransferActivity job={job} size={17} />
-                )}
-                <Text style={[S.statusText, { color }]}>
-                  {Platform.OS === "android" || isActiveTransfer(job.status)
-                    ? transferPhaseLabel(job)
-                    : transferStatusLabel(job.status)}
-                </Text>
+                <View
+                  style={[
+                    S.progressFill,
+                    {
+                      width: (progress + "%") as `${number}%`,
+                      backgroundColor: colors.accent,
+                    },
+                  ]}
+                />
               </View>
-            </FocusablePressable>
+            )}
             {job.errorMessage && (
-              <Text style={[S.route, { color: colors.textSecondary }]}>
+              <Text style={[S.extraLine, { color: colors.textSecondary }]}>
                 {transferErrorSummary(job.errorMessage)}
               </Text>
             )}
-            {Platform.OS === "android" && partial && (
-              <Text style={[S.route, { color: colors.textSecondary }]}>
-                {`${committedCount} of ${fileCount} files saved`}
+            {partial && !active && (
+              <Text style={[S.extraLine, { color: colors.textSecondary }]}>
+                {committedCount} of {fileCount} files{" "}
+                {received ? "saved" : "sent"}
               </Text>
             )}
-            {receivedFiles.length > 1 && (
-              <FocusablePressable
-                accessibilityState={{ expanded: isExpanded }}
-                onPress={() => setExpandedFiles(isExpanded ? null : job.id)}
-                style={[S.retryButton, { borderColor: colors.borderStrong }]}
-              >
-                <Text style={[S.retryText, { color: colors.accent }]}>
-                  {isExpanded
-                    ? "Hide files"
-                    : `Show ${receivedFiles.length} files`}
-                </Text>
-              </FocusablePressable>
-            )}
-            {(receivedFiles.length === 1 || isExpanded) && (
-              <MotionView
-                animate={receivedFiles.length > 1}
-                animateExit={receivedFiles.length > 1}
-              >
-                {job.fileResults?.map(
-                  (file, index) =>
-                    file.savedUri && (
-                      <FocusablePressable
-                        key={index}
-                        hasTVPreferredFocus={
-                          Platform.isTV &&
-                          preferredControl === `${job.id}:file:${index}`
-                        }
-                        accessibilityLabel={`Open ${file.name}`}
-                        onPress={() => {
-                          restorePreviewFocus(`${job.id}:file:${index}`);
-                          void handleJobPress(job, file);
-                        }}
-                        style={[
-                          S.retryButton,
-                          { borderColor: colors.borderStrong },
-                        ]}
-                      >
-                        <Folder size={14} color={colors.accent} />
-                        <Text
-                          style={[S.retryText, { color: colors.accent }]}
-                          numberOfLines={1}
-                        >
-                          {Platform.OS === "android"
-                            ? `Open ${file.name}`
-                            : file.name}
-                        </Text>
-                      </FocusablePressable>
-                    ),
-                )}
-              </MotionView>
-            )}
-            {Platform.OS === "android" &&
-              job.status === "completed" &&
-              receivedFiles.length === 0 && (
-                <FocusablePressable
-                  hasTVPreferredFocus={
-                    Platform.isTV && preferredControl === `${job.id}:open`
-                  }
-                  onPress={() => {
-                    restorePreviewFocus(`${job.id}:open`);
-                    void handleJobPress(job);
-                  }}
-                  style={[S.retryButton, { borderColor: colors.borderStrong }]}
-                >
-                  <Folder size={14} color={colors.accent} />
-                  <Text style={[S.retryText, { color: colors.accent }]}>
-                    Open file
-                  </Text>
-                </FocusablePressable>
+            <View style={S.rowActions}>
+              {canRetry && (
+                <HistoryAction
+                  label={partial ? "Retry remaining" : "Retry"}
+                  icon={RefreshCcw}
+                  tone="primary"
+                  onPress={() => onRetry?.(job.id)}
+                />
               )}
-            {(Platform.OS === "android"
-              ? shareFiles.length > 0
-              : receivedFiles.length > 0) && (
-              <FocusablePressable
-                onPress={() =>
-                  onSendReceivedFiles(
-                    Platform.OS === "android" ? shareFiles : receivedFiles,
-                  )
-                }
-                style={[S.retryButton, { borderColor: colors.borderStrong }]}
-              >
-                <Send size={14} color={colors.accent} />
-                <Text style={[S.retryText, { color: colors.accent }]}>
-                  {Platform.isTV
-                    ? "Send back"
-                    : Platform.OS === "android"
-                      ? "Share again"
-                      : receivedFiles.length === 1
-                        ? "Send received file"
-                        : `Send ${receivedFiles.length} received files`}
-                </Text>
-              </FocusablePressable>
-            )}
-            {job.retryable && onRetry && (
-              <FocusablePressable
-                onPress={() => onRetry(job.id)}
-                style={[S.retryButton, { borderColor: colors.borderStrong }]}
-              >
-                <RefreshCcw size={14} color={colors.accent} />
-                <Text style={[S.retryText, { color: colors.accent }]}>
-                  {Platform.OS === "android" && partial
-                    ? "Retry remaining files"
-                    : "Try again"}
-                </Text>
-              </FocusablePressable>
-            )}
-            {onCancel && isActiveTransfer(job.status) && (
-              <FocusablePressable
-                onPress={() => onCancel(job.id)}
-                style={[S.retryButton, { borderColor: colors.borderStrong }]}
-              >
-                <Text style={[S.retryText, { color: colors.error }]}>
-                  Cancel transfer
-                </Text>
-              </FocusablePressable>
+              {canOpenBatch && (
+                <HistoryAction
+                  label={expanded ? "Hide files" : "View files"}
+                  icon={expanded ? ChevronUp : Folder}
+                  expanded={expanded}
+                  tone={canRetry ? "secondary" : "primary"}
+                  onPress={toggleDetails}
+                />
+              )}
+              {openPrimary && (
+                <HistoryAction
+                  label="Open"
+                  icon={Folder}
+                  tone="primary"
+                  accessibilityLabel={
+                    "Open " + (savedFiles[0]?.name ?? fileName)
+                  }
+                  preferredFocus={preferredControl === job.id + ":open:primary"}
+                  onPress={() => openFile(savedFiles[0])}
+                />
+              )}
+              {canShare && (
+                <HistoryAction
+                  label={
+                    received
+                      ? Platform.isTV
+                        ? "Send back"
+                        : "Send"
+                      : "Send again"
+                  }
+                  icon={Send}
+                  tone={sharePrimary ? "primary" : "secondary"}
+                  onPress={() => onSendReceivedFiles(shareFiles)}
+                />
+              )}
+              {active && onCancel && (
+                <HistoryAction
+                  label="Cancel"
+                  accessibilityLabel="Cancel transfer"
+                  tone="danger"
+                  onPress={() => onCancel(job.id)}
+                />
+              )}
+              {showDetails && (
+                <HistoryAction
+                  label="Details"
+                  icon={expanded ? ChevronUp : ChevronDown}
+                  expanded={expanded}
+                  onPress={toggleDetails}
+                />
+              )}
+            </View>
+            {expanded && !active && (
+              <View style={[S.details, { borderColor: colors.border }]}>
+                {verified && (
+                  <Text style={[S.metaText, { color: colors.success }]}>
+                    SHA-256 verified
+                  </Text>
+                )}
+                {canOpen &&
+                  !openPrimary &&
+                  (savedFiles.length > 0 ? (
+                    savedFiles.map((file, index) => (
+                      <HistoryAction
+                        key={file.savedUri}
+                        label={file.name}
+                        icon={Folder}
+                        accessibilityLabel={"Open " + file.name}
+                        preferredFocus={
+                          preferredControl === job.id + ":open:" + index
+                        }
+                        onPress={() => openFile(file, index)}
+                      />
+                    ))
+                  ) : (
+                    <HistoryAction
+                      label="Open file"
+                      icon={Folder}
+                      preferredFocus={
+                        preferredControl === job.id + ":open:primary"
+                      }
+                      onPress={() => openFile()}
+                    />
+                  ))}
+                {!verified && (!canOpen || openPrimary) && (
+                  <Text style={[S.metaText, { color: colors.textSecondary }]}>
+                    {new Date(job.updatedAt).toLocaleString()}
+                  </Text>
+                )}
+              </View>
             )}
           </GlassCard>
         );
@@ -726,115 +800,113 @@ export function HistoryScreen({
 }
 
 const S = StyleSheet.create({
-  container: { gap: SPACING.md, paddingBottom: SPACING.md },
-  header: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-    gap: SPACING.md,
+  container: { gap: SPACING.sm, paddingBottom: SPACING.lg },
+  title: {
+    fontSize: FONT_SIZE.xxl,
+    fontWeight: "800",
+    marginBottom: SPACING.md,
   },
-  headerCopy: { flex: 1, gap: SPACING.xs },
-  title: { fontSize: FONT_SIZE.xxl, fontWeight: "800" },
-  subtitle: { fontSize: FONT_SIZE.sm, lineHeight: 20 },
-  clearButton: {
-    minHeight: 40,
+  searchArea: { gap: SPACING.xs, marginBottom: SPACING.sm },
+  searchBox: {
+    minHeight: 46,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: RADIUS.md,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.sm,
+    paddingLeft: SPACING.md,
+    paddingRight: SPACING.xs,
+  },
+  searchInput: {
+    flex: 1,
+    minHeight: 44,
+    fontSize: FONT_SIZE.base,
+    paddingVertical: 0,
+  },
+  clearSearch: {
+    width: 44,
+    height: 44,
+    borderRadius: RADIUS.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  filterRow: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.xs },
+  filterChip: {
+    flexGrow: 1,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: SPACING.sm,
+  },
+  filterText: {
+    fontSize: FONT_SIZE.sm,
+    fontWeight: "700",
+    textTransform: "capitalize",
+  },
+  item: { flexDirection: "row", alignItems: "flex-start", gap: SPACING.md },
+  directionIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: RADIUS.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  itemCopy: { flex: 1, minWidth: 0, gap: SPACING.xs },
+  name: { fontSize: FONT_SIZE.base, fontWeight: "800" },
+  route: { fontSize: FONT_SIZE.sm },
+  metadata: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    columnGap: SPACING.sm,
+    rowGap: SPACING.xs,
+  },
+  metaText: { fontSize: FONT_SIZE.xs },
+  statusText: { fontSize: FONT_SIZE.xs, fontWeight: "800" },
+  progressTrack: {
+    height: 4,
+    borderRadius: RADIUS.full,
+    marginTop: SPACING.md,
+    overflow: "hidden",
+  },
+  progressFill: { height: "100%", borderRadius: RADIUS.full },
+  extraLine: { marginTop: SPACING.sm, fontSize: FONT_SIZE.sm },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.xs },
+  rowActions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: SPACING.xs,
+    marginTop: SPACING.sm,
+  },
+  action: {
+    minHeight: 44,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.xs,
-    borderWidth: 1,
-    borderRadius: RADIUS.sm,
-    paddingHorizontal: SPACING.md,
+    maxWidth: "100%",
   },
-  clearText: { fontSize: FONT_SIZE.sm, fontWeight: "800" },
-  searchArea: { gap: SPACING.sm },
-  collectionStrip: { gap: SPACING.sm },
-  listHeader: { fontSize: FONT_SIZE.xs, fontWeight: "900", letterSpacing: 1.2 },
+  actionText: { fontSize: FONT_SIZE.sm, fontWeight: "700", flexShrink: 1 },
+  details: {
+    alignItems: "flex-start",
+    gap: SPACING.xs,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginTop: SPACING.sm,
+    paddingTop: SPACING.sm,
+  },
+  footer: { marginTop: SPACING.md, gap: SPACING.sm },
   collectionCard: { width: 220, marginRight: SPACING.sm },
   collectionHead: {
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.xs,
   },
-  collectionName: { flex: 1, fontSize: FONT_SIZE.base, fontWeight: "900" },
-  collectionMeta: {
-    fontSize: FONT_SIZE.sm,
-    fontWeight: "700",
-    marginTop: SPACING.sm,
-  },
-  searchBox: {
-    minHeight: 48,
-    borderWidth: 1,
-    borderRadius: RADIUS.md,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: FONT_SIZE.base,
-    fontWeight: "600",
-    paddingVertical: 0,
-  },
-  filterRow: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
-  filterChip: {
-    borderWidth: 1,
-    borderRadius: RADIUS.full,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-  },
-  filterText: {
-    fontSize: FONT_SIZE.xs,
-    fontWeight: "900",
-    textTransform: "capitalize",
-  },
-  list: { gap: SPACING.sm },
-  item: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
-  statusIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: RADIUS.md,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  itemCopy: { flex: 1, minWidth: 0 },
-  name: { fontSize: FONT_SIZE.base, fontWeight: "800" },
-  route: { fontSize: FONT_SIZE.sm, marginTop: 3 },
-  date: { fontSize: FONT_SIZE.xs, marginTop: 5, fontWeight: "700" },
-  integrityRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    marginTop: 6,
-  },
-  integrityText: { fontSize: 10, fontWeight: "900" },
-  retryButton: {
-    alignSelf: "flex-end",
-    marginTop: SPACING.sm,
-    minHeight: 36,
-    borderWidth: 1,
-    borderRadius: RADIUS.sm,
-    paddingHorizontal: SPACING.md,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: SPACING.xs,
-  },
-  retryText: { fontSize: FONT_SIZE.xs, fontWeight: "900" },
-  statusPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    borderWidth: 1,
-    borderRadius: RADIUS.full,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 5,
-    alignSelf: "flex-start",
-  },
-  statusText: {
-    fontSize: FONT_SIZE.xs,
-    fontWeight: "800",
-    textTransform: "capitalize",
-  },
+  collectionName: { flex: 1, fontSize: FONT_SIZE.base, fontWeight: "800" },
+  collectionMeta: { fontSize: FONT_SIZE.sm, marginTop: SPACING.xs },
+  date: { fontSize: FONT_SIZE.xs, marginTop: SPACING.xs },
   empty: {
     alignItems: "center",
     gap: SPACING.sm,

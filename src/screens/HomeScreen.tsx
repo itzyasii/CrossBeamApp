@@ -235,8 +235,8 @@ export function HomeScreen({
               S.bigBtn,
               {
                 backgroundColor: colors.surfaceHover,
-                borderWidth: 1,
-                borderColor: colors.borderStrong,
+                borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+                borderColor: isDark ? colors.borderStrong : colors.border,
               },
               Platform.isTV && { display: "none" },
             ]}

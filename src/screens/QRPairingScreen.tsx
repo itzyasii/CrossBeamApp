@@ -81,10 +81,7 @@ export const DevicePairingCode = ({
         if (remaining <= 0) throw new Error("Pairing code expired");
         qrExpiresLocally.current = performance.now() + remaining;
         setQrData(JSON.stringify(payload));
-        renewal = setTimeout(
-          refreshQr,
-          Math.max(1_000, remaining - 10_000),
-        );
+        renewal = setTimeout(refreshQr, Math.max(1_000, remaining - 10_000));
       })
       .catch(() => {
         if (mounted) {

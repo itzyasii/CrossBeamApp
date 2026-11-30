@@ -268,22 +268,22 @@ const DeviceRow = ({
           </View>
           {!compact && <PulseDot active={Boolean(device.isTransferReady)} />}
           {onSaveDevice && canSave && (
-              <FocusablePressable
-                onPress={() => onSaveDevice(device)}
-                accessibilityLabel={`Save ${device.name}`}
-                style={[
-                  S.saveButton,
-                  {
-                    backgroundColor: colors.surfaceHover,
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                <Text style={[S.sendText, { color: colors.textPrimary }]}>
-                  Save
-                </Text>
-              </FocusablePressable>
-            )}
+            <FocusablePressable
+              onPress={() => onSaveDevice(device)}
+              accessibilityLabel={`Save ${device.name}`}
+              style={[
+                S.saveButton,
+                {
+                  backgroundColor: colors.surfaceHover,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Text style={[S.sendText, { color: colors.textPrimary }]}>
+                Save
+              </Text>
+            </FocusablePressable>
+          )}
           {onSelectDevice && (
             <FocusablePressable
               onPress={() => onSelectDevice?.(device.id)}
@@ -349,7 +349,7 @@ export function NearbyDevicesSection({
   nearbyAccessMissing = false,
   discoveryError = null,
 }: NearbyDevicesProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { reduceMotion } = useMotion();
   const phase = isRefreshing
     ? "searching"
@@ -391,7 +391,7 @@ export function NearbyDevicesSection({
             accessibilityRole="header"
             style={[S.sectionTitle, { color: colors.textPrimary }]}
           >
-            Nearby devices
+            Nearby
           </Text>
           <GlassCard accentBorder>
             <View style={S.discoveryActions}>
@@ -442,7 +442,8 @@ export function NearbyDevicesSection({
                     S.discoveryAction,
                     {
                       backgroundColor: colors.surfaceHover,
-                      borderColor: colors.borderStrong,
+                      borderColor: isDark ? colors.borderStrong : colors.border,
+                      borderWidth: isDark ? 2 : StyleSheet.hairlineWidth,
                     },
                   ]}
                 >

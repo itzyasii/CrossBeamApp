@@ -146,9 +146,10 @@ describe("mobile scanner lifecycle", () => {
     );
     expect(nativeCrossBeam.addQrPeer).not.toHaveBeenCalled();
     expect(
-      screen.root.findAll((node) =>
-        Array.isArray(node.props.children) &&
-        node.props.children.join("") === "Android TV · Local network"
+      screen.root.findAll(
+        (node) =>
+          Array.isArray(node.props.children) &&
+          node.props.children.join("") === "Android TV · Local network",
       ).length,
     ).toBeGreaterThan(0);
     await act(async () => confirmButton().props.onPress());

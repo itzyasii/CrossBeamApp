@@ -1,4 +1,4 @@
-import { AppSettings, Platform } from "@/types";
+import { AppSettings, FeedbackPreferences, Platform } from "@/types";
 import { ApiErrorCode } from "@/types/api";
 
 export const APP_CONFIG = {
@@ -41,7 +41,17 @@ export const PLATFORM_CAPABILITIES: Record<Platform, string[]> = {
   web: ["mdns", "websocket"],
 };
 
+export const DEFAULT_FEEDBACK_PREFERENCES: FeedbackPreferences = {
+  navigationVibration: true,
+  menuVibration: true,
+  transferVibration: true,
+  notificationSound: true,
+  notificationVibration: true,
+  touchSounds: true,
+};
+
 export const DEFAULT_SETTINGS: AppSettings = {
+  ...DEFAULT_FEEDBACK_PREFERENCES,
   enableNotifications: true,
   autoTransfer: false,
   enableMeteredNetworks: false,

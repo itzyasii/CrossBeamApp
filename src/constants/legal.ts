@@ -40,7 +40,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   },
   {
     title: "Changes and contact",
-    body: "This policy may change when CrossBeam's capabilities change. The updated date will be shown here. Privacy questions can be sent to yasirpechuho1@gmail.com.",
+    body: "This policy may change when CrossBeam's capabilities change. The updated date will be shown here. Privacy questions can be sent to e.williamsmarks2000@gmail.com.",
   },
 ];
 
@@ -71,6 +71,6 @@ export const TERMS_SECTIONS: LegalSection[] = [
   },
   {
     title: "Contact",
-    body: "Questions about these terms can be sent to yasirpechuho1@gmail.com.",
+    body: "Questions about these terms can be sent to e.williamsmarks2000@gmail.com.",
   },
 ];

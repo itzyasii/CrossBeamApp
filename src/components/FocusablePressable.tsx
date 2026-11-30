@@ -7,6 +7,7 @@ import {
   ViewStyle,
 } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
+import { useAppStore } from "@/store/appStore";
 import { easeOut, MOTION, useMotion } from "@/theme/motion";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -27,11 +28,13 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
   onFocus,
   onBlur,
   disabled,
+  android_disableSound,
   ...props
 }) => {
   const [isFocused, setIsFocused] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
   const { colors } = useTheme();
+  const touchSounds = useAppStore((state) => state.touchSounds);
   const { reduceMotion } = useMotion();
   const feedback = useRef(new Animated.Value(1)).current;
 
@@ -81,6 +84,7 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
     <AnimatedPressable
       accessibilityRole="button"
       {...props}
+      android_disableSound={android_disableSound || !touchSounds}
       disabled={disabled}
       onPress={onPress}
       onPressIn={(event) => {

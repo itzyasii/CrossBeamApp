@@ -1,16 +1,22 @@
-import { Device, NetworkState, Platform, Transfer, TransferStatus } from './index';
+import {
+  Device,
+  NetworkState,
+  Platform,
+  Transfer,
+  TransferStatus,
+} from "./index";
 
 export type ApiErrorCode =
-  | 'NETWORK_UNAVAILABLE'
-  | 'CONNECTION_FAILED'
-  | 'TRANSFER_FAILED'
-  | 'FILE_NOT_FOUND'
-  | 'INSUFFICIENT_STORAGE'
-  | 'INVALID_FILE_SIZE'
-  | 'TRANSFER_TIMEOUT'
-  | 'DEVICE_DISCONNECTED'
-  | 'INVALID_TRANSFER_ID'
-  | 'UNKNOWN_ERROR';
+  | "NETWORK_UNAVAILABLE"
+  | "CONNECTION_FAILED"
+  | "TRANSFER_FAILED"
+  | "FILE_NOT_FOUND"
+  | "INSUFFICIENT_STORAGE"
+  | "INVALID_FILE_SIZE"
+  | "TRANSFER_TIMEOUT"
+  | "DEVICE_DISCONNECTED"
+  | "INVALID_TRANSFER_ID"
+  | "UNKNOWN_ERROR";
 
 export type ErrorResponse = {
   ok: false;
@@ -95,11 +101,10 @@ export type TransferProgressResponse = {
 
 export type TransferControlRequest = {
   transferId: string;
-  action: 'pause' | 'resume' | 'cancel';
+  action: "pause" | "resume" | "cancel";
 };
 
 export type TransferControlResponse = {
   transferId: string;
   status: TransferStatus;
 };
-

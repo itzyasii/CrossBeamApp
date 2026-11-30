@@ -29,9 +29,7 @@ export interface iOSFeaturesProviderProps {
   userId?: string;
 }
 
-export const iOSFeaturesProvider = ({
-  children,
-}: iOSFeaturesProviderProps) => {
+export const iOSFeaturesProvider = ({ children }: iOSFeaturesProviderProps) => {
   const {
     sharedData,
     isLoading: isShareLoading,

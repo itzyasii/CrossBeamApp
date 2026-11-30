@@ -1,11 +1,9 @@
-  export type ConnectionType = "wifi-direct" | "hotspot" | "lan" | "local-network" | "multipeer" | "ble";
+export type ConnectionType =
+  "wifi-direct" | "hotspot" | "lan" | "local-network" | "multipeer" | "ble";
 
 export type DevicePlatform = "android" | "ios" | "android-tv";
 export type DeviceAvailability =
-  | "discovered"
-  | "connecting"
-  | "ready"
-  | "unavailable";
+  "discovered" | "connecting" | "ready" | "unavailable";
 
 export type Device = {
   id: string;

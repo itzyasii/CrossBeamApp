@@ -1,12 +1,7 @@
-export type Platform = 'android' | 'ios' | 'android-tv' | 'web';
+export type Platform = "android" | "ios" | "android-tv" | "web";
 
 export type DeviceStatus =
-  | 'idle'
-  | 'connecting'
-  | 'connected'
-  | 'transferring'
-  | 'offline'
-  | 'error';
+  "idle" | "connecting" | "connected" | "transferring" | "offline" | "error";
 
 export type DeviceCapabilities = {
   supportsWiFiDirect: boolean;
@@ -33,12 +28,7 @@ export type Device = {
 };
 
 export type TransferStatus =
-  | 'pending'
-  | 'in-progress'
-  | 'completed'
-  | 'failed'
-  | 'cancelled'
-  | 'paused';
+  "pending" | "in-progress" | "completed" | "failed" | "cancelled" | "paused";
 
 export type TransferFile = {
   id: string;
@@ -77,11 +67,11 @@ export type Transfer = {
 export type TransferHistory = {
   id: string;
   transferId?: string;
-  fromDevice: Pick<Device, 'id' | 'name' | 'platform'>;
-  toDevice: Pick<Device, 'id' | 'name' | 'platform'>;
+  fromDevice: Pick<Device, "id" | "name" | "platform">;
+  toDevice: Pick<Device, "id" | "name" | "platform">;
   fileCount: number;
   totalBytes: number;
-  status: 'completed' | 'failed' | 'cancelled';
+  status: "completed" | "failed" | "cancelled";
   duration: number;
   timestamp: number;
   speed: number;
@@ -97,7 +87,7 @@ export type NetworkState = {
 };
 
 export type AppSettings = {
-  themePreference?: 'system' | 'light' | 'dark';
+  themePreference?: "system" | "light" | "dark";
   biometricLockEnabled?: boolean;
   enableNotifications: boolean;
   autoTransfer: boolean;
@@ -110,4 +100,3 @@ export type AppSettings = {
 export type TransferListener = (transfer: Transfer) => void;
 export type DeviceDiscoveryListener = (devices: Device[]) => void;
 export type NetworkStateListener = (state: NetworkState) => void;
-

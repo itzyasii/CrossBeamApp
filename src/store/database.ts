@@ -245,8 +245,10 @@ export const saveDevice = async (device: Device) => {
         device.lastSeenAt,
       ],
     );
+    return true;
   } catch (e) {
     console.error("[Database] saveDevice error:", e);
+    return false;
   }
 };
 
@@ -257,8 +259,10 @@ export const removeTrustedDevice = async (deviceId: string) => {
       "UPDATE devices SET isTrusted = 0, lastSeenAt = ? WHERE id = ?",
       [Date.now(), deviceId],
     );
+    return true;
   } catch (e) {
     console.error("[Database] removeTrustedDevice error:", e);
+    return false;
   }
 };
 

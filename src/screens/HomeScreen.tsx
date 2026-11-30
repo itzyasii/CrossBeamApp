@@ -103,7 +103,7 @@ export function HomeScreen({
   receiverDeviceName = "Android TV",
   preferTVHistoryControl,
 }: Props) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const isAndroid = Platform.OS === "android";
   const hasFiles = selectedFiles.length > 0;
   const activeTransfers = transfers.filter((job) =>
@@ -253,11 +253,14 @@ export function HomeScreen({
             </Text>
           </FocusablePressable>
         </View>
-        {isAndroid && !Platform.isTV && discoveryEnabled && (
-          <Text style={[S.selectionSub, { color: colors.textSecondary }]}>
-            {discoveryStatus}
-          </Text>
-        )}
+        {isAndroid &&
+          !Platform.isTV &&
+          discoveryEnabled &&
+          devices.length > 0 && (
+            <Text style={[S.selectionSub, { color: colors.textSecondary }]}>
+              {discoveryStatus}
+            </Text>
+          )}
 
         {hasFiles && (
           <GlassCard animate style={S.selectionCard} accentBorder>
@@ -418,12 +421,16 @@ export function HomeScreen({
             <Text style={[S.sectionTitle, { color: colors.textPrimary }]}>
               Nearby devices
             </Text>
-            <FocusablePressable onPress={onStartDiscovery}>
+            <FocusablePressable
+              onPress={onStartDiscovery}
+              disabled={isRefreshing}
+              accessibilityState={{ busy: isRefreshing }}
+            >
               <Text style={[S.actionLink, { color: colors.accent }]}>
                 {isRefreshing
-                  ? "Refreshing"
+                  ? "Searching…"
                   : discoveryEnabled
-                    ? "Refresh"
+                    ? "Search again"
                     : "Find devices"}
               </Text>
             </FocusablePressable>
@@ -433,9 +440,9 @@ export function HomeScreen({
             <GlassCard style={S.emptyCard}>
               <View style={S.emptyContent}>
                 <Text style={[S.emptyText, { color: colors.textSecondary }]}>
-                  {discoveryEnabled
-                    ? "No devices found yet."
-                    : "Find a device to start sharing."}
+                  {isRefreshing
+                    ? "Keep CrossBeam open on both devices."
+                    : (discoveryStatus ?? "Find a device to start sharing.")}
                 </Text>
                 {!discoveryEnabled && (
                   <FocusablePressable
@@ -516,7 +523,10 @@ export function HomeScreen({
                   : `From ${job.fromDeviceName}`}
               </Text>
               <View
-                style={S.progressTrack}
+                style={[
+                  S.progressTrack,
+                  !isDark && { backgroundColor: colors.surfaceHover },
+                ]}
                 accessibilityRole="progressbar"
                 accessibilityValue={{ min: 0, max: 100, now: job.progress }}
               >

@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   StyleSheet,
+  AppState,
   View,
   Text,
-  ActivityIndicator,
   Platform,
   ScrollView,
   useWindowDimensions,
@@ -12,6 +12,7 @@ import QRCode from "react-native-qrcode-svg";
 import { ArrowLeft } from "lucide-react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { CrossBeamWordmark } from "@/components/CrossBeamLogo";
+import { CrossBeamActivity } from "@/components/CrossBeamActivity";
 import { PairingFrame } from "@/components/PairingFrame";
 import { darkColors } from "@/theme/colors";
 import { MobileQrScanner } from "./MobileQrScanner";
@@ -29,12 +30,22 @@ const QR_QUIET_ZONE = 32;
 type PairingProps = {
   onBack: () => void;
   onPaired?: (device: Device) => void;
+  fileCount?: number;
 };
 
 export const QRPairingScreen = (props: PairingProps) =>
-  Platform.isTV ? <DevicePairingCode onBack={props.onBack} /> : <MobileQrScanner {...props} />;
+  Platform.isTV ? (
+    <DevicePairingCode onBack={props.onBack} />
+  ) : (
+    <MobileQrScanner {...props} />
+  );
 
-export const DevicePairingCode = ({ onBack, footer, receivingStatus, mobile = false }: {
+export const DevicePairingCode = ({
+  onBack,
+  footer,
+  receivingStatus,
+  mobile = false,
+}: {
   onBack?: () => void;
   footer?: React.ReactNode;
   receivingStatus?: string;
@@ -43,30 +54,62 @@ export const DevicePairingCode = ({ onBack, footer, receivingStatus, mobile = fa
   const { colors } = useTheme();
   const [qrData, setQrData] = useState<string | null>(null);
   const [qrGeneration, setQrGeneration] = useState(0);
+  const qrExpiresLocally = useRef(0);
   const { width, height } = useWindowDimensions();
-  const qrSize = Math.min(QR_CODE_SIZE, Math.round(width * (mobile ? 0.75 : 0.4)), Math.round(height * (onBack ? 0.55 : 0.47)));
+  const qrSize = Math.min(
+    QR_CODE_SIZE,
+    Math.round(width * (mobile ? 0.75 : 0.4)),
+    Math.round(height * (onBack ? 0.55 : 0.47)),
+  );
   const frameSize = qrSize + 20;
   const [pairingError, setPairingError] = useState<string | null>(null);
 
-  const refreshQr = useCallback(() => setQrGeneration((value) => value + 1), []);
+  const refreshQr = useCallback(
+    () => setQrGeneration((value) => value + 1),
+    [],
+  );
   useEffect(() => {
     let mounted = true;
     let renewal: ReturnType<typeof setTimeout> | undefined;
-    setQrData(null);
     setPairingError(null);
-    void nativeCrossBeam.getPairingPayload().then((payload) => {
-      if (!mounted) return;
-      if (!payload) throw new Error("No local address");
-      setQrData(JSON.stringify(payload));
-      renewal = setTimeout(refreshQr, Math.max(1_000, payload.expiresAt - Date.now() - 10_000));
-    }).catch(() => {
-      if (mounted) setPairingError(mobile ? "Connect this phone to Wi-Fi." : "Connect the TV to Wi-Fi or Ethernet.");
-    });
+    void nativeCrossBeam
+      .getPairingPayload()
+      .then((payload) => {
+        if (!mounted) return;
+        if (!payload) throw new Error("No local address");
+        const remaining = payload.expiresInMs ?? payload.expiresAt - Date.now();
+        if (remaining <= 0) throw new Error("Pairing code expired");
+        qrExpiresLocally.current = performance.now() + remaining;
+        setQrData(JSON.stringify(payload));
+        renewal = setTimeout(
+          refreshQr,
+          Math.max(1_000, remaining - 10_000),
+        );
+      })
+      .catch(() => {
+        if (mounted) {
+          setQrData(null);
+          setPairingError(
+            mobile
+              ? "Connect this phone to Wi-Fi."
+              : "Connect the TV to Wi-Fi or Ethernet.",
+          );
+        }
+      });
     return () => {
       mounted = false;
       clearTimeout(renewal);
     };
   }, [mobile, qrGeneration, refreshQr]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      if (performance.now() >= qrExpiresLocally.current) setQrData(null);
+      refreshQr();
+    });
+    return () => subscription.remove();
+  }, [refreshQr]);
 
   const pairingFrame = (
     <PairingFrame size={frameSize}>
@@ -80,11 +123,11 @@ export const DevicePairingCode = ({ onBack, footer, receivingStatus, mobile = fa
           logoSize={Math.round(qrSize * 0.16)}
           logoMargin={Math.max(2, Math.round(qrSize * 0.01))}
           logoBorderRadius={Math.round(qrSize * 0.08)}
-          quietZone={Math.round(qrSize * QR_QUIET_ZONE / QR_CODE_SIZE)}
+          quietZone={Math.round((qrSize * QR_QUIET_ZONE) / QR_CODE_SIZE)}
           ecl="H"
         />
       ) : pairingError ? null : (
-        <ActivityIndicator size="large" color={colors.accent} />
+        <CrossBeamActivity size={Math.min(qrSize * 0.42, 92)} />
       )}
     </PairingFrame>
   );
@@ -92,20 +135,37 @@ export const DevicePairingCode = ({ onBack, footer, receivingStatus, mobile = fa
   if (mobile) {
     return (
       <SafeAreaProvider>
-        <SafeAreaView style={[S.container, { backgroundColor: colors.background }]}>
+        <SafeAreaView
+          style={[S.container, { backgroundColor: colors.background }]}
+        >
           <View style={S.mobileHeader}>
-            <FocusablePressable accessibilityLabel="Back" onPress={onBack} style={S.mobileBack}>
+            <FocusablePressable
+              accessibilityLabel="Back"
+              onPress={onBack}
+              style={S.mobileBack}
+            >
               <ArrowLeft size={24} color={colors.textPrimary} />
             </FocusablePressable>
-            <Text style={[S.mobileTitle, { color: colors.textPrimary }]}>Receive files</Text>
+            <Text style={[S.mobileTitle, { color: colors.textPrimary }]}>
+              Receive files
+            </Text>
           </View>
           <ScrollView contentContainerStyle={S.mobileScroll}>
             {!pairingError && pairingFrame}
-            <Text accessibilityLiveRegion="polite" style={[S.mobileHint, { color: colors.textSecondary }]}>
-              {pairingError ?? (qrData ? "Ask the sender to scan this code in CrossBeam on the same network." : "Creating pairing code…")}
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[S.mobileHint, { color: colors.textSecondary }]}
+            >
+              {pairingError ??
+                (qrData
+                  ? "Ask the sender to scan this code in CrossBeam on the same network."
+                  : "Creating pairing code…")}
             </Text>
             {pairingError && (
-              <FocusablePressable onPress={refreshQr} style={[S.permissionButton, { borderColor: colors.accent }]}>
+              <FocusablePressable
+                onPress={refreshQr}
+                style={[S.permissionButton, { borderColor: colors.accent }]}
+              >
                 <Text style={{ color: colors.textPrimary }}>Try again</Text>
               </FocusablePressable>
             )}
@@ -116,45 +176,64 @@ export const DevicePairingCode = ({ onBack, footer, receivingStatus, mobile = fa
   }
 
   const content = (
-      <View style={[S.tvLayout, !onBack && S.embedded]}>
-        <View style={S.tvContent}>
-          {onBack && <CrossBeamWordmark width={168} />}
-          <Text style={[S.tvTitle, { color: colors.textPrimary }]}>
-            {onBack ? "Pair with this TV" : "Receive on this TV"}
-          </Text>
-          <Text style={[S.tvSub, { color: colors.textSecondary }]}>
-            Open the scanner in CrossBeam on your phone and aim it at this code.
-          </Text>
+    <View style={[S.tvLayout, !onBack && S.embedded]}>
+      <View style={S.tvContent}>
+        {onBack && <CrossBeamWordmark width={168} />}
+        <Text style={[S.tvTitle, { color: colors.textPrimary }]}>
+          {onBack ? "Pair with this TV" : "Receive on this TV"}
+        </Text>
+        <Text style={[S.tvSub, { color: colors.textSecondary }]}>
+          Open the scanner in CrossBeam on your phone and aim it at this code.
+        </Text>
 
-          <View style={S.tvStatusRow}>
-            <View
-              style={[S.statusDot, { backgroundColor: qrData ? colors.success : colors.warning }]}
-            />
-            <Text style={[S.statusText, { color: colors.textSecondary }]}>
-              {qrData ? receivingStatus ?? "Ready to scan" : pairingError ? "Code unavailable" : "Creating code…"}
-            </Text>
-          </View>
-          <Text style={[S.tvSub, { color: colors.textSecondary }]}>
-            {pairingError ?? "Use the same local network on both devices."}
+        <View style={S.tvStatusRow}>
+          <View
+            style={[
+              S.statusDot,
+              { backgroundColor: qrData ? colors.success : colors.warning },
+            ]}
+          />
+          <Text style={[S.statusText, { color: colors.textSecondary }]}>
+            {qrData
+              ? (receivingStatus ?? "Ready to scan")
+              : pairingError
+                ? "Code unavailable"
+                : "Creating code…"}
           </Text>
-          <View style={S.actions}>
-            {pairingError && (
-              <FocusablePressable hasTVPreferredFocus onPress={refreshQr} style={[S.permissionButton, { borderColor: colors.accent }]}>
-                <Text style={{ color: colors.textPrimary }}>Try again</Text>
-              </FocusablePressable>
-            )}
-            {onBack && <FocusablePressable hasTVPreferredFocus={!pairingError} onPress={onBack} style={[S.permissionButton, { borderColor: colors.accent }]}>
-              <Text style={{ color: colors.textPrimary }}>Back</Text>
-            </FocusablePressable>}
-            {footer}
-          </View>
         </View>
-
-        {pairingFrame}
+        <Text style={[S.tvSub, { color: colors.textSecondary }]}>
+          {pairingError ?? "Use the same local network on both devices."}
+        </Text>
+        <View style={S.actions}>
+          {pairingError && (
+            <FocusablePressable
+              hasTVPreferredFocus
+              onPress={refreshQr}
+              style={[S.permissionButton, { borderColor: colors.accent }]}
+            >
+              <Text style={{ color: colors.textPrimary }}>Try again</Text>
+            </FocusablePressable>
+          )}
+          {onBack && (
+            <FocusablePressable
+              hasTVPreferredFocus={!pairingError}
+              onPress={onBack}
+              style={[S.permissionButton, { borderColor: colors.accent }]}
+            >
+              <Text style={{ color: colors.textPrimary }}>Back</Text>
+            </FocusablePressable>
+          )}
+          {footer}
+        </View>
       </View>
+
+      {pairingFrame}
+    </View>
   );
   return (
-    <View style={[onBack && S.container, { backgroundColor: colors.background }]}>
+    <View
+      style={[onBack && S.container, { backgroundColor: colors.background }]}
+    >
       {content}
     </View>
   );
@@ -181,14 +260,42 @@ const S = StyleSheet.create({
   },
   tvContent: { flex: 1, maxWidth: 450, alignItems: "flex-start", gap: 12 },
   embedded: { flex: 0, paddingHorizontal: 12 },
-  mobileHeader: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 4 },
-  mobileBack: { width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 24 },
+  mobileHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  mobileBack: {
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 24,
+  },
   mobileTitle: { flex: 1, fontSize: 20, fontWeight: "800" },
-  mobileScroll: { alignItems: "center", gap: 16, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 24 },
-  mobileHint: { maxWidth: 320, textAlign: "center", fontSize: 15, lineHeight: 21 },
+  mobileScroll: {
+    alignItems: "center",
+    gap: 16,
+    paddingHorizontal: 16,
+    paddingTop: 20,
+    paddingBottom: 24,
+  },
+  mobileHint: {
+    maxWidth: 320,
+    textAlign: "center",
+    fontSize: 15,
+    lineHeight: 21,
+  },
   tvTitle: { fontSize: 30, fontWeight: "900", letterSpacing: 2 },
   tvSub: { fontSize: 18, lineHeight: 26, opacity: 0.8 },
-  tvStatusRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 },
+  tvStatusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 4,
+  },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
   statusText: { fontSize: 14, fontWeight: "800", letterSpacing: 2 },
   actions: { flexDirection: "row", gap: 12 },

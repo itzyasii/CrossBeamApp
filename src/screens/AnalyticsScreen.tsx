@@ -353,7 +353,8 @@ export function AnalyticsScreen() {
                   style={[S.logRoute, { color: colors.textMuted }]}
                   numberOfLines={1}
                 >
-                  {transferRouteLabel(transfer)} · {formatDate(transfer.updatedAt)}
+                  {transferRouteLabel(transfer)} ·{" "}
+                  {formatDate(transfer.updatedAt)}
                 </Text>
               </View>
               <View style={S.logAmount}>

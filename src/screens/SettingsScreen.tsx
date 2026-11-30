@@ -26,6 +26,8 @@ import {
 
 import { GlassCard } from "@/components/GlassCard";
 import { useTheme } from "@/hooks/useTheme";
+import { useBiometrics } from "@/hooks/useBiometrics";
+import * as LocalAuthentication from "expo-local-authentication";
 import { FocusablePressable } from "@/components/FocusablePressable";
 import { MotionView } from "@/components/MotionView";
 import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
@@ -82,7 +84,11 @@ const SettingRow = ({
   );
 };
 
-export const SettingsScreen = ({ onClearHistory }: { onClearHistory: () => Promise<void> }) => {
+export const SettingsScreen = ({
+  onClearHistory,
+}: {
+  onClearHistory: () => Promise<void>;
+}) => {
   const { colors, themePreference } = useTheme();
   const {
     setThemePreference,
@@ -93,16 +99,24 @@ export const SettingsScreen = ({ onClearHistory }: { onClearHistory: () => Promi
     updateSettings,
     resetLocalData,
   } = useAppStore();
+  const { authenticate, isAuthenticating } = useBiometrics();
   const [diagnostics, setDiagnostics] = useState<DiagnosticsReport | null>(
     null,
   );
-  const [showDiagnostics, setShowDiagnostics] = useState(Platform.OS !== "android");
+  const [showDiagnostics, setShowDiagnostics] = useState(
+    Platform.OS !== "android",
+  );
 
   useEffect(() => {
     let mounted = true;
-    void platformFeatureService.getDiagnostics().then((report) => {
-      if (mounted) setDiagnostics(report);
-    }).catch((error) => console.warn("[Settings] Could not load diagnostics:", error));
+    void platformFeatureService
+      .getDiagnostics()
+      .then((report) => {
+        if (mounted) setDiagnostics(report);
+      })
+      .catch((error) =>
+        console.warn("[Settings] Could not load diagnostics:", error),
+      );
     return () => {
       mounted = false;
     };
@@ -131,6 +145,23 @@ export const SettingsScreen = ({ onClearHistory }: { onClearHistory: () => Promi
   const handleThemeChange = (pref: "system" | "light" | "dark") => {
     void haptics.medium();
     void setThemePreference(pref);
+  };
+
+  const changeAppLock = async (enabled: boolean) => {
+    if (enabled) {
+      const level = await LocalAuthentication.getEnrolledLevelAsync().catch(
+        () => LocalAuthentication.SecurityLevel.NONE,
+      );
+      if (level === LocalAuthentication.SecurityLevel.NONE) {
+        Alert.alert(
+          "Set up your device screen lock",
+          "Add a PIN, passcode, or biometric in your device settings before enabling App lock.",
+        );
+        return;
+      }
+      if (!(await authenticate("Enable App lock"))) return;
+    }
+    await setBiometricLock(enabled);
   };
 
   return (
@@ -169,9 +200,7 @@ export const SettingsScreen = ({ onClearHistory }: { onClearHistory: () => Promi
               },
             ]}
           >
-            <Text style={[S.statusText, { color: colors.success }]}>
-              LOCAL
-            </Text>
+            <Text style={[S.statusText, { color: colors.success }]}>LOCAL</Text>
           </View>
         </View>
       </GlassCard>
@@ -186,9 +215,14 @@ export const SettingsScreen = ({ onClearHistory }: { onClearHistory: () => Promi
               <FocusablePressable
                 accessibilityState={{ expanded: showDiagnostics }}
                 onPress={() => setShowDiagnostics((visible) => !visible)}
-                style={[S.diagnosticItem, { padding: SPACING.md, justifyContent: "space-between" }]}
+                style={[
+                  S.diagnosticItem,
+                  { padding: SPACING.md, justifyContent: "space-between" },
+                ]}
               >
-                <Text style={[S.settingTitle, { color: colors.textPrimary }]}>Connection diagnostics</Text>
+                <Text style={[S.settingTitle, { color: colors.textPrimary }]}>
+                  Connection diagnostics
+                </Text>
                 <ChevronDown size={18} color={colors.accent} />
               </FocusablePressable>
             )}
@@ -203,12 +237,16 @@ export const SettingsScreen = ({ onClearHistory }: { onClearHistory: () => Promi
                     {
                       label: "Nearby sharing",
                       value: diagnostics.nativeAvailable
-                        ? Platform.OS === "android" ? "Available" : "Ready"
+                        ? Platform.OS === "android"
+                          ? "Available"
+                          : "Ready"
                         : "Not available",
                     },
                     {
                       label: "Wi-Fi",
-                      value: diagnostics.isWifiConnected ? "Connected" : "Inactive",
+                      value: diagnostics.isWifiConnected
+                        ? "Connected"
+                        : "Inactive",
                     },
                     {
                       label: "Space available",
@@ -229,11 +267,16 @@ export const SettingsScreen = ({ onClearHistory }: { onClearHistory: () => Promi
                         />
                       </View>
                       <View style={S.settingCopy}>
-                        <Text style={[S.footerLabel, { color: colors.textMuted }]}>
+                        <Text
+                          style={[S.footerLabel, { color: colors.textMuted }]}
+                        >
                           {item.label}
                         </Text>
                         <Text
-                          style={[S.settingTitle, { color: colors.textPrimary }]}
+                          style={[
+                            S.settingTitle,
+                            { color: colors.textPrimary },
+                          ]}
                         >
                           {item.value}
                         </Text>
@@ -334,7 +377,9 @@ export const SettingsScreen = ({ onClearHistory }: { onClearHistory: () => Promi
             title="Sharing alerts"
             description="Let me know when files arrive or finish sending."
             value={enableNotifications}
-            onValueChange={(value) => void updateSettings("enableNotifications", value)}
+            onValueChange={(value) =>
+              void updateSettings("enableNotifications", value)
+            }
           />
           <View style={[S.divider, { backgroundColor: colors.border }]} />
           <SettingRow
@@ -351,7 +396,9 @@ export const SettingsScreen = ({ onClearHistory }: { onClearHistory: () => Promi
             title="Use limited networks"
             description="Allow sharing when Android marks the connection as limited."
             value={enableMeteredNetworks}
-            onValueChange={(value) => void updateSettings("enableMeteredNetworks", value)}
+            onValueChange={(value) =>
+              void updateSettings("enableMeteredNetworks", value)
+            }
           />
         </GlassCard>
       </View>
@@ -364,9 +411,10 @@ export const SettingsScreen = ({ onClearHistory }: { onClearHistory: () => Promi
           <SettingRow
             icon={ShieldCheck}
             title="App lock"
-            description="Require fingerprint or face to open the app."
+            description="Require your device screen lock to open the app."
             value={biometricLockEnabled}
-            onValueChange={setBiometricLock}
+            onValueChange={(enabled) => void changeAppLock(enabled)}
+            disabled={isAuthenticating}
           />
           <View style={[S.divider, { backgroundColor: colors.border }]} />
           <SettingRow

@@ -4,13 +4,19 @@ import { act, create } from "react-test-renderer";
 import { NearbyDevicesSection } from "../DiscoverScreen";
 
 jest.mock("@/components/GlassCard", () => ({ GlassCard: "DiscoveryCard" }));
-jest.mock("@/components/FocusablePressable", () => ({ FocusablePressable: "DiscoveryButton" }));
+jest.mock("@/components/FocusablePressable", () => ({
+  FocusablePressable: "DiscoveryButton",
+}));
 jest.mock("@/hooks/useTheme", () => ({
   useTheme: () => ({ colors: jest.requireActual("@/theme/colors").darkColors }),
 }));
 jest.mock("react-native-reanimated", () => {
   const { Text, View } = jest.requireActual("react-native");
-  const builder = { duration: () => builder, reduceMotion: () => builder, withInitialValues: () => builder };
+  const builder = {
+    duration: () => builder,
+    reduceMotion: () => builder,
+    withInitialValues: () => builder,
+  };
   return {
     __esModule: true,
     default: { Text, View },
@@ -21,28 +27,35 @@ jest.mock("react-native-reanimated", () => {
     ReduceMotion: { System: "system" },
   };
 });
-jest.mock("lucide-react-native", () => ({ Radar: "RadarIcon", ScanLine: "ScanIcon", Smartphone: "PhoneIcon" }));
+jest.mock("lucide-react-native", () => ({
+  Radar: "RadarIcon",
+  ScanLine: "ScanIcon",
+  Smartphone: "PhoneIcon",
+}));
 
 describe("Nearby devices actions", () => {
   let screen;
 
   const render = async (props = {}) => {
     await act(async () => {
-      const section = <NearbyDevicesSection
-        compact
-        devices={[]}
-        isRefreshing={false}
-        onRefresh={jest.fn()}
-        statusMessage="Looking for nearby devices…"
-        {...props}
-      />;
+      const section = (
+        <NearbyDevicesSection
+          compact
+          devices={[]}
+          isRefreshing={false}
+          onRefresh={jest.fn()}
+          statusMessage="Looking for nearby devices…"
+          {...props}
+        />
+      );
       if (screen) screen.update(section);
       else screen = create(section);
     });
     return screen.root.findAllByType("DiscoveryButton");
   };
 
-  const labels = (buttons) => buttons.map((button) => button.findByType(Text).props.children);
+  const labels = (buttons) =>
+    buttons.map((button) => button.findByType(Text).props.children);
 
   afterEach(async () => {
     if (screen) await act(async () => screen.unmount());
@@ -60,8 +73,16 @@ describe("Nearby devices actions", () => {
   });
 
   it("keeps the scanner available when nearby access is denied", async () => {
-    const buttons = await render({ discoveryEnabled: true, nearbyAccessMissing: true, onScanQr: jest.fn() });
-    expect(labels(buttons)).toEqual(["Allow nearby access", "Scan QR code", "Open Android settings"]);
+    const buttons = await render({
+      discoveryEnabled: true,
+      nearbyAccessMissing: true,
+      onScanQr: jest.fn(),
+    });
+    expect(labels(buttons)).toEqual([
+      "Allow nearby access",
+      "Scan QR code",
+      "Open Android settings",
+    ]);
   });
 
   it("omits the scanner when it is unavailable", async () => {
@@ -82,18 +103,36 @@ describe("Nearby devices actions", () => {
     await act(async () => buttons[0].props.onPress());
     expect(onRefresh).toHaveBeenCalledTimes(1);
 
-    const completed = await render({ ...options, statusMessage: "No devices yet. Check the other device." });
+    const completed = await render({
+      ...options,
+      statusMessage: "No devices yet. Check the other device.",
+    });
     expect(labels(completed)).toEqual(["Search again", "Scan QR code"]);
-    expect(screen.root.findAllByProps({ children: "No devices yet. Check the other device." }).length).toBeGreaterThan(0);
+    expect(
+      screen.root.findAllByProps({
+        children: "No devices yet. Check the other device.",
+      }).length,
+    ).toBeGreaterThan(0);
   });
 
   it("shows the result count when peers arrive", async () => {
     await render({
       discoveryEnabled: true,
-      devices: [{ id: "phone", name: "Nearby phone", platform: "android", isTransferReady: true }],
+      devices: [
+        {
+          id: "phone",
+          name: "Nearby phone",
+          platform: "android",
+          isTransferReady: true,
+        },
+      ],
       statusMessage: "1 found · 1 ready",
     });
-    expect(screen.root.findAllByProps({ children: "1 found · 1 ready" }).length).toBeGreaterThan(0);
-    expect(screen.root.findAllByProps({ children: "Nearby phone" }).length).toBeGreaterThan(0);
+    expect(
+      screen.root.findAllByProps({ children: "1 found · 1 ready" }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.root.findAllByProps({ children: "Nearby phone" }).length,
+    ).toBeGreaterThan(0);
   });
 });

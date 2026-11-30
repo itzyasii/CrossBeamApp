@@ -16,6 +16,10 @@ import {
 
 import { FocusablePressable } from "@/components/FocusablePressable";
 import { GlassCard } from "@/components/GlassCard";
+import {
+  CrossBeamActivity,
+  TransferActivity,
+} from "@/components/CrossBeamActivity";
 import { useTheme } from "@/hooks/useTheme";
 import { formatSize } from "@/services/transferService";
 import { RADIUS, SPACING } from "@/theme/colors";
@@ -26,7 +30,11 @@ import { deviceReadinessLabel } from "@/utils/deviceReadiness";
 import { transferPhaseLabel } from "@/utils/transferCopy";
 import { getTransferHistory } from "@/store/database";
 
-const TvPairingPanel = React.lazy(() => import("./QRPairingScreen").then(({ DevicePairingCode }) => ({ default: DevicePairingCode })));
+const TvPairingPanel = React.lazy(() =>
+  import("./QRPairingScreen").then(({ DevicePairingCode }) => ({
+    default: DevicePairingCode,
+  })),
+);
 
 const approvalStatusLabel: Record<IncomingApprovalRequest["status"], string> = {
   pending: "Waiting",
@@ -98,7 +106,9 @@ export function HomeScreen({
   const { colors } = useTheme();
   const isAndroid = Platform.OS === "android";
   const hasFiles = selectedFiles.length > 0;
-  const activeTransfers = transfers.filter((job) => isActiveTransfer(job.status));
+  const activeTransfers = transfers.filter((job) =>
+    isActiveTransfer(job.status),
+  );
   const [storedRecent, setStoredRecent] = React.useState<TransferJob[]>([]);
   React.useEffect(() => {
     if (!Platform.isTV) return;
@@ -106,15 +116,26 @@ export function HomeScreen({
     void getTransferHistory(3).then((jobs) => {
       if (mounted) setStoredRecent(jobs);
     });
-    return () => { mounted = false; };
+    return () => {
+      mounted = false;
+    };
   }, []);
-  const liveRecent = Platform.isTV ? transfers.filter((job) =>
-    job.toDeviceName === "This Device" && job.fileResults?.some((file) => file.savedUri),
-  ) : [];
-  const recentReceived = [...liveRecent, ...storedRecent.filter((job) =>
-    !liveRecent.some((liveJob) => liveJob.id === job.id),
-  )].slice(0, 3);
-  const pendingApprovals = approvals.filter((approval) => approval.status === "pending");
+  const liveRecent = Platform.isTV
+    ? transfers.filter(
+        (job) =>
+          job.toDeviceName === "This Device" &&
+          job.fileResults?.some((file) => file.savedUri),
+      )
+    : [];
+  const recentReceived = [
+    ...liveRecent,
+    ...storedRecent.filter(
+      (job) => !liveRecent.some((liveJob) => liveJob.id === job.id),
+    ),
+  ].slice(0, 3);
+  const pendingApprovals = approvals.filter(
+    (approval) => approval.status === "pending",
+  );
   const totalSelectedBytes = selectedFiles.reduce(
     (total, file) => total + file.sizeBytes,
     0,
@@ -126,9 +147,19 @@ export function HomeScreen({
       contentContainerStyle={{ paddingBottom: isAndroid ? SPACING.md : 100 }}
     >
       {Platform.isTV && (
-        <React.Suspense fallback={<Text style={{ color: colors.textSecondary }}>Loading pairing code…</Text>}>
+        <React.Suspense
+          fallback={
+            <Text style={{ color: colors.textSecondary }}>
+              Loading pairing code…
+            </Text>
+          }
+        >
           <TvPairingPanel
-            receivingStatus={activeTransfers.some((job) => job.toDeviceName === "This Device") ? "Receiving files" : "Ready to receive"}
+            receivingStatus={
+              activeTransfers.some((job) => job.toDeviceName === "This Device")
+                ? "Receiving files"
+                : "Ready to receive"
+            }
             footer={
               <FocusablePressable
                 hasTVPreferredFocus={preferTVHistoryControl}
@@ -143,9 +174,15 @@ export function HomeScreen({
       )}
       {Platform.isTV && recentReceived.length > 0 && (
         <GlassCard style={S.tvStatusCard} accentBorder>
-          <Text style={[S.tvStatusTitle, { color: colors.textPrimary }]}>Recent files on {receiverDeviceName}</Text>
+          <Text style={[S.tvStatusTitle, { color: colors.textPrimary }]}>
+            Recent files on {receiverDeviceName}
+          </Text>
           {recentReceived.map((job) => (
-            <Text key={job.id} style={[S.tvStatusSub, { color: colors.textSecondary }]} numberOfLines={1}>
+            <Text
+              key={job.id}
+              style={[S.tvStatusSub, { color: colors.textSecondary }]}
+              numberOfLines={1}
+            >
               {job.fileNames.join(", ")}
             </Text>
           ))}
@@ -161,11 +198,16 @@ export function HomeScreen({
                   {discoveryEnabled ? "Nearby sharing is on" : "Receive a file"}
                 </Text>
                 <Text style={[S.selectionSub, { color: colors.textSecondary }]}>
-                  {discoveryEnabled ? discoveryStatus : "Make this device discoverable to nearby senders."}
+                  {discoveryEnabled
+                    ? discoveryStatus
+                    : "Make this device discoverable to nearby senders."}
                 </Text>
               </View>
               {!discoveryEnabled && (
-                <FocusablePressable onPress={onEnableReceiving} style={S.approvalBtn}>
+                <FocusablePressable
+                  onPress={onEnableReceiving}
+                  style={S.approvalBtn}
+                >
                   <Text style={{ color: colors.accent }}>Enable</Text>
                 </FocusablePressable>
               )}
@@ -181,7 +223,9 @@ export function HomeScreen({
               <View style={S.btnIcon}>
                 <Plus size={32} color="#FFF" strokeWidth={2.5} />
               </View>
-              <Text style={S.btnLabel}>{isAndroid ? "Send" : "Send Files"}</Text>
+              <Text style={S.btnLabel}>
+                {isAndroid ? "Send" : "Send Files"}
+              </Text>
             </FocusablePressable>
           )}
 
@@ -198,7 +242,11 @@ export function HomeScreen({
             ]}
           >
             <View style={S.btnIcon}>
-              {isAndroid ? <Download size={32} color={colors.textPrimary} /> : <Camera size={32} color={colors.textPrimary} strokeWidth={2} />}
+              {isAndroid ? (
+                <Download size={32} color={colors.textPrimary} />
+              ) : (
+                <Camera size={32} color={colors.textPrimary} strokeWidth={2} />
+              )}
             </View>
             <Text style={[S.btnLabel, { color: colors.textPrimary }]}>
               {isAndroid ? "Receive" : "Scan code"}
@@ -218,7 +266,10 @@ export function HomeScreen({
                 {selectedFiles.length} item{selectedFiles.length > 1 ? "s" : ""}{" "}
                 ready
               </Text>
-              <FocusablePressable accessibilityLabel="Clear selected files" onPress={onClearFiles}>
+              <FocusablePressable
+                accessibilityLabel="Clear selected files"
+                onPress={onClearFiles}
+              >
                 <X size={18} color={colors.error} />
               </FocusablePressable>
             </View>
@@ -234,7 +285,11 @@ export function HomeScreen({
                 isSending && { opacity: 0.75 },
               ]}
             >
-              <Send size={18} color="#FFF" />
+              {isSending ? (
+                <CrossBeamActivity size={22} />
+              ) : (
+                <Send size={18} color="#FFF" />
+              )}
               <Text style={S.sendNowText}>
                 {isSending ? "Sending..." : "Send Now"}
               </Text>
@@ -242,17 +297,22 @@ export function HomeScreen({
           </GlassCard>
         )}
 
-        {transferStatus && !transferError && (!isAndroid || activeTransfers.length === 0) && (
-          <GlassCard animate style={S.transferStatusCard} accentBorder>
-            <Text style={[S.transferStatusText, { color: colors.accent }]}>
-              {transferStatus}
-            </Text>
-          </GlassCard>
-        )}
+        {transferStatus &&
+          !transferError &&
+          (!isAndroid || activeTransfers.length === 0) && (
+            <GlassCard animate style={S.transferStatusCard} accentBorder>
+              <Text style={[S.transferStatusText, { color: colors.accent }]}>
+                {transferStatus}
+              </Text>
+            </GlassCard>
+          )}
 
         {transferError && (
           <GlassCard animate padding={SPACING.sm} style={S.transferErrorCard}>
-            <Text accessibilityLiveRegion="polite" style={[S.transferErrorText, { color: colors.textPrimary }]}>
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[S.transferErrorText, { color: colors.textPrimary }]}
+            >
               {transferError}
             </Text>
           </GlassCard>
@@ -352,80 +412,84 @@ export function HomeScreen({
         </View>
       )}
 
-      {(!Platform.isTV || hasFiles) && <View style={S.section}>
-        <View style={S.sectionHeader}>
-          <Text style={[S.sectionTitle, { color: colors.textPrimary }]}>
-            Nearby devices
-          </Text>
-          <FocusablePressable onPress={onStartDiscovery}>
-            <Text style={[S.actionLink, { color: colors.accent }]}>
-              {isRefreshing
-                ? "Refreshing"
-                : discoveryEnabled
-                  ? "Refresh"
-                  : "Find devices"}
+      {(!Platform.isTV || hasFiles) && (
+        <View style={S.section}>
+          <View style={S.sectionHeader}>
+            <Text style={[S.sectionTitle, { color: colors.textPrimary }]}>
+              Nearby devices
             </Text>
-          </FocusablePressable>
-        </View>
-
-        {devices.length === 0 ? (
-          <GlassCard style={S.emptyCard}>
-            <View style={S.emptyContent}>
-              <Text style={[S.emptyText, { color: colors.textSecondary }]}>
-                {discoveryEnabled
-                  ? "No devices found yet."
-                  : "Find a device to start sharing."}
+            <FocusablePressable onPress={onStartDiscovery}>
+              <Text style={[S.actionLink, { color: colors.accent }]}>
+                {isRefreshing
+                  ? "Refreshing"
+                  : discoveryEnabled
+                    ? "Refresh"
+                    : "Find devices"}
               </Text>
-              {!discoveryEnabled && (
+            </FocusablePressable>
+          </View>
+
+          {devices.length === 0 ? (
+            <GlassCard style={S.emptyCard}>
+              <View style={S.emptyContent}>
+                <Text style={[S.emptyText, { color: colors.textSecondary }]}>
+                  {discoveryEnabled
+                    ? "No devices found yet."
+                    : "Find a device to start sharing."}
+                </Text>
+                {!discoveryEnabled && (
+                  <FocusablePressable
+                    onPress={onStartDiscovery}
+                    style={[S.emptyButton, { backgroundColor: colors.accent }]}
+                  >
+                    <RefreshCcw size={14} color="#FFFFFF" strokeWidth={4} />
+                    <Text style={S.emptyButtonText}>Find devices</Text>
+                  </FocusablePressable>
+                )}
+              </View>
+            </GlassCard>
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={S.deviceList}
+            >
+              {devices.map((device) => (
                 <FocusablePressable
-                  onPress={onStartDiscovery}
-                  style={[S.emptyButton, { backgroundColor: colors.accent }]}
+                  key={device.id}
+                  disabled={Platform.isTV && !hasFiles}
+                  onPress={() => onStartTransfer(device.id)}
+                  style={S.deviceCard}
                 >
-                  <RefreshCcw size={14} color="#FFFFFF" strokeWidth={4} />
-                  <Text style={S.emptyButtonText}>Find devices</Text>
+                  <View
+                    style={[S.deviceAvatar, { backgroundColor: colors.accent }]}
+                  >
+                    <DeviceIcon platform={device.platform} />
+                  </View>
+                  <Text
+                    style={[S.deviceName, { color: colors.textPrimary }]}
+                    numberOfLines={1}
+                  >
+                    {device.name}
+                  </Text>
+                  <Text style={[S.deviceStatus, { color: colors.textMuted }]}>
+                    {isAndroid
+                      ? deviceReadinessLabel(device)
+                      : (device.statusMessage ??
+                        (device.isTransferReady
+                          ? "Ready"
+                          : device.availability === "connecting"
+                            ? "Connecting"
+                            : device.connection === "wifi-direct"
+                              ? "Tap to connect"
+                              : "Discovery only"))}
+                  </Text>
                 </FocusablePressable>
-              )}
-            </View>
-          </GlassCard>
-        ) : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={S.deviceList}
-          >
-            {devices.map((device) => (
-              <FocusablePressable
-                key={device.id}
-                disabled={Platform.isTV && !hasFiles}
-                onPress={() => onStartTransfer(device.id)}
-                style={S.deviceCard}
-              >
-                <View
-                  style={[S.deviceAvatar, { backgroundColor: colors.accent }]}
-                >
-                  <DeviceIcon platform={device.platform} />
-                </View>
-                <Text
-                  style={[S.deviceName, { color: colors.textPrimary }]}
-                  numberOfLines={1}
-                >
-                  {device.name}
-                </Text>
-                <Text style={[S.deviceStatus, { color: colors.textMuted }]}>
-                  {isAndroid ? deviceReadinessLabel(device) : device.statusMessage ??
-                    (device.isTransferReady
-                      ? "Ready"
-                      : device.availability === "connecting"
-                        ? "Connecting"
-                        : device.connection === "wifi-direct"
-                          ? "Tap to connect"
-                          : "Discovery only")}
-                </Text>
-              </FocusablePressable>
-            ))}
-          </ScrollView>
-        )}
-      </View>}
+              ))}
+            </ScrollView>
+          )}
+        </View>
+      )}
 
       {!isAndroid && activeTransfers.length > 0 && (
         <View style={S.section}>
@@ -435,6 +499,7 @@ export function HomeScreen({
           {activeTransfers.map((job) => (
             <GlassCard key={job.id} style={S.jobCard}>
               <View style={S.jobInfo}>
+                <TransferActivity job={job} size={23} />
                 <Text
                   style={[S.jobName, { color: colors.textPrimary }]}
                   numberOfLines={1}
@@ -442,17 +507,13 @@ export function HomeScreen({
                   {job.fileNames[0] || "Incoming files"}
                 </Text>
                 <Text style={[S.jobProgress, { color: colors.accent }]}>
-                  {isAndroid ? transferPhaseLabel(job) : job.status === "queued"
-                    ? "Preparing…"
-                    : job.status === "paused"
-                      ? "Paused"
-                      : (job.totalBytes ?? 0) > 0 && job.bytesTransferred === job.totalBytes
-                        ? "Verifying and saving…"
-                        : `${job.progress}%`}
+                  {transferPhaseLabel(job)}
                 </Text>
               </View>
               <Text style={{ color: colors.textSecondary }}>
-                {job.fromDeviceName === "This Device" ? `To ${job.toDeviceName}` : `From ${job.fromDeviceName}`}
+                {job.fromDeviceName === "This Device"
+                  ? `To ${job.toDeviceName}`
+                  : `From ${job.fromDeviceName}`}
               </Text>
               <View
                 style={S.progressTrack}
@@ -483,32 +544,37 @@ export function HomeScreen({
         </View>
       )}
 
-      {!isAndroid && <View style={S.quickLinks}>
-        <FocusablePressable
-          onPress={() => onGoToTab("history")}
-          style={S.linkItem}
-        >
-          <View style={[S.linkIcon, { backgroundColor: colors.surfaceHover }]}>
-            <History size={20} color={colors.textPrimary} />
-          </View>
-          <Text style={[S.linkLabel, { color: colors.textSecondary }]}>
-            History
-          </Text>
-        </FocusablePressable>
+      {!isAndroid && (
+        <View style={S.quickLinks}>
+          <FocusablePressable
+            onPress={() => onGoToTab("history")}
+            style={S.linkItem}
+          >
+            <View
+              style={[S.linkIcon, { backgroundColor: colors.surfaceHover }]}
+            >
+              <History size={20} color={colors.textPrimary} />
+            </View>
+            <Text style={[S.linkLabel, { color: colors.textSecondary }]}>
+              History
+            </Text>
+          </FocusablePressable>
 
-        <FocusablePressable
-          onPress={() => onGoToTab("settings")}
-          style={S.linkItem}
-        >
-          <View style={[S.linkIcon, { backgroundColor: colors.surfaceHover }]}>
-            <Settings size={20} color={colors.textPrimary} />
-          </View>
-          <Text style={[S.linkLabel, { color: colors.textSecondary }]}>
-            Settings
-          </Text>
-        </FocusablePressable>
-
-      </View>}
+          <FocusablePressable
+            onPress={() => onGoToTab("settings")}
+            style={S.linkItem}
+          >
+            <View
+              style={[S.linkIcon, { backgroundColor: colors.surfaceHover }]}
+            >
+              <Settings size={20} color={colors.textPrimary} />
+            </View>
+            <Text style={[S.linkLabel, { color: colors.textSecondary }]}>
+              Settings
+            </Text>
+          </FocusablePressable>
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -753,7 +819,7 @@ const S = StyleSheet.create({
   },
 
   jobCard: { gap: 8, marginBottom: SPACING.sm },
-  jobInfo: { flexDirection: "row", justifyContent: "space-between" },
+  jobInfo: { flexDirection: "row", alignItems: "center", gap: SPACING.xs },
   jobName: { fontSize: 14, fontWeight: "700", flex: 1 },
   jobProgress: { fontSize: 14, fontWeight: "800" },
   progressTrack: {

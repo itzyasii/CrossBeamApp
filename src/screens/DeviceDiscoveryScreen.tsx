@@ -1,2 +1,1 @@
-export { DiscoverScreen as DeviceDiscoveryScreen } from './DiscoverScreen';
-
+export { DiscoverScreen as DeviceDiscoveryScreen } from "./DiscoverScreen";

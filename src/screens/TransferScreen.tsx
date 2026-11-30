@@ -335,39 +335,38 @@ export function TransferScreen({
                 {(job.status === "queued" ||
                   job.status === "in-progress" ||
                   job.status === "paused") && (
-                <View style={S.jobActions}>
-                  <Pressable
-                    onPress={() => onPauseResume(job.id)}
-                    style={[S.jobBtn, { borderColor: colors.border }]}
-                  >
-                    <Pause
-                      size={15}
-                      color={colors.textSecondary}
-                      strokeWidth={2.4}
-                    />
-                    <Text
-                      style={[S.jobBtnText, { color: colors.textSecondary }]}
+                  <View style={S.jobActions}>
+                    <Pressable
+                      onPress={() => onPauseResume(job.id)}
+                      style={[S.jobBtn, { borderColor: colors.border }]}
                     >
-                      {job.status === "paused" ? "Resume" : "Pause"}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => onCancel(job.id)}
-                    style={[S.jobBtn, { borderColor: `${colors.error}40` }]}
-                  >
-                    <X size={15} color={colors.error} strokeWidth={2.4} />
-                    <Text style={[S.jobBtnText, { color: colors.error }]}>
-                      Cancel
-                    </Text>
-                  </Pressable>
-                </View>
+                      <Pause
+                        size={15}
+                        color={colors.textSecondary}
+                        strokeWidth={2.4}
+                      />
+                      <Text
+                        style={[S.jobBtnText, { color: colors.textSecondary }]}
+                      >
+                        {job.status === "paused" ? "Resume" : "Pause"}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => onCancel(job.id)}
+                      style={[S.jobBtn, { borderColor: `${colors.error}40` }]}
+                    >
+                      <X size={15} color={colors.error} strokeWidth={2.4} />
+                      <Text style={[S.jobBtnText, { color: colors.error }]}>
+                        Cancel
+                      </Text>
+                    </Pressable>
+                  </View>
                 )}
               </GlassCard>
             );
           })}
         </>
       )}
-
     </View>
   );
 }

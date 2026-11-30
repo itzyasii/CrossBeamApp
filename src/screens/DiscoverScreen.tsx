@@ -1,16 +1,41 @@
-import React, { useEffect, useRef } from 'react';
-import { ActivityIndicator, Animated, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import Reanimated, { FadeIn, FadeInDown, FadeOut, LinearTransition, ReduceMotion } from 'react-native-reanimated';
-import { Radar, RefreshCcw, ScanLine, Send, ShieldCheck, Smartphone, Tablet, Tv, Wifi } from 'lucide-react-native';
+import React, { useEffect, useRef } from "react";
+import {
+  Animated,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import Reanimated, {
+  FadeIn,
+  FadeInDown,
+  FadeOut,
+  LinearTransition,
+  ReduceMotion,
+} from "react-native-reanimated";
+import {
+  Radar,
+  RefreshCcw,
+  ScanLine,
+  Send,
+  ShieldCheck,
+  Smartphone,
+  Tablet,
+  Tv,
+  Wifi,
+} from "lucide-react-native";
 
-import { GlassCard } from '@/components/GlassCard';
-import { useTheme } from '@/hooks/useTheme';
-import { gradients, FONT_SIZE, RADIUS, SPACING } from '@/theme/colors';
-import { Device } from '@/types/domain';
-import { FocusablePressable } from '@/components/FocusablePressable';
-import { canSendTo, deviceReadinessLabel } from '@/utils/deviceReadiness';
-import { easeOut, MOTION, useMotion } from '@/theme/motion';
+import { GlassCard } from "@/components/GlassCard";
+import { CrossBeamActivity } from "@/components/CrossBeamActivity";
+import { useTheme } from "@/hooks/useTheme";
+import { gradients, FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
+import { Device } from "@/types/domain";
+import { FocusablePressable } from "@/components/FocusablePressable";
+import { canSendTo, deviceReadinessLabel } from "@/utils/deviceReadiness";
+import { easeOut, MOTION, useMotion } from "@/theme/motion";
 
 export type NearbyDevicesProps = {
   devices: Device[];
@@ -25,31 +50,50 @@ export type NearbyDevicesProps = {
   discoveryError?: string | null;
 };
 
-const COPY_ENTER = FadeIn.duration(MOTION.fade).reduceMotion(ReduceMotion.System);
+const COPY_ENTER = FadeIn.duration(MOTION.fade).reduceMotion(
+  ReduceMotion.System,
+);
 const COPY_EXIT = FadeOut.duration(100).reduceMotion(ReduceMotion.System);
-const DEVICE_ENTER = FadeInDown.duration(MOTION.reveal).withInitialValues({ opacity: 0, transform: [{ translateY: 5 }] }).reduceMotion(ReduceMotion.System);
-const DISCOVERY_LAYOUT = LinearTransition.duration(MOTION.reveal).reduceMotion(ReduceMotion.System);
+const DEVICE_ENTER = FadeInDown.duration(MOTION.reveal)
+  .withInitialValues({ opacity: 0, transform: [{ translateY: 5 }] })
+  .reduceMotion(ReduceMotion.System);
+const DISCOVERY_LAYOUT = LinearTransition.duration(MOTION.reveal).reduceMotion(
+  ReduceMotion.System,
+);
 
-const platformLabel: Record<Device['platform'], string> = {
-  android: 'Android Phone',
-  ios: 'iPhone / iPad',
-  'android-tv': 'Android TV',
+const platformLabel: Record<Device["platform"], string> = {
+  android: "Android Phone",
+  ios: "iPhone / iPad",
+  "android-tv": "Android TV",
 };
 
-const PlatformIcon = ({ platform, trusted }: { platform: Device['platform']; trusted?: boolean }) => {
+const PlatformIcon = ({
+  platform,
+  trusted,
+}: {
+  platform: Device["platform"];
+  trusted?: boolean;
+}) => {
   const { colors } = useTheme();
-  const Icon = platform === 'android-tv' ? Tv : platform === 'ios' ? Tablet : Smartphone;
+  const Icon =
+    platform === "android-tv" ? Tv : platform === "ios" ? Tablet : Smartphone;
   return (
     <View
       style={[
         S.deviceIconBox,
         {
-          backgroundColor: trusted ? colors.accentHighlight : colors.surfaceHover,
+          backgroundColor: trusted
+            ? colors.accentHighlight
+            : colors.surfaceHover,
           borderColor: trusted ? colors.borderAccent : colors.border,
         },
       ]}
     >
-      <Icon size={26} color={trusted ? colors.accentLight : colors.textSecondary} strokeWidth={2.2} />
+      <Icon
+        size={26}
+        color={trusted ? colors.accentLight : colors.textSecondary}
+        strokeWidth={2.2}
+      />
     </View>
   );
 };
@@ -63,8 +107,16 @@ const PulseDot = ({ active }: { active: boolean }) => {
     if (!active || reduceMotion) return undefined;
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(s, { toValue: 1.8, duration: 750, useNativeDriver: true }),
-        Animated.timing(s, { toValue: 1, duration: 750, useNativeDriver: true }),
+        Animated.timing(s, {
+          toValue: 1.8,
+          duration: 750,
+          useNativeDriver: true,
+        }),
+        Animated.timing(s, {
+          toValue: 1,
+          duration: 750,
+          useNativeDriver: true,
+        }),
       ]),
     );
     loop.start();
@@ -79,50 +131,39 @@ const PulseDot = ({ active }: { active: boolean }) => {
             S.pulseHalo,
             {
               backgroundColor: colors.success,
-              opacity: s.interpolate({ inputRange: [1, 1.8], outputRange: [0.4, 0] }),
+              opacity: s.interpolate({
+                inputRange: [1, 1.8],
+                outputRange: [0.4, 0],
+              }),
               transform: [{ scale: s }],
             },
           ]}
         />
       )}
-      <View style={[S.pulseCore, { backgroundColor: active ? colors.success : colors.textMuted }]} />
+      <View
+        style={[
+          S.pulseCore,
+          { backgroundColor: active ? colors.success : colors.textMuted },
+        ]}
+      />
     </View>
   );
 };
 
-const RadarSweep = ({ active }: { active: boolean }) => {
-  const rotate = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (!active) {
-      rotate.setValue(0);
-      return undefined;
-    }
-    const loop = Animated.loop(Animated.timing(rotate, { toValue: 1, duration: 2200, useNativeDriver: true }));
-    loop.start();
-    return () => loop.stop();
-  }, [active, rotate]);
-
-  const spin = rotate.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
-
+const DiscoveryMark = ({ searching }: { searching: boolean }) => {
   return (
     <View style={S.radar}>
       {[76, 126, 176, 226].map((r) => (
-        <View key={r} style={[S.radarRing, { width: r, height: r, borderRadius: r / 2 }]} />
+        <View
+          key={r}
+          style={[S.radarRing, { width: r, height: r, borderRadius: r / 2 }]}
+        />
       ))}
-      <Animated.View
-        style={[
-          StyleSheet.absoluteFill,
-          {
-            alignItems: 'center',
-            opacity: active ? 1 : 0.28,
-            transform: [{ rotate: spin }],
-          },
-        ]}
-      >
-        <LinearGradient colors={['rgba(192,193,255,0.45)', 'transparent']} style={S.radarBeam} />
-      </Animated.View>
-      <View style={S.radarCore} />
+      {searching ? (
+        <CrossBeamActivity size={94} />
+      ) : (
+        <View style={S.radarCore} />
+      )}
     </View>
   );
 };
@@ -159,14 +200,16 @@ const DeviceRow = ({
     return () => entrance.stop();
   }, [animate, fade, index]);
 
-  const canConnect = compact ? canSendTo(device) : device.isTransferReady || device.connection === 'wifi-direct';
+  const canConnect = compact
+    ? canSendTo(device)
+    : device.isTransferReady || device.connection === "wifi-direct";
   const stateLabel = device.isTransferReady
-    ? 'Ready'
-    : device.availability === 'connecting'
-      ? 'Connecting'
-      : device.connection === 'wifi-direct'
-        ? 'Connect'
-        : 'Not ready';
+    ? "Ready"
+    : device.availability === "connecting"
+      ? "Connecting"
+      : device.connection === "wifi-direct"
+        ? "Connect"
+        : "Not ready";
   return (
     <Animated.View style={animate ? { opacity: fade } : undefined}>
       <GlassCard padding={SPACING.md}>
@@ -174,42 +217,84 @@ const DeviceRow = ({
           <PlatformIcon platform={device.platform} trusted={device.isTrusted} />
           <View style={S.deviceInfo}>
             <View style={S.nameLine}>
-              <Text style={[S.deviceName, { color: colors.textPrimary }]} numberOfLines={1}>
+              <Text
+                style={[S.deviceName, { color: colors.textPrimary }]}
+                numberOfLines={1}
+              >
                 {device.name}
               </Text>
               {device.isTrusted && (
-                <View style={[S.trusted, { backgroundColor: colors.successMuted, borderColor: `${colors.success}55` }]}>
-                  <ShieldCheck size={12} color={colors.success} strokeWidth={2.5} />
-                  <Text style={[S.trustedText, { color: colors.success }]}>SAVED</Text>
+                <View
+                  style={[
+                    S.trusted,
+                    {
+                      backgroundColor: colors.successMuted,
+                      borderColor: `${colors.success}55`,
+                    },
+                  ]}
+                >
+                  <ShieldCheck
+                    size={12}
+                    color={colors.success}
+                    strokeWidth={2.5}
+                  />
+                  <Text style={[S.trustedText, { color: colors.success }]}>
+                    SAVED
+                  </Text>
                 </View>
               )}
             </View>
-            <Text style={[S.deviceMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+            <Text
+              style={[S.deviceMeta, { color: colors.textSecondary }]}
+              numberOfLines={1}
+            >
               {platformLabel[device.platform]}
             </Text>
-            <Text style={[S.routeStatus, { color: colors.textMuted }]} numberOfLines={2}>
-              {compact ? deviceReadinessLabel(device) : device.statusMessage ?? stateLabel}
+            <Text
+              style={[S.routeStatus, { color: colors.textMuted }]}
+              numberOfLines={2}
+            >
+              {compact
+                ? deviceReadinessLabel(device)
+                : (device.statusMessage ?? stateLabel)}
             </Text>
           </View>
           {!compact && <PulseDot active={Boolean(device.isTransferReady)} />}
-          {onSelectDevice && <FocusablePressable
-            onPress={() => onSelectDevice?.(device.id)}
-            disabled={!canConnect || device.availability === 'connecting'}
-            style={[
-              S.sendButton,
-              {
-                backgroundColor: device.isTransferReady ? colors.accent : colors.surfaceHover,
-                borderColor: colors.border,
-                opacity: canConnect ? 1 : 0.55,
-              },
-            ]}
-            accessibilityRole="button"
-          >
-            <Send size={14} color={device.isTransferReady ? '#FFFFFF' : colors.textPrimary} strokeWidth={2.5} />
-            <Text style={[S.sendText, { color: device.isTransferReady ? '#FFFFFF' : colors.textPrimary }]}>
-              {compact && device.isTransferReady ? 'Send' : stateLabel}
-            </Text>
-          </FocusablePressable>}
+          {onSelectDevice && (
+            <FocusablePressable
+              onPress={() => onSelectDevice?.(device.id)}
+              disabled={!canConnect || device.availability === "connecting"}
+              style={[
+                S.sendButton,
+                {
+                  backgroundColor: device.isTransferReady
+                    ? colors.accent
+                    : colors.surfaceHover,
+                  borderColor: colors.border,
+                  opacity: canConnect ? 1 : 0.55,
+                },
+              ]}
+              accessibilityRole="button"
+            >
+              <Send
+                size={14}
+                color={device.isTransferReady ? "#FFFFFF" : colors.textPrimary}
+                strokeWidth={2.5}
+              />
+              <Text
+                style={[
+                  S.sendText,
+                  {
+                    color: device.isTransferReady
+                      ? "#FFFFFF"
+                      : colors.textPrimary,
+                  },
+                ]}
+              >
+                {compact && device.isTransferReady ? "Send" : stateLabel}
+              </Text>
+            </FocusablePressable>
+          )}
         </View>
       </GlassCard>
     </Animated.View>
@@ -218,7 +303,10 @@ const DeviceRow = ({
 
 export function DiscoverScreen(props: NearbyDevicesProps) {
   return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={S.scroll}>
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={S.scroll}
+    >
       <NearbyDevicesSection {...props} />
     </ScrollView>
   );
@@ -238,53 +326,86 @@ export function NearbyDevicesSection({
 }: NearbyDevicesProps) {
   const { colors } = useTheme();
   const { reduceMotion } = useMotion();
-  const radarActive = isRefreshing && !reduceMotion;
-  const phase = isRefreshing ? 'searching'
-    : nearbyAccessMissing ? 'permission'
-      : !discoveryEnabled ? 'idle'
-        : discoveryError ? 'error'
-          : devices.length ? 'found' : 'empty';
-  const searchLabel = phase === 'searching'
-    ? 'Searching…'
-    : phase === 'permission' ? 'Allow nearby access' : phase === 'idle' ? 'Find devices' : 'Search again';
-  const nearbyHint = phase === 'searching'
-    ? 'Keep CrossBeam open on both devices.'
-    : phase === 'permission' && onScanQr
-      ? 'You can still scan a QR code on the same network.'
-      : discoveryEnabled ? statusMessage : 'Open CrossBeam on the other device.';
+  const phase = isRefreshing
+    ? "searching"
+    : nearbyAccessMissing
+      ? "permission"
+      : !discoveryEnabled
+        ? "idle"
+        : discoveryError
+          ? "error"
+          : devices.length
+            ? "found"
+            : "empty";
+  const searchLabel =
+    phase === "searching"
+      ? "Searching…"
+      : phase === "permission"
+        ? "Allow nearby access"
+        : phase === "idle"
+          ? "Find devices"
+          : "Search again";
+  const nearbyHint =
+    phase === "searching"
+      ? "Keep CrossBeam open on both devices."
+      : phase === "permission" && onScanQr
+        ? "You can still scan a QR code on the same network."
+        : discoveryEnabled
+          ? statusMessage
+          : "Open CrossBeam on the other device.";
   const animateCompact = compact && !reduceMotion;
 
   return (
     <>
       {compact ? (
-        <Reanimated.View layout={animateCompact ? DISCOVERY_LAYOUT : undefined} style={S.nearbySection}>
-          <Text accessibilityRole="header" style={[S.sectionTitle, { color: colors.textPrimary }]}>Nearby devices</Text>
+        <Reanimated.View
+          layout={animateCompact ? DISCOVERY_LAYOUT : undefined}
+          style={S.nearbySection}
+        >
+          <Text
+            accessibilityRole="header"
+            style={[S.sectionTitle, { color: colors.textPrimary }]}
+          >
+            Nearby devices
+          </Text>
           <GlassCard accentBorder>
             <View style={S.discoveryActions}>
               <View accessibilityLiveRegion="polite">
                 <Reanimated.View
                   key={phase}
-                  entering={animateCompact && phase !== 'idle' ? COPY_ENTER : undefined}
+                  entering={
+                    animateCompact && phase !== "idle" ? COPY_ENTER : undefined
+                  }
                   exiting={animateCompact ? COPY_EXIT : undefined}
                 >
-                  <Text style={[S.discoveryHint, { color: colors.textSecondary }]}>{nearbyHint}</Text>
+                  <Text
+                    style={[S.discoveryHint, { color: colors.textSecondary }]}
+                  >
+                    {nearbyHint}
+                  </Text>
                 </Reanimated.View>
               </View>
               <FocusablePressable
-                onPress={() => { if (!isRefreshing) onRefresh(); }}
+                onPress={() => {
+                  if (!isRefreshing) onRefresh();
+                }}
                 accessibilityState={{ busy: isRefreshing }}
                 style={[S.discoveryAction, { backgroundColor: colors.accent }]}
                 focusedStyle={{ borderColor: colors.textPrimary }}
               >
                 <View style={S.discoveryActionIcon}>
-                  {isRefreshing && !reduceMotion
-                    ? <ActivityIndicator color="#FFFFFF" size="small" />
-                    : <Radar size={18} color="#FFFFFF" />}
+                  {isRefreshing ? (
+                    <CrossBeamActivity size={20} />
+                  ) : (
+                    <Radar size={18} color="#FFFFFF" />
+                  )}
                 </View>
                 <Reanimated.Text
                   key={searchLabel}
-                  entering={animateCompact && phase !== 'idle' ? COPY_ENTER : undefined}
-                  style={[S.discoveryActionText, { color: '#FFFFFF' }]}
+                  entering={
+                    animateCompact && phase !== "idle" ? COPY_ENTER : undefined
+                  }
+                  style={[S.discoveryActionText, { color: "#FFFFFF" }]}
                 >
                   {searchLabel}
                 </Reanimated.Text>
@@ -292,15 +413,37 @@ export function NearbyDevicesSection({
               {onScanQr && (
                 <FocusablePressable
                   onPress={onScanQr}
-                  style={[S.discoveryAction, { backgroundColor: colors.surfaceHover, borderColor: colors.borderStrong }]}
+                  style={[
+                    S.discoveryAction,
+                    {
+                      backgroundColor: colors.surfaceHover,
+                      borderColor: colors.borderStrong,
+                    },
+                  ]}
                 >
                   <ScanLine size={18} color={colors.textPrimary} />
-                  <Text style={[S.discoveryActionText, { color: colors.textPrimary }]}>Scan QR code</Text>
+                  <Text
+                    style={[
+                      S.discoveryActionText,
+                      { color: colors.textPrimary },
+                    ]}
+                  >
+                    Scan QR code
+                  </Text>
                 </FocusablePressable>
               )}
               {nearbyAccessMissing && (
-                <FocusablePressable onPress={() => { void Linking.openSettings().catch(() => {}); }} style={S.settingsAction}>
-                  <Text style={[S.discoveryHint, { color: colors.textPrimary }]}>Open Android settings</Text>
+                <FocusablePressable
+                  onPress={() => {
+                    void Linking.openSettings().catch(() => {});
+                  }}
+                  style={S.settingsAction}
+                >
+                  <Text
+                    style={[S.discoveryHint, { color: colors.textPrimary }]}
+                  >
+                    Open Android settings
+                  </Text>
                 </FocusablePressable>
               )}
             </View>
@@ -309,30 +452,45 @@ export function NearbyDevicesSection({
       ) : (
         <GlassCard animate>
           <View style={S.scanBody}>
-            <RadarSweep active={radarActive} />
+            <DiscoveryMark searching={isRefreshing} />
             <Text style={[S.scanTitle, { color: colors.textPrimary }]}>
               {isRefreshing
-                ? 'Looking nearby…'
+                ? "Looking nearby…"
                 : discoveryEnabled
-                  ? 'Nearby devices'
-                  : 'Find a device'}
+                  ? "Nearby devices"
+                  : "Find a device"}
             </Text>
-            <Text style={[S.scanSub, { color: colors.textSecondary }]}>{statusMessage}</Text>
+            <Text style={[S.scanSub, { color: colors.textSecondary }]}>
+              {statusMessage}
+            </Text>
             <FocusablePressable onPress={onRefresh}>
-              <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={S.scanBtn}>
+              <LinearGradient
+                colors={gradients.primary}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={S.scanBtn}
+              >
                 <RefreshCcw size={16} color="#FFFFFF" strokeWidth={2.5} />
                 <Text style={S.scanBtnText}>
-                  {nearbyAccessMissing ? 'Allow nearby access' : isRefreshing
-                    ? 'Looking…'
-                    : discoveryEnabled
-                      ? 'Look again'
-                      : 'Find devices'}
+                  {nearbyAccessMissing
+                    ? "Allow nearby access"
+                    : isRefreshing
+                      ? "Looking…"
+                      : discoveryEnabled
+                        ? "Look again"
+                        : "Find devices"}
                 </Text>
               </LinearGradient>
             </FocusablePressable>
             {nearbyAccessMissing && (
-              <FocusablePressable onPress={() => { void Linking.openSettings().catch(() => {}); }}>
-                <Text style={{ color: colors.accent }}>Open Android settings</Text>
+              <FocusablePressable
+                onPress={() => {
+                  void Linking.openSettings().catch(() => {});
+                }}
+              >
+                <Text style={{ color: colors.accent }}>
+                  Open Android settings
+                </Text>
               </FocusablePressable>
             )}
           </View>
@@ -340,46 +498,66 @@ export function NearbyDevicesSection({
       )}
 
       {devices.length === 0 ? (
-        !compact && <GlassCard>
-          <View style={S.empty}>
-            <Wifi size={42} color={colors.accentLight} strokeWidth={2.1} />
-            <Text style={[S.emptyTitle, { color: colors.textPrimary }]}>
-              {discoveryEnabled ? 'No devices found' : 'Ready when you are'}
-            </Text>
-            <Text style={[S.emptySub, { color: colors.textSecondary }]}>
-              {discoveryEnabled
-                ? 'Keep both devices nearby, unlocked, and open in CrossBeam.'
-                : 'Find phones, tablets, and TVs near you.'}
-            </Text>
-            {!discoveryEnabled && (
-              <Pressable onPress={onRefresh} accessibilityRole="button">
-                <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={S.emptyBtn}>
-                  <RefreshCcw size={14} color="#FFFFFF" strokeWidth={2.5} />
-                  <Text style={S.emptyBtnText}>Find devices</Text>
-                </LinearGradient>
-              </Pressable>
-            )}
-          </View>
-        </GlassCard>
+        !compact && (
+          <GlassCard>
+            <View style={S.empty}>
+              <Wifi size={42} color={colors.accentLight} strokeWidth={2.1} />
+              <Text style={[S.emptyTitle, { color: colors.textPrimary }]}>
+                {discoveryEnabled ? "No devices found" : "Ready when you are"}
+              </Text>
+              <Text style={[S.emptySub, { color: colors.textSecondary }]}>
+                {discoveryEnabled
+                  ? "Keep both devices nearby, unlocked, and open in CrossBeam."
+                  : "Find phones, tablets, and TVs near you."}
+              </Text>
+              {!discoveryEnabled && (
+                <Pressable onPress={onRefresh} accessibilityRole="button">
+                  <LinearGradient
+                    colors={gradients.primary}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={S.emptyBtn}
+                  >
+                    <RefreshCcw size={14} color="#FFFFFF" strokeWidth={2.5} />
+                    <Text style={S.emptyBtnText}>Find devices</Text>
+                  </LinearGradient>
+                </Pressable>
+              )}
+            </View>
+          </GlassCard>
+        )
       ) : (
         <View style={S.list}>
           {!compact && (
-            <Text style={[S.listHeader, { color: colors.textMuted }]}>FOUND · {devices.length}</Text>
+            <Text style={[S.listHeader, { color: colors.textMuted }]}>
+              FOUND · {devices.length}
+            </Text>
           )}
-          {devices.map((device, index) => compact ? (
-            <Reanimated.View
-              key={device.id}
-              entering={animateCompact ? DEVICE_ENTER : undefined}
-              layout={animateCompact ? DISCOVERY_LAYOUT : undefined}
-            >
-              <DeviceRow device={device} index={index} onSelectDevice={onSelectDevice} compact />
-            </Reanimated.View>
-          ) : (
-            <DeviceRow key={device.id} device={device} index={index} onSelectDevice={onSelectDevice} />
-          ))}
+          {devices.map((device, index) =>
+            compact ? (
+              <Reanimated.View
+                key={device.id}
+                entering={animateCompact ? DEVICE_ENTER : undefined}
+                layout={animateCompact ? DISCOVERY_LAYOUT : undefined}
+              >
+                <DeviceRow
+                  device={device}
+                  index={index}
+                  onSelectDevice={onSelectDevice}
+                  compact
+                />
+              </Reanimated.View>
+            ) : (
+              <DeviceRow
+                key={device.id}
+                device={device}
+                index={index}
+                onSelectDevice={onSelectDevice}
+              />
+            ),
+          )}
         </View>
       )}
-
     </>
   );
 }
@@ -387,104 +565,186 @@ export function NearbyDevicesSection({
 const S = StyleSheet.create({
   scroll: { gap: SPACING.md, paddingBottom: SPACING.md },
   nearbySection: { gap: SPACING.sm },
-  sectionTitle: { fontSize: FONT_SIZE.lg, fontWeight: '800' },
+  sectionTitle: { fontSize: FONT_SIZE.lg, fontWeight: "800" },
   discoveryActions: { gap: SPACING.sm, maxWidth: 420 },
   discoveryHint: { fontSize: FONT_SIZE.sm, lineHeight: 20 },
   discoveryAction: {
     minHeight: 46,
     borderWidth: 2,
-    borderColor: 'transparent',
+    borderColor: "transparent",
     borderRadius: RADIUS.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: SPACING.sm,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
   },
-  discoveryActionText: { fontSize: FONT_SIZE.base, fontWeight: '800', flexShrink: 1 },
-  discoveryActionIcon: { width: 20, alignItems: 'center' },
-  settingsAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: SPACING.sm, borderRadius: RADIUS.sm },
-  scanBody: { alignItems: 'center', gap: SPACING.md, paddingVertical: SPACING.sm },
+  discoveryActionText: {
+    fontSize: FONT_SIZE.base,
+    fontWeight: "800",
+    flexShrink: 1,
+  },
+  discoveryActionIcon: { width: 20, alignItems: "center" },
+  settingsAction: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: SPACING.sm,
+    borderRadius: RADIUS.sm,
+  },
+  scanBody: {
+    alignItems: "center",
+    gap: SPACING.md,
+    paddingVertical: SPACING.sm,
+  },
   statusPill: {
     minHeight: 30,
     borderRadius: RADIUS.full,
     borderWidth: 1,
     paddingHorizontal: SPACING.md,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: SPACING.xs,
   },
   statusDot: { width: 7, height: 7, borderRadius: 4 },
-  statusText: { fontSize: FONT_SIZE.xs, fontWeight: '900', textTransform: 'uppercase' },
-  scanTitle: { fontSize: FONT_SIZE.lg, fontWeight: '800', textAlign: 'center' },
-  scanSub: { fontSize: FONT_SIZE.sm, textAlign: 'center', lineHeight: 20, maxWidth: 300 },
+  statusText: {
+    fontSize: FONT_SIZE.xs,
+    fontWeight: "900",
+    textTransform: "uppercase",
+  },
+  scanTitle: { fontSize: FONT_SIZE.lg, fontWeight: "800", textAlign: "center" },
+  scanSub: {
+    fontSize: FONT_SIZE.sm,
+    textAlign: "center",
+    lineHeight: 20,
+    maxWidth: 300,
+  },
   scanBtn: {
     borderRadius: RADIUS.full,
     paddingHorizontal: SPACING.xxl,
     paddingVertical: SPACING.md,
     marginTop: SPACING.xs,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: SPACING.sm,
   },
-  scanBtnText: { color: '#fff', fontWeight: '800', fontSize: FONT_SIZE.base },
-  radar: { width: 226, height: 226, alignItems: 'center', justifyContent: 'center' },
-  radarRing: { position: 'absolute', borderWidth: 1, borderColor: 'rgba(192,193,255,0.16)' },
-  radarBeam: { width: 3, height: 112, borderRadius: 2 },
+  scanBtnText: { color: "#fff", fontWeight: "800", fontSize: FONT_SIZE.base },
+  radar: {
+    width: 226,
+    height: 226,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  radarRing: {
+    position: "absolute",
+    borderWidth: 1,
+    borderColor: "rgba(192,193,255,0.16)",
+  },
   radarCore: {
     width: 14,
     height: 14,
     borderRadius: 7,
-    backgroundColor: '#C0C1FF',
-    shadowColor: '#C0C1FF',
+    backgroundColor: "#C0C1FF",
+    shadowColor: "#C0C1FF",
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 1,
     shadowRadius: 16,
   },
-  pulseWrap: { width: 18, height: 18, alignItems: 'center', justifyContent: 'center' },
-  pulseHalo: { position: 'absolute', width: 14, height: 14, borderRadius: 7 },
+  pulseWrap: {
+    width: 18,
+    height: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pulseHalo: { position: "absolute", width: 14, height: 14, borderRadius: 7 },
   pulseCore: { width: 8, height: 8, borderRadius: 4 },
   list: { gap: SPACING.sm },
-  listHeader: { fontSize: FONT_SIZE.xs, fontWeight: '800', letterSpacing: 1.2, marginBottom: SPACING.xs },
-  deviceRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
-  deviceIconBox: { width: 48, height: 48, borderRadius: RADIUS.sm, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  listHeader: {
+    fontSize: FONT_SIZE.xs,
+    fontWeight: "800",
+    letterSpacing: 1.2,
+    marginBottom: SPACING.xs,
+  },
+  deviceRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
+  deviceIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   deviceInfo: { flex: 1, minWidth: 0 },
-  nameLine: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
-  deviceName: { fontSize: FONT_SIZE.base, fontWeight: '800', flexShrink: 1 },
-  deviceMeta: { fontSize: FONT_SIZE.xs, marginTop: 3, fontWeight: '700' },
-  routeStatus: { fontSize: 10, lineHeight: 14, marginTop: 3, fontWeight: '600' },
-  capabilityRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 6 },
+  nameLine: { flexDirection: "row", alignItems: "center", gap: SPACING.xs },
+  deviceName: { fontSize: FONT_SIZE.base, fontWeight: "800", flexShrink: 1 },
+  deviceMeta: { fontSize: FONT_SIZE.xs, marginTop: 3, fontWeight: "700" },
+  routeStatus: {
+    fontSize: 10,
+    lineHeight: 14,
+    marginTop: 3,
+    fontWeight: "600",
+  },
+  capabilityRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 4,
+    marginTop: 6,
+  },
   capabilityChip: {
-    overflow: 'hidden',
+    overflow: "hidden",
     borderWidth: 1,
     borderRadius: RADIUS.full,
     paddingHorizontal: 6,
     paddingVertical: 2,
     fontSize: 9,
-    fontWeight: '900',
+    fontWeight: "900",
   },
-  trusted: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, paddingVertical: 3, borderRadius: RADIUS.full, borderWidth: 1 },
-  trustedText: { fontSize: 9, fontWeight: '900' },
-  sendButton: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: RADIUS.sm, borderWidth: 1, paddingHorizontal: SPACING.sm },
-  sendText: { fontSize: FONT_SIZE.xs, fontWeight: '900' },
-  empty: { alignItems: 'center', gap: SPACING.sm, paddingVertical: SPACING.md },
-  emptyTitle: { fontSize: FONT_SIZE.md, fontWeight: '800' },
-  emptySub: { fontSize: FONT_SIZE.sm, textAlign: 'center', lineHeight: 20, maxWidth: 260 },
+  trusted: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+  },
+  trustedText: { fontSize: 9, fontWeight: "900" },
+  sendButton: {
+    minHeight: 38,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    paddingHorizontal: SPACING.sm,
+  },
+  sendText: { fontSize: FONT_SIZE.xs, fontWeight: "900" },
+  empty: { alignItems: "center", gap: SPACING.sm, paddingVertical: SPACING.md },
+  emptyTitle: { fontSize: FONT_SIZE.md, fontWeight: "800" },
+  emptySub: {
+    fontSize: FONT_SIZE.sm,
+    textAlign: "center",
+    lineHeight: 20,
+    maxWidth: 260,
+  },
   emptyBtn: {
     minHeight: 40,
     borderRadius: RADIUS.sm,
     paddingHorizontal: SPACING.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: SPACING.xs,
     marginTop: SPACING.xs,
   },
-  emptyBtnText: { color: '#FFFFFF', fontSize: FONT_SIZE.xs, fontWeight: '900' },
-  statsGrid: { flexDirection: 'row', gap: SPACING.md },
+  emptyBtnText: { color: "#FFFFFF", fontSize: FONT_SIZE.xs, fontWeight: "900" },
+  statsGrid: { flexDirection: "row", gap: SPACING.md },
   statCard: { flex: 1 },
-  statLabel: { fontSize: FONT_SIZE.xs, fontWeight: '900', letterSpacing: 1 },
-  statValue: { fontSize: FONT_SIZE.lg, fontWeight: '900', marginTop: SPACING.sm },
-  statSub: { fontSize: FONT_SIZE.xs, fontWeight: '700', marginTop: 2 },
+  statLabel: { fontSize: FONT_SIZE.xs, fontWeight: "900", letterSpacing: 1 },
+  statValue: {
+    fontSize: FONT_SIZE.lg,
+    fontWeight: "900",
+    marginTop: SPACING.sm,
+  },
+  statSub: { fontSize: FONT_SIZE.xs, fontWeight: "700", marginTop: 2 },
 });

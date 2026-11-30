@@ -1,0 +1,72 @@
+import React from "react";
+import { act, create } from "react-test-renderer";
+import { AppState } from "react-native";
+import { nativeCrossBeam } from "@/native/crossbeamNative";
+import { DevicePairingCode } from "../QRPairingScreen";
+
+jest.mock("react-native-qrcode-svg", () => "QrCode");
+jest.mock("../MobileQrScanner", () => ({ MobileQrScanner: "Scanner" }));
+jest.mock("@/components/CrossBeamActivity", () => ({ CrossBeamActivity: "Activity" }));
+jest.mock("@/components/CrossBeamLogo", () => ({ CrossBeamWordmark: "Wordmark" }));
+jest.mock("@/components/PairingFrame", () => ({
+  PairingFrame: ({ children }) => children,
+}));
+jest.mock("react-native-safe-area-context", () => ({
+  SafeAreaProvider: "SafeAreaProvider",
+  SafeAreaView: "SafeAreaView",
+}));
+jest.mock("@/hooks/useTheme", () => ({
+  useTheme: () => ({ colors: jest.requireActual("@/theme/colors").darkColors }),
+}));
+jest.mock("@/native/crossbeamNative", () => ({
+  nativeCrossBeam: { getPairingPayload: jest.fn() },
+}));
+
+let screen;
+let onAppState;
+const token = (character) => character.repeat(32);
+const payload = (character, expiresInMs) => ({
+  token: token(character),
+  expiresInMs,
+  expiresAt: Date.now() - 1,
+});
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.spyOn(AppState, "addEventListener").mockImplementation((event, handler) => {
+    onAppState = handler;
+    return { remove: jest.fn() };
+  });
+});
+
+afterEach(async () => {
+  if (screen) await act(async () => screen.unmount());
+  jest.useRealTimers();
+  jest.resetAllMocks();
+  jest.restoreAllMocks();
+});
+
+test("uses the advertised lifetime and swaps in a new code before expiration", async () => {
+  nativeCrossBeam.getPairingPayload
+    .mockResolvedValueOnce(payload("a", 12_000))
+    .mockResolvedValueOnce(payload("b", 600_000));
+
+  await act(async () => { screen = create(<DevicePairingCode mobile />); });
+  expect(screen.root.findByType("QrCode").props.value).toContain(token("a"));
+
+  await act(async () => jest.advanceTimersByTime(2_000));
+  expect(screen.root.findByType("QrCode").props.value).toContain(token("b"));
+});
+
+test("checks for a fresh code when Receive comes back to the foreground", async () => {
+  nativeCrossBeam.getPairingPayload
+    .mockResolvedValueOnce(payload("a", 600_000))
+    .mockResolvedValueOnce(payload("c", 600_000));
+  await act(async () => { screen = create(<DevicePairingCode mobile />); });
+
+  await act(async () => onAppState("background"));
+  await act(async () => onAppState("active"));
+
+  expect(nativeCrossBeam.getPairingPayload).toHaveBeenCalledTimes(2);
+  expect(screen.root.findByType("QrCode").props.value).toContain(token("c"));
+});

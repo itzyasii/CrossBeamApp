@@ -67,9 +67,9 @@ export const lightColors: ThemeColors = {
   surface: "#FFFFFF",
   surfaceHover: "#DAE8F0",
 
-  border: "#A7BAC8",
+  border: "#C8D7E1",
   borderStrong: "#758C9D",
-  borderAccent: "#6E9DAF",
+  borderAccent: "#A9C6D3",
 
   textPrimary: "#132B3B",
   textSecondary: "#354D60",

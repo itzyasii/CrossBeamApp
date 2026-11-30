@@ -216,8 +216,6 @@ export default function App() {
     </View>
   );
   const { width: screenWidth } = useWindowDimensions();
-  // Keep the drawer visually tied to the main canvas. The elevated light token is
-  // intentionally cream-colored for the bottom navigation and other accents.
   const DRAWER_BACKGROUND = colors.background;
   const DRAWER_TEXT_PRIMARY = colors.textPrimary;
   const DRAWER_TEXT_SECONDARY = colors.textSecondary;
@@ -251,6 +249,7 @@ export default function App() {
   const [targetDevice, setTargetDevice] = useState<Device | null>(null);
   const [qrSendTarget, setQrSendTarget] = useState<Device | null>(null);
   const discoveryRequestPending = useRef(false);
+  const startupDiscoveryRequested = useRef(false);
   const insets = useSafeAreaInsets();
   const [bottomNavHeight, setBottomNavHeight] = useState(0);
   const bottomNavGap = Math.max(insets.bottom, 10);
@@ -264,7 +263,7 @@ export default function App() {
     null,
   );
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [discoveryEnabled, setDiscoveryEnabled] = useState(Platform.isTV);
+  const [discoveryEnabled, setDiscoveryEnabled] = useState(false);
   const exitPromptVisible = useRef(false);
   const pagerRef = useRef<FlatList>(null);
   const positionedPageWidth = useRef(0);
@@ -582,23 +581,19 @@ export default function App() {
     }
   }, [settingsLoaded, sessionUnlocked, biometricLockEnabled, unlock]);
 
-  const handleStartDiscovery = useCallback(async () => {
+  const searchNearby = useCallback(async (requestAccess: boolean) => {
     if (discoveryRequestPending.current) return;
     discoveryRequestPending.current = true;
     setIsRefreshing(true);
     setDiscoveryEnabled(true);
     try {
-      if (
-        !Platform.isTV &&
-        (await getMissingDiscoveryPermissions()).length > 0
-      ) {
-        const granted = await requestDiscoveryPermissions();
-        if (ANDROID_NAVIGATION && !Platform.isTV)
-          setNearbyAccessMissing(!granted);
-      } else {
-        setNearbyAccessMissing(false);
+      if (!Platform.isTV && (requestAccess || ANDROID_NAVIGATION)) {
+        const missing = await getMissingDiscoveryPermissions();
+        const granted =
+          missing.length === 0 ||
+          (requestAccess && (await requestDiscoveryPermissions()));
+        if (ANDROID_NAVIGATION) setNearbyAccessMissing(!granted);
       }
-      // A second start lets optional transports pick up any newly granted permissions.
       await startNearbyDiscovery();
       // Native discovery reports peers asynchronously after it starts.
       await new Promise<void>((resolve) =>
@@ -607,7 +602,7 @@ export default function App() {
       await refreshDevices();
     } catch (error) {
       reportDiscoveryProblem(error);
-      reportTransferError(error, "discovery");
+      if (requestAccess) reportTransferError(error, "discovery");
     } finally {
       discoveryRequestPending.current = false;
       setIsRefreshing(false);
@@ -619,6 +614,17 @@ export default function App() {
     reportTransferError,
     requestDiscoveryPermissions,
   ]);
+
+  const handleStartDiscovery = useCallback(
+    () => searchNearby(true),
+    [searchNearby],
+  );
+
+  useEffect(() => {
+    if (isLocked || startupDiscoveryRequested.current) return;
+    startupDiscoveryRequested.current = true;
+    void searchNearby(false);
+  }, [isLocked, searchNearby]);
 
   const openReceive = useCallback(() => {
     setShowReceiveCode(true);
@@ -652,11 +658,18 @@ export default function App() {
     goToTab(HOME_TAB_INDEX);
     if (launcherAction === "receive") {
       if (!Platform.isTV) openReceive();
-      else setDiscoveryEnabled(true);
+      else void handleStartDiscovery();
     } else {
       void pickFilesForSend();
     }
-  }, [goToTab, isLocked, launcherAction, openReceive, pickFilesForSend]);
+  }, [
+    goToTab,
+    handleStartDiscovery,
+    isLocked,
+    launcherAction,
+    openReceive,
+    pickFilesForSend,
+  ]);
 
   const drawerProgress = useRef(new Animated.Value(0)).current;
   const drawerRequestedOpen = useRef(false);
@@ -791,7 +804,7 @@ export default function App() {
       if (available.length > 1) setShowDevicePicker(true);
       else if (available.length === 1) void sendToDevice(available[0]);
       else {
-        setDiscoveryEnabled(true);
+        void searchNearby(false);
         goToTab(DISCOVERY_TAB_INDEX);
       }
     },
@@ -800,6 +813,7 @@ export default function App() {
       goToTab,
       openDevicePicker,
       pickFilesForSend,
+      searchNearby,
       selectedFiles.length,
       sendToDevice,
     ],
@@ -807,7 +821,7 @@ export default function App() {
 
   const selectReceivedFiles = (files: SelectedFile[]) => {
     addSelectedFiles(files);
-    setDiscoveryEnabled(true);
+    if (!discoveryEnabled) void searchNearby(false);
     goToTab(HOME_TAB_INDEX);
   };
 
@@ -905,7 +919,7 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <GestureDetector gesture={mainSwipeGesture}>
         <View style={[S.root, { backgroundColor: colors.background }]}>
-          <StatusBar style="light" translucent />
+          <StatusBar style={isDark ? "light" : "dark"} translucent />
 
           {/* Top Handle for vertical swipe down */}
           <View style={S.gestureOverlay} pointerEvents="none" />
@@ -1108,7 +1122,7 @@ export default function App() {
                       onEnableReceiving={
                         ANDROID_NAVIGATION
                           ? openReceive
-                          : () => setDiscoveryEnabled(true)
+                          : handleStartDiscovery
                       }
                       approvals={approvals}
                       onApprovalAction={handleApprovalAction}
@@ -1275,10 +1289,10 @@ export default function App() {
                     {
                       backgroundColor: isDark
                         ? "rgba(5,43,58,0.88)"
-                        : "rgba(253,252,220,0.9)",
+                        : colors.backgroundElevated,
                       borderColor: isDark
                         ? "rgba(128,206,215,0.22)"
-                        : "rgba(0,126,167,0.14)",
+                        : colors.borderStrong,
                     },
                   ]}
                 />

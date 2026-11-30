@@ -62,31 +62,30 @@ export const darkColors = {
 };
 
 export const lightColors: ThemeColors = {
-  background: "#dee2e6",
-  backgroundElevated: "#fdfcdc",
-  surface: "rgba(0, 0, 0, 0.02)",
-  // surface: "#ccc5b9",
-  surfaceHover: "rgba(0, 0, 0, 0.05)",
+  background: "#E8EFF4",
+  backgroundElevated: "#FFFFFF",
+  surface: "#FFFFFF",
+  surfaceHover: "#DAE8F0",
 
-  border: "rgba(0, 0, 0, 0.04)",
-  borderStrong: "rgba(0, 0, 0, 0.08)",
-  borderAccent: "rgba(79, 70, 229, 0.2)",
+  border: "#A7BAC8",
+  borderStrong: "#758C9D",
+  borderAccent: "#6E9DAF",
 
-  textPrimary: "#000000",
-  textSecondary: "#666666",
-  textMuted: "#999999",
+  textPrimary: "#132B3B",
+  textSecondary: "#354D60",
+  textMuted: "#506475",
   textInverse: "#FFFFFF",
 
-  accent: "#007EA7",
-  accentLight: "#80CED7",
-  accentHighlight: "rgba(0, 126, 167, 0.12)",
+  accent: "#006481",
+  accentLight: "#176B84",
+  accentHighlight: "#D7EBF3",
 
-  success: "#9AD1D4",
-  successMuted: "rgba(154, 209, 212, 0.12)",
-  error: "#CC3A33",
-  errorMuted: "rgba(204, 58, 51, 0.1)",
-  warning: "#F59E0B",
-  warningMuted: "rgba(245, 158, 11, 0.05)",
+  success: "#146447",
+  successMuted: "#DCEFE6",
+  error: "#AD302B",
+  errorMuted: "#F7E2E1",
+  warning: "#865000",
+  warningMuted: "#FFF0D8",
 };
 
 export const gradients = {

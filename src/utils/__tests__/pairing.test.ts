@@ -32,12 +32,16 @@ describe("parsePairingPayload", () => {
   it("lets the device that issued a token decide if its QR code is fresh", () => {
     const payload = { ...validPayload, token: "ab".repeat(16) };
     const scannerClock = NOW + 72 * 60 * 60 * 1000;
-    expect(parsePairingPayload(JSON.stringify(payload), scannerClock)).toEqual(payload);
+    expect(parsePairingPayload(JSON.stringify(payload), scannerClock)).toEqual(
+      payload,
+    );
   });
 
   it("rejects invalid pairing tokens even if the QR timestamp is in the future", () => {
     const payload = { ...validPayload, token: "anything" };
-    expect(() => parsePairingPayload(JSON.stringify(payload), NOW)).toThrow("malformed");
+    expect(() => parsePairingPayload(JSON.stringify(payload), NOW)).toThrow(
+      "malformed",
+    );
   });
 
   it("rejects unsupported schemes and versions", () => {

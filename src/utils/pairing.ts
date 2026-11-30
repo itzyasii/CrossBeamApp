@@ -54,8 +54,10 @@ export const parsePairingPayload = (
   ) {
     throw new Error("This pairing code is incomplete or malformed.");
   }
-  if (candidate.token !== undefined &&
-    (typeof candidate.token !== "string" || !/^[a-f0-9]{32}$/.test(candidate.token))
+  if (
+    candidate.token !== undefined &&
+    (typeof candidate.token !== "string" ||
+      !/^[a-f0-9]{32}$/.test(candidate.token))
   ) {
     throw new Error("This pairing code is incomplete or malformed.");
   }

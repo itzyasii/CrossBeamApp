@@ -254,19 +254,21 @@ export const useTransferManager = (
         ? targetDeviceId.slice(5)
         : targetDeviceId;
       const knownTarget = knownDevicesRef.current.find((device) => {
-          const deviceIdentity = device.deviceKey ?? device.id;
-          const normalizedIdentity = deviceIdentity.startsWith("peer-")
-            ? deviceIdentity.slice(5)
-            : deviceIdentity;
-          return (
-            device.id === targetDeviceId ||
-            device.deviceKey === targetDeviceId ||
-            device.id === storedIdentity ||
-            device.deviceKey === storedIdentity ||
-            normalizedIdentity === storedIdentity
-          );
+        const deviceIdentity = device.deviceKey ?? device.id;
+        const normalizedIdentity = deviceIdentity.startsWith("peer-")
+          ? deviceIdentity.slice(5)
+          : deviceIdentity;
+        return (
+          device.id === targetDeviceId ||
+          device.deviceKey === targetDeviceId ||
+          device.id === storedIdentity ||
+          device.deviceKey === storedIdentity ||
+          normalizedIdentity === storedIdentity
+        );
       });
-      const target = knownTarget?.isTransferReady ? knownTarget : requestedDevice ?? knownTarget;
+      const target = knownTarget?.isTransferReady
+        ? knownTarget
+        : (requestedDevice ?? knownTarget);
 
       const canReconnectDirectly =
         target?.connection === "wifi-direct" ||

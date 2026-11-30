@@ -5,7 +5,6 @@ import {
   addNearbyDeviceFoundListener,
   addNearbyDeviceLostListener,
   discoverNearbyDevices,
-  startNearbyDiscovery,
   stopNearbyDiscovery,
 } from "@/services/deviceDiscovery";
 import { Device } from "@/types/domain";
@@ -138,17 +137,6 @@ export const useDeviceDiscovery = (enabled = true) => {
       return;
     }
 
-    let mounted = true;
-    void startNearbyDiscovery()
-      .then(() => {
-        if (mounted) void refreshDevices();
-      })
-      .catch((error) => {
-        if (mounted) {
-          reportDiscoveryProblem(error);
-        }
-      });
-
     const removeFound = addNearbyDeviceFoundListener((device) => {
       setDevices((current) => {
         const merged = mergeDiscoveredDevices([
@@ -176,12 +164,11 @@ export const useDeviceDiscovery = (enabled = true) => {
     });
 
     return () => {
-      mounted = false;
       removeFound();
       removeLost();
       void stopNearbyDiscovery();
     };
-  }, [enabled, refreshDevices, reportDiscoveryProblem]);
+  }, [enabled]);
 
   useEffect(() => {
     if (!enabled) return;

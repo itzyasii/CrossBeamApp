@@ -86,7 +86,16 @@ export type NetworkState = {
   ssid?: string;
 };
 
-export type AppSettings = {
+export type FeedbackPreferences = {
+  navigationVibration: boolean;
+  menuVibration: boolean;
+  transferVibration: boolean;
+  notificationSound: boolean;
+  notificationVibration: boolean;
+  touchSounds: boolean;
+};
+
+export type AppSettings = FeedbackPreferences & {
   themePreference?: "system" | "light" | "dark";
   biometricLockEnabled?: boolean;
   enableNotifications: boolean;

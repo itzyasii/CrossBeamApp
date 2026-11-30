@@ -3,14 +3,26 @@
  */
 
 import { create } from "zustand";
-import { Device, Transfer, TransferHistory } from "@/types";
+import {
+  Device,
+  FeedbackPreferences,
+  Transfer,
+  TransferHistory,
+} from "@/types";
 import storage from "@/utils/storage";
-import { DEFAULT_SETTINGS } from "@/constants/config";
+import {
+  DEFAULT_FEEDBACK_PREFERENCES,
+  DEFAULT_SETTINGS,
+} from "@/constants/config";
 
-type TransferSetting =
-  "enableNotifications" | "autoTransfer" | "enableMeteredNetworks";
+type BooleanSetting =
+  | "enableNotifications"
+  | "autoTransfer"
+  | "enableMeteredNetworks"
+  | keyof FeedbackPreferences;
 
 const defaultRuntimeSettings = {
+  ...DEFAULT_FEEDBACK_PREFERENCES,
   themePreference: DEFAULT_SETTINGS.themePreference ?? "system",
   biometricLockEnabled: DEFAULT_SETTINGS.biometricLockEnabled ?? false,
   enableNotifications: DEFAULT_SETTINGS.enableNotifications,
@@ -18,7 +30,7 @@ const defaultRuntimeSettings = {
   enableMeteredNetworks: DEFAULT_SETTINGS.enableMeteredNetworks,
 };
 
-interface AppState {
+interface AppState extends FeedbackPreferences {
   // Devices
   discoveredDevices: Device[];
   connectedDevice: Device | null;
@@ -43,7 +55,7 @@ interface AppState {
   enableNotifications: boolean;
   autoTransfer: boolean;
   enableMeteredNetworks: boolean;
-  updateSettings: (key: TransferSetting, value: boolean) => Promise<void>;
+  updateSettings: (key: BooleanSetting, value: boolean) => Promise<void>;
   setThemePreference: (pref: "system" | "light" | "dark") => Promise<void>;
   setBiometricLock: (enabled: boolean) => Promise<void>;
   resetLocalData: () => Promise<void>;
@@ -148,6 +160,12 @@ export const useAppStore = create<AppState>((set) => ({
       enableMeteredNetworks:
         settings.enableMeteredNetworks ??
         defaultRuntimeSettings.enableMeteredNetworks,
+      navigationVibration: settings.navigationVibration,
+      menuVibration: settings.menuVibration,
+      transferVibration: settings.transferVibration,
+      notificationSound: settings.notificationSound,
+      notificationVibration: settings.notificationVibration,
+      touchSounds: settings.touchSounds,
       settingsLoaded: true,
     });
   } catch (error) {

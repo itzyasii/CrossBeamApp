@@ -1,5 +1,10 @@
 import * as SQLite from "expo-sqlite";
-import { TransferHistory, Device, SelectedFile, TransferFileResult } from "@/types/domain";
+import {
+  TransferHistory,
+  Device,
+  SelectedFile,
+  TransferFileResult,
+} from "@/types/domain";
 import { ACTIVE_TRANSFER_STATUSES } from "@/utils/transferProgress";
 
 let initPromise: Promise<SQLite.SQLiteDatabase> | null = null;
@@ -78,11 +83,15 @@ export const initDatabase = async () => {
           lastSeenAt INTEGER NOT NULL
         );
       `);
-      const columns = await db.getAllAsync<{ name: string }>("PRAGMA table_info(transfers)");
+      const columns = await db.getAllAsync<{ name: string }>(
+        "PRAGMA table_info(transfers)",
+      );
       const existing = new Set(columns.map(({ name }) => name));
       for (const [name, definition] of Object.entries(transferMigrations)) {
         if (!existing.has(name)) {
-          await db.execAsync(`ALTER TABLE transfers ADD COLUMN ${name} ${definition};`);
+          await db.execAsync(
+            `ALTER TABLE transfers ADD COLUMN ${name} ${definition};`,
+          );
         }
       }
       return db;
@@ -99,15 +108,22 @@ export const initDatabase = async () => {
   return initPromise;
 };
 
-export const getTransferHistory = async (recentReceivedLimit?: number): Promise<TransferHistory[]> => {
+export const getTransferHistory = async (
+  recentReceivedLimit?: number,
+): Promise<TransferHistory[]> => {
   try {
     const database = await initDatabase();
-    const result = recentReceivedLimit === undefined
-      ? await database.getAllAsync<any>("SELECT * FROM transfers ORDER BY updatedAt DESC")
-      : await database.getAllAsync<any>(
-        "SELECT * FROM transfers WHERE toDeviceName = ? AND status = ? ORDER BY updatedAt DESC LIMIT ?",
-        "This Device", "completed", recentReceivedLimit,
-      );
+    const result =
+      recentReceivedLimit === undefined
+        ? await database.getAllAsync<any>(
+            "SELECT * FROM transfers ORDER BY updatedAt DESC",
+          )
+        : await database.getAllAsync<any>(
+            "SELECT * FROM transfers WHERE toDeviceName = ? AND status = ? ORDER BY updatedAt DESC LIMIT ?",
+            "This Device",
+            "completed",
+            recentReceivedLimit,
+          );
     return result.map((row: any) => ({
       id: row.id,
       fileName: row.fileName,

@@ -2,15 +2,16 @@
  * Zustand store for app state management
  */
 
-import { create } from 'zustand';
-import { Device, Transfer, TransferHistory } from '@/types';
-import storage from '@/utils/storage';
-import { DEFAULT_SETTINGS } from '@/constants/config';
+import { create } from "zustand";
+import { Device, Transfer, TransferHistory } from "@/types";
+import storage from "@/utils/storage";
+import { DEFAULT_SETTINGS } from "@/constants/config";
 
-type TransferSetting = 'enableNotifications' | 'autoTransfer' | 'enableMeteredNetworks';
+type TransferSetting =
+  "enableNotifications" | "autoTransfer" | "enableMeteredNetworks";
 
 const defaultRuntimeSettings = {
-  themePreference: DEFAULT_SETTINGS.themePreference ?? 'system',
+  themePreference: DEFAULT_SETTINGS.themePreference ?? "system",
   biometricLockEnabled: DEFAULT_SETTINGS.biometricLockEnabled ?? false,
   enableNotifications: DEFAULT_SETTINGS.enableNotifications,
   autoTransfer: DEFAULT_SETTINGS.autoTransfer,
@@ -36,13 +37,14 @@ interface AppState {
   loadTransferHistory: () => Promise<void>;
 
   // Settings
-  themePreference: 'system' | 'light' | 'dark';
+  themePreference: "system" | "light" | "dark";
   biometricLockEnabled: boolean;
+  settingsLoaded: boolean;
   enableNotifications: boolean;
   autoTransfer: boolean;
   enableMeteredNetworks: boolean;
   updateSettings: (key: TransferSetting, value: boolean) => Promise<void>;
-  setThemePreference: (pref: 'system' | 'light' | 'dark') => Promise<void>;
+  setThemePreference: (pref: "system" | "light" | "dark") => Promise<void>;
   setBiometricLock: (enabled: boolean) => Promise<void>;
   resetLocalData: () => Promise<void>;
 
@@ -71,15 +73,22 @@ export const useAppStore = create<AppState>((set) => ({
   },
   updateTransfer: (transfer) => {
     set((state) => ({
-      activeTransfers: state.activeTransfers.map((t) => (t.id === transfer.id ? transfer : t)),
-      selectedTransfer: state.selectedTransfer?.id === transfer.id ? transfer : state.selectedTransfer,
+      activeTransfers: state.activeTransfers.map((t) =>
+        t.id === transfer.id ? transfer : t,
+      ),
+      selectedTransfer:
+        state.selectedTransfer?.id === transfer.id
+          ? transfer
+          : state.selectedTransfer,
     }));
   },
   removeTransfer: (transferId) => {
     set((state) => ({
       activeTransfers: state.activeTransfers.filter((t) => t.id !== transferId),
       selectedTransfer:
-        state.selectedTransfer?.id === transferId ? null : state.selectedTransfer,
+        state.selectedTransfer?.id === transferId
+          ? null
+          : state.selectedTransfer,
     }));
   },
   setSelectedTransfer: (transfer) => set({ selectedTransfer: transfer }),
@@ -89,7 +98,7 @@ export const useAppStore = create<AppState>((set) => ({
       const history = await storage.getTransferHistory();
       set({ transferHistory: history });
     } catch (error) {
-      console.error('Error loading transfer history:', error);
+      console.error("Error loading transfer history:", error);
     } finally {
       set({ isLoadingHistory: false });
     }
@@ -97,16 +106,17 @@ export const useAppStore = create<AppState>((set) => ({
 
   // Settings
   ...defaultRuntimeSettings,
+  settingsLoaded: false,
   updateSettings: async (key, value) => {
     await storage.updateSetting(key, value);
     set({ [key]: value });
   },
   setThemePreference: async (pref) => {
-    await storage.updateSetting('themePreference', pref);
+    await storage.updateSetting("themePreference", pref);
     set({ themePreference: pref });
   },
   setBiometricLock: async (enabled) => {
-    await storage.updateSetting('biometricLockEnabled', enabled);
+    await storage.updateSetting("biometricLockEnabled", enabled);
     set({ biometricLockEnabled: enabled });
   },
   resetLocalData: async () => {
@@ -125,13 +135,23 @@ export const useAppStore = create<AppState>((set) => ({
   try {
     const settings = await storage.getSettings();
     useAppStore.setState({
-      themePreference: settings.themePreference ?? defaultRuntimeSettings.themePreference,
-      biometricLockEnabled: settings.biometricLockEnabled ?? defaultRuntimeSettings.biometricLockEnabled,
-      enableNotifications: settings.enableNotifications ?? defaultRuntimeSettings.enableNotifications,
-      autoTransfer: settings.autoTransfer ?? defaultRuntimeSettings.autoTransfer,
-      enableMeteredNetworks: settings.enableMeteredNetworks ?? defaultRuntimeSettings.enableMeteredNetworks,
+      themePreference:
+        settings.themePreference ?? defaultRuntimeSettings.themePreference,
+      biometricLockEnabled:
+        settings.biometricLockEnabled ??
+        defaultRuntimeSettings.biometricLockEnabled,
+      enableNotifications:
+        settings.enableNotifications ??
+        defaultRuntimeSettings.enableNotifications,
+      autoTransfer:
+        settings.autoTransfer ?? defaultRuntimeSettings.autoTransfer,
+      enableMeteredNetworks:
+        settings.enableMeteredNetworks ??
+        defaultRuntimeSettings.enableMeteredNetworks,
+      settingsLoaded: true,
     });
   } catch (error) {
-    console.error('Error loading settings:', error);
+    console.error("Error loading settings:", error);
+    useAppStore.setState({ settingsLoaded: true });
   }
 })();

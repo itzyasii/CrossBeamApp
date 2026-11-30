@@ -2,7 +2,9 @@ jest.mock("expo-sqlite", () => ({ openDatabaseAsync: jest.fn() }));
 
 function deferred() {
   let resolve;
-  const promise = new Promise((done) => { resolve = done; });
+  const promise = new Promise((done) => {
+    resolve = done;
+  });
   return { promise, resolve };
 }
 
@@ -36,8 +38,12 @@ test("concurrent users wait for the shared database migration", async () => {
   await Promise.all([first, second]);
   expect(ready).toHaveBeenCalledWith(db);
   expect(openDatabaseAsync).toHaveBeenCalledTimes(1);
-  expect(db.execAsync).not.toHaveBeenCalledWith(expect.stringContaining("ADD COLUMN localFilePaths"));
-  expect(db.execAsync).toHaveBeenCalledWith(expect.stringContaining("ADD COLUMN retryable"));
+  expect(db.execAsync).not.toHaveBeenCalledWith(
+    expect.stringContaining("ADD COLUMN localFilePaths"),
+  );
+  expect(db.execAsync).toHaveBeenCalledWith(
+    expect.stringContaining("ADD COLUMN retryable"),
+  );
 });
 
 test("clearing history deletes finished transfers without rewriting active transfers", async () => {

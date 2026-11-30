@@ -806,7 +806,7 @@ export default function App() {
                   >
                     <X size={24} color={colors.textPrimary} />
                   </FocusablePressable>
-                  <React.Suspense fallback={null}><SettingsScreen /></React.Suspense>
+                  <React.Suspense fallback={null}><SettingsScreen onClearHistory={clearHistory} /></React.Suspense>
                 </SafeAreaView>
               </SafeAreaProvider>
             </Modal>
@@ -938,7 +938,7 @@ export default function App() {
                     </React.Suspense>
                   )}
                   {t.id === "settings" && (
-                    <React.Suspense fallback={null}><SettingsScreen /></React.Suspense>
+                    <React.Suspense fallback={null}><SettingsScreen onClearHistory={clearHistory} /></React.Suspense>
                   )}
                 </View>
               </Animated.View>

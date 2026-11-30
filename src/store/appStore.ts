@@ -5,6 +5,17 @@
 import { create } from 'zustand';
 import { Device, Transfer, TransferHistory } from '@/types';
 import storage from '@/utils/storage';
+import { DEFAULT_SETTINGS } from '@/constants/config';
+
+type TransferSetting = 'enableNotifications' | 'autoTransfer' | 'enableMeteredNetworks';
+
+const defaultRuntimeSettings = {
+  themePreference: DEFAULT_SETTINGS.themePreference ?? 'system',
+  biometricLockEnabled: DEFAULT_SETTINGS.biometricLockEnabled ?? false,
+  enableNotifications: DEFAULT_SETTINGS.enableNotifications,
+  autoTransfer: DEFAULT_SETTINGS.autoTransfer,
+  enableMeteredNetworks: DEFAULT_SETTINGS.enableMeteredNetworks,
+};
 
 interface AppState {
   // Devices
@@ -30,9 +41,10 @@ interface AppState {
   enableNotifications: boolean;
   autoTransfer: boolean;
   enableMeteredNetworks: boolean;
-  updateSettings: (key: string, value: any) => Promise<void>;
+  updateSettings: (key: TransferSetting, value: boolean) => Promise<void>;
   setThemePreference: (pref: 'system' | 'light' | 'dark') => Promise<void>;
   setBiometricLock: (enabled: boolean) => Promise<void>;
+  resetLocalData: () => Promise<void>;
 
   // Loading states
   isScanning: boolean;
@@ -84,14 +96,10 @@ export const useAppStore = create<AppState>((set) => ({
   },
 
   // Settings
-  themePreference: 'system',
-  biometricLockEnabled: false,
-  enableNotifications: true,
-  autoTransfer: false,
-  enableMeteredNetworks: false,
+  ...defaultRuntimeSettings,
   updateSettings: async (key, value) => {
     await storage.updateSetting(key, value);
-    set({ [key]: value } as any);
+    set({ [key]: value });
   },
   setThemePreference: async (pref) => {
     await storage.updateSetting('themePreference', pref);
@@ -100,6 +108,10 @@ export const useAppStore = create<AppState>((set) => ({
   setBiometricLock: async (enabled) => {
     await storage.updateSetting('biometricLockEnabled', enabled);
     set({ biometricLockEnabled: enabled });
+  },
+  resetLocalData: async () => {
+    await storage.clearAllData();
+    set({ ...defaultRuntimeSettings, transferHistory: [] });
   },
 
   // Loading states
@@ -113,11 +125,11 @@ export const useAppStore = create<AppState>((set) => ({
   try {
     const settings = await storage.getSettings();
     useAppStore.setState({
-      themePreference: settings.themePreference ?? 'system',
-      biometricLockEnabled: (settings as any).biometricLockEnabled ?? false,
-      enableNotifications: settings.enableNotifications ?? true,
-      autoTransfer: settings.autoTransfer ?? false,
-      enableMeteredNetworks: settings.enableMeteredNetworks ?? false,
+      themePreference: settings.themePreference ?? defaultRuntimeSettings.themePreference,
+      biometricLockEnabled: settings.biometricLockEnabled ?? defaultRuntimeSettings.biometricLockEnabled,
+      enableNotifications: settings.enableNotifications ?? defaultRuntimeSettings.enableNotifications,
+      autoTransfer: settings.autoTransfer ?? defaultRuntimeSettings.autoTransfer,
+      enableMeteredNetworks: settings.enableMeteredNetworks ?? defaultRuntimeSettings.enableMeteredNetworks,
     });
   } catch (error) {
     console.error('Error loading settings:', error);

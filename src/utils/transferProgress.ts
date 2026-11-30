@@ -2,8 +2,10 @@ import type { NativeTransferEvent } from "@/native/crossbeamNative";
 import type { TransferFileResult, TransferJob } from "@/types/domain";
 import { friendlyErrorMessage } from "@/utils/userMessage";
 
+export const ACTIVE_TRANSFER_STATUSES: readonly TransferJob["status"][] = ["queued", "in-progress", "paused"];
+
 export const isActiveTransfer = (status: TransferJob["status"]) =>
-  status === "queued" || status === "in-progress" || status === "paused";
+  ACTIVE_TRANSFER_STATUSES.includes(status);
 
 export function applyTransferProgress(
   previous: TransferJob | undefined,

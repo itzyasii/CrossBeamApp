@@ -411,10 +411,7 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
       if (!isActiveTransfer(job.status)) jobs.delete(id);
     }
     publishJobs();
-    historyWrites.current = historyWrites.current.then(async () => {
-      await clearTransferHistory();
-      for (const job of jobs.values()) await saveTransferHistory(job);
-    });
+    historyWrites.current = historyWrites.current.then(clearTransferHistory);
     return historyWrites.current;
   };
 

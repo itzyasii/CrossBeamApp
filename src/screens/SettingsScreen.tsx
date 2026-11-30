@@ -29,8 +29,6 @@ import { useTheme } from "@/hooks/useTheme";
 import { FocusablePressable } from "@/components/FocusablePressable";
 import { MotionView } from "@/components/MotionView";
 import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
-import { StorageService } from "@/utils/storage";
-import { clearTransferHistory } from "@/store/database";
 import { useAppStore } from "@/store";
 import { haptics } from "@/services/haptics";
 import {
@@ -39,22 +37,6 @@ import {
 } from "@/services/platformFeatureService";
 import { formatBytes } from "@/utils/helpers";
 import { getDefaultDeviceName } from "@/utils/platform";
-
-type SettingsState = {
-  notifications: boolean;
-  autoTransfer: boolean;
-  useMeteredNetworks: boolean;
-  requireEncryption: boolean;
-  verifyChecksum: boolean;
-};
-
-const DEFAULTS: SettingsState = {
-  notifications: true,
-  autoTransfer: false,
-  useMeteredNetworks: false,
-  requireEncryption: false,
-  verifyChecksum: true,
-};
 
 const SettingRow = ({
   icon: Icon,
@@ -86,6 +68,7 @@ const SettingRow = ({
         </Text>
       </View>
       <Switch
+        accessibilityLabel={title}
         value={value}
         disabled={disabled}
         onValueChange={(v) => {
@@ -99,12 +82,17 @@ const SettingRow = ({
   );
 };
 
-export const SettingsScreen: React.FC = () => {
+export const SettingsScreen = ({ onClearHistory }: { onClearHistory: () => Promise<void> }) => {
   const { colors, themePreference } = useTheme();
-  const { setThemePreference, biometricLockEnabled, setBiometricLock, updateSettings: updateAppSetting } =
-    useAppStore();
-  const [settings, setSettings] = useState<SettingsState>(DEFAULTS);
-  const [storageBytes, setStorageBytes] = useState(0);
+  const {
+    setThemePreference,
+    biometricLockEnabled,
+    setBiometricLock,
+    enableNotifications,
+    enableMeteredNetworks,
+    updateSettings,
+    resetLocalData,
+  } = useAppStore();
   const [diagnostics, setDiagnostics] = useState<DiagnosticsReport | null>(
     null,
   );
@@ -112,51 +100,13 @@ export const SettingsScreen: React.FC = () => {
 
   useEffect(() => {
     let mounted = true;
-    const load = async () => {
-      const saved = await StorageService.getSettings();
-      const storage = await StorageService.getStorageInfo();
-      const report = await platformFeatureService.getDiagnostics();
-      if (!mounted) return;
-      setSettings({
-        notifications: saved.enableNotifications ?? DEFAULTS.notifications,
-        autoTransfer: saved.autoTransfer ?? DEFAULTS.autoTransfer,
-        useMeteredNetworks:
-          saved.enableMeteredNetworks ?? DEFAULTS.useMeteredNetworks,
-        requireEncryption: false,
-        verifyChecksum: true,
-      });
-      setStorageBytes(storage.used);
-      setDiagnostics(report);
-    };
-    void load();
+    void platformFeatureService.getDiagnostics().then((report) => {
+      if (mounted) setDiagnostics(report);
+    }).catch((error) => console.warn("[Settings] Could not load diagnostics:", error));
     return () => {
       mounted = false;
     };
   }, []);
-
-  const updateSetting = (key: keyof SettingsState, value: boolean) => {
-    const updatedSettings = {
-      ...settings,
-      [key]: value,
-      requireEncryption: false,
-      verifyChecksum: true,
-    };
-    setSettings(updatedSettings);
-    void StorageService.updateSettings({
-      enableNotifications: updatedSettings.notifications,
-      autoTransfer: updatedSettings.autoTransfer,
-      enableMeteredNetworks: updatedSettings.useMeteredNetworks,
-      requireEncryption: updatedSettings.requireEncryption,
-      verifyChecksum: updatedSettings.verifyChecksum,
-    } as any);
-    const runtimeKey =
-      key === "notifications"
-        ? "enableNotifications"
-        : key === "useMeteredNetworks"
-          ? "enableMeteredNetworks"
-          : key;
-    void updateAppSetting(runtimeKey, value);
-  };
 
   const clearLocalData = () => {
     void haptics.warning();
@@ -170,10 +120,8 @@ export const SettingsScreen: React.FC = () => {
           style: "destructive",
           onPress: () => {
             void haptics.error();
-            void StorageService.clearAllData();
-            void clearTransferHistory();
-            setSettings(DEFAULTS);
-            setStorageBytes(0);
+            void resetLocalData();
+            void onClearHistory();
           },
         },
       ],
@@ -343,6 +291,8 @@ export const SettingsScreen: React.FC = () => {
               return (
                 <FocusablePressable
                   key={t.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
                   onPress={() => handleThemeChange(t.id as any)}
                   style={[
                     S.themeOption,
@@ -383,8 +333,8 @@ export const SettingsScreen: React.FC = () => {
             icon={Bell}
             title="Sharing alerts"
             description="Let me know when files arrive or finish sending."
-            value={settings.notifications}
-            onValueChange={(value) => updateSetting("notifications", value)}
+            value={enableNotifications}
+            onValueChange={(value) => void updateSettings("enableNotifications", value)}
           />
           <View style={[S.divider, { backgroundColor: colors.border }]} />
           <SettingRow
@@ -400,10 +350,8 @@ export const SettingsScreen: React.FC = () => {
             icon={Wifi}
             title="Use limited networks"
             description="Allow sharing when Android marks the connection as limited."
-            value={settings.useMeteredNetworks}
-            onValueChange={(value) =>
-              updateSetting("useMeteredNetworks", value)
-            }
+            value={enableMeteredNetworks}
+            onValueChange={(value) => void updateSettings("enableMeteredNetworks", value)}
           />
         </GlassCard>
       </View>
@@ -478,8 +426,7 @@ export const SettingsScreen: React.FC = () => {
             <Text
               style={[S.settingDescription, { color: colors.textSecondary }]}
             >
-              About {Math.max(1, Math.ceil(storageBytes / 1024))} KB used for
-              settings and history.
+              Clear saved settings and transfer history.
             </Text>
           </View>
           <FocusablePressable

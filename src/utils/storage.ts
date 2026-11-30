@@ -17,6 +17,8 @@ const parseStoredJson = <T>(value: string | null, fallback: T): T => {
 };
 
 class StorageServiceImpl {
+  private settingsWrites = Promise.resolve();
+
   /**
    * Save transfer history
    */
@@ -141,47 +143,40 @@ class StorageServiceImpl {
    * Update specific setting
    */
   async updateSetting(key: string, value: any): Promise<void> {
-    try {
-      const settings = await this.getSettings();
-      const updated = { ...settings, [key]: value };
-      await AsyncStorage.setItem(
-        APP_CONFIG.storage.settingsStorageKey,
-        JSON.stringify(updated)
-      );
-    } catch (error) {
-      console.error('Error updating setting:', error);
-    }
+    await this.updateSettings({ [key]: value });
   }
 
   /**
    * Update all settings
    */
   async updateSettings(settings: Partial<AppSettings>): Promise<void> {
-    try {
+    this.settingsWrites = this.settingsWrites.then(async () => {
       const current = await this.getSettings();
       const updated = { ...current, ...settings };
       await AsyncStorage.setItem(
         APP_CONFIG.storage.settingsStorageKey,
         JSON.stringify(updated)
       );
-    } catch (error) {
+    }).catch((error) => {
       console.error('Error updating settings:', error);
-    }
+    });
+    await this.settingsWrites;
   }
 
   /**
    * Clear all data
    */
   async clearAllData(): Promise<void> {
-    try {
+    this.settingsWrites = this.settingsWrites.then(async () => {
       await AsyncStorage.multiRemove([
         APP_CONFIG.storage.historyStorageKey,
         APP_CONFIG.storage.devicesStorageKey,
         APP_CONFIG.storage.settingsStorageKey,
       ]);
-    } catch (error) {
+    }).catch((error) => {
       console.error('Error clearing all data:', error);
-    }
+    });
+    await this.settingsWrites;
   }
 
   /**

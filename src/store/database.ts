@@ -1,8 +1,19 @@
 import * as SQLite from "expo-sqlite";
 import { TransferHistory, Device, SelectedFile, TransferFileResult } from "@/types/domain";
+import { ACTIVE_TRANSFER_STATUSES } from "@/utils/transferProgress";
 
-let db: SQLite.SQLiteDatabase | null = null;
 let initPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+
+const transferMigrations = {
+  localFilePaths: "TEXT",
+  savedFilePaths: "TEXT",
+  checksum: "TEXT",
+  integrityVerified: "INTEGER NOT NULL DEFAULT 0",
+  peerId: "TEXT",
+  sourceFiles: "TEXT",
+  fileResults: "TEXT",
+  retryable: "INTEGER NOT NULL DEFAULT 0",
+};
 
 const parseStringArray = (value: unknown): string[] => {
   if (typeof value !== "string" || !value) return [];
@@ -29,13 +40,11 @@ const parseJsonArray = <T>(value: unknown): T[] => {
 };
 
 export const initDatabase = async () => {
-  if (db) return db;
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
+    const db = await SQLite.openDatabaseAsync("crossbeam.db");
     try {
-      db = await SQLite.openDatabaseAsync("crossbeam.db");
-
       await db.execAsync(`
         PRAGMA journal_mode = WAL;
         CREATE TABLE IF NOT EXISTS transfers (
@@ -69,29 +78,23 @@ export const initDatabase = async () => {
           lastSeenAt INTEGER NOT NULL
         );
       `);
-      await db.execAsync(`
-        ALTER TABLE transfers ADD COLUMN localFilePaths TEXT;
-      `).catch(() => {});
-      await db.execAsync(`
-        ALTER TABLE transfers ADD COLUMN savedFilePaths TEXT;
-      `).catch(() => {});
-      await db.execAsync(`
-        ALTER TABLE transfers ADD COLUMN checksum TEXT;
-      `).catch(() => {});
-      await db.execAsync(`
-        ALTER TABLE transfers ADD COLUMN integrityVerified INTEGER NOT NULL DEFAULT 0;
-      `).catch(() => {});
-      await db.execAsync(`ALTER TABLE transfers ADD COLUMN peerId TEXT;`).catch(() => {});
-      await db.execAsync(`ALTER TABLE transfers ADD COLUMN sourceFiles TEXT;`).catch(() => {});
-      await db.execAsync(`ALTER TABLE transfers ADD COLUMN fileResults TEXT;`).catch(() => {});
-      await db.execAsync(`ALTER TABLE transfers ADD COLUMN retryable INTEGER NOT NULL DEFAULT 0;`).catch(() => {});
+      const columns = await db.getAllAsync<{ name: string }>("PRAGMA table_info(transfers)");
+      const existing = new Set(columns.map(({ name }) => name));
+      for (const [name, definition] of Object.entries(transferMigrations)) {
+        if (!existing.has(name)) {
+          await db.execAsync(`ALTER TABLE transfers ADD COLUMN ${name} ${definition};`);
+        }
+      }
       return db;
     } catch (error) {
-      console.error("[Database] Initialization failed:", error);
-      initPromise = null;
+      await db.closeAsync().catch(() => {});
       throw error;
     }
-  })();
+  })().catch((error) => {
+    console.error("[Database] Initialization failed:", error);
+    initPromise = null;
+    throw error;
+  });
 
   return initPromise;
 };
@@ -139,7 +142,11 @@ export const getTransferHistory = async (recentReceivedLimit?: number): Promise<
 export const clearTransferHistory = async () => {
   try {
     const database = await initDatabase();
-    await database.runAsync("DELETE FROM transfers");
+    const placeholders = ACTIVE_TRANSFER_STATUSES.map(() => "?").join(", ");
+    await database.runAsync(
+      `DELETE FROM transfers WHERE status IS NULL OR status NOT IN (${placeholders})`,
+      [...ACTIVE_TRANSFER_STATUSES],
+    );
   } catch (e) {
     console.error("[Database] clearTransferHistory error:", e);
   }

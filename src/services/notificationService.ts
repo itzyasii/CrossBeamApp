@@ -15,7 +15,6 @@ const shouldSkipNotifications = () =>
 
 let notificationsModulePromise: Promise<NotificationsModule | null> | null =
   null;
-let categoriesConfigured = false;
 
 const getNotifications = async () => {
   if (Platform.OS === "web" || shouldSkipNotifications()) {
@@ -40,44 +39,43 @@ const getNotifications = async () => {
         },
       });
 
-      if (!categoriesConfigured) {
-        categoriesConfigured = true;
-        await Notifications.setNotificationCategoryAsync(INCOMING_CATEGORY, [
-          {
-            identifier: "accept",
-            buttonTitle: "Accept",
-            options: { opensAppToForeground: false },
+      await Notifications.setNotificationCategoryAsync(INCOMING_CATEGORY, [
+        {
+          identifier: "accept",
+          buttonTitle: "Accept",
+          options: { opensAppToForeground: false },
+        },
+        {
+          identifier: "reject",
+          buttonTitle: "Reject",
+          options: {
+            isDestructive: true,
+            opensAppToForeground: false,
           },
-          {
-            identifier: "reject",
-            buttonTitle: "Reject",
-            options: {
-              isDestructive: true,
-              opensAppToForeground: false,
-            },
-          },
-        ]);
+        },
+      ]);
 
-        if (Platform.OS === "android") {
-          await Notifications.setNotificationChannelAsync(INCOMING_CHANNEL, {
-            name: "Incoming Transfers",
-            importance: Notifications.AndroidImportance.HIGH,
-            vibrationPattern: [0, 250, 180, 250],
-            sound: "default",
-            enableVibrate: true,
-          });
+      if (Platform.OS === "android") {
+        await Notifications.setNotificationChannelAsync(INCOMING_CHANNEL, {
+          name: "Incoming Transfers",
+          importance: Notifications.AndroidImportance.HIGH,
+          vibrationPattern: [0, 250, 180, 250],
+          enableVibrate: true,
+        });
 
-          await Notifications.setNotificationChannelAsync("transfer-progress", {
-            name: "Transfer Progress",
-            importance: Notifications.AndroidImportance.LOW,
-            showBadge: false,
-          });
-        }
+        await Notifications.setNotificationChannelAsync("transfer-progress", {
+          name: "Transfer Progress",
+          importance: Notifications.AndroidImportance.LOW,
+          showBadge: false,
+        });
       }
 
       return Notifications;
     },
-  );
+  ).catch((error) => {
+    notificationsModulePromise = null;
+    throw error;
+  });
 
   return notificationsModulePromise;
 };
@@ -94,7 +92,7 @@ export const notificationService = {
         body: `${Math.round(progress * 100)}% complete`,
         data: { id },
       },
-      trigger: null,
+      trigger: Platform.OS === "android" ? { channelId: "transfer-progress" } : null,
     });
   },
 
@@ -113,42 +111,27 @@ export const notificationService = {
   },
 
   showIncomingTransferRequest: async (approval: IncomingApprovalRequest) => {
+    const fileSummary = approval.fileNames.length > 1
+      ? `${approval.fileNames.length} files`
+      : (approval.fileNames[0] ?? "Unknown file");
+    const title = "Incoming transfer";
+    const body = `${approval.fromDevice.name} wants to send ${fileSummary} (${formatBytes(approval.sizeBytes)})`;
+
     // For Android, prefer the native notification with broadcast actions so
     // notification actions can be handled without launching the JS app.
     if (Platform.OS === "android") {
-      try {
-        const fileSummary =
-          approval.fileNames.length > 1
-            ? `${approval.fileNames.length} files`
-            : (approval.fileNames[0] ?? "Unknown file");
-        await nativeCrossBeam.showIncomingNotification(
-          approval.transferId,
-          "Incoming transfer",
-          `${approval.fromDevice.name} wants to send ${fileSummary} (${formatBytes(approval.sizeBytes)})`,
-        );
-        return;
-      } catch (e) {
-        // fall back to expo notifications if native fails
-        console.warn(
-          "[Notification] native showIncomingNotification failed:",
-          e,
-        );
-      }
+      const delivered = await nativeCrossBeam.showIncomingNotification(approval.transferId, title, body);
+      if (delivered) return;
     }
 
     const Notifications = await getNotifications();
     if (!Notifications) return;
 
-    const fileSummary =
-      approval.fileNames.length > 1
-        ? `${approval.fileNames.length} files`
-        : (approval.fileNames[0] ?? "Unknown file");
-
     await Notifications.scheduleNotificationAsync({
       identifier: `incoming-${approval.transferId}`,
       content: {
-        title: "Incoming transfer",
-        body: `${approval.fromDevice.name} wants to send ${fileSummary} (${formatBytes(approval.sizeBytes)})`,
+        title,
+        body,
         sound: "default",
         categoryIdentifier: INCOMING_CATEGORY,
         data: {
@@ -156,25 +139,14 @@ export const notificationService = {
           transferId: approval.transferId,
           approvalId: approval.id,
         },
-        ...(Platform.OS === "android" ? { channelId: INCOMING_CHANNEL } : {}),
       },
-      trigger: null,
+      trigger: Platform.OS === "android" ? { channelId: INCOMING_CHANNEL } : null,
     });
   },
 
   dismissIncomingTransferRequest: async (transferId: string) => {
-    // Prefer native dismissal on Android (notifications created natively),
-    // otherwise fall back to expo-notifications dismissal.
     if (Platform.OS === "android") {
-      try {
-        await nativeCrossBeam.dismissIncomingNotification(transferId);
-        return;
-      } catch (e) {
-        console.warn(
-          "[Notification] native dismissIncomingNotification failed:",
-          e,
-        );
-      }
+      await nativeCrossBeam.dismissIncomingNotification(transferId);
     }
 
     const Notifications = await getNotifications();
@@ -206,9 +178,10 @@ export const notificationService = {
     if (Platform.OS === "web" || shouldSkipNotifications()) return null;
 
     let subscription: { remove: () => void } | null = null;
+    let cancelled = false;
 
     void getNotifications().then((Notifications) => {
-      if (!Notifications) return;
+      if (!Notifications || cancelled) return;
       subscription = Notifications.addNotificationResponseReceivedListener(
         (response) => {
           const data = response.notification.request.content.data as {
@@ -243,8 +216,11 @@ export const notificationService = {
           });
         },
       );
-    });
+    }).catch((error) => console.warn("[Notification] Could not subscribe:", error));
 
-    return () => subscription?.remove();
+    return () => {
+      cancelled = true;
+      subscription?.remove();
+    };
   },
 };

@@ -98,6 +98,7 @@ export type NetworkState = {
 
 export type AppSettings = {
   themePreference?: 'system' | 'light' | 'dark';
+  biometricLockEnabled?: boolean;
   enableNotifications: boolean;
   autoTransfer: boolean;
   enableMeteredNetworks: boolean;

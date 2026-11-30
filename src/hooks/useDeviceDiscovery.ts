@@ -149,7 +149,7 @@ export const useDeviceDiscovery = (enabled = true) => {
             (item.deviceKey && item.deviceKey === device.deviceKey),
         );
         if (!alreadyFound) {
-          void haptics.light();
+          void haptics.deviceFound();
         }
         return merged;
       });

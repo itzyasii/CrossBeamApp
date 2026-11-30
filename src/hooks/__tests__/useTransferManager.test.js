@@ -5,6 +5,9 @@ import { useTransferManager } from "../useTransferManager";
 
 jest.mock("expo-document-picker", () => ({}));
 jest.mock("expo-network", () => ({}));
+jest.mock("@/services/haptics", () => ({
+  haptics: { success: jest.fn(), error: jest.fn() },
+}));
 jest.mock("@/services/chunkedTransferService", () => ({}));
 jest.mock("@/store", () => ({ useAppStore: (select) => select({}) }));
 jest.mock("@/store/database", () => ({

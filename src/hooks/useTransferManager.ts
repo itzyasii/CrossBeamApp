@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import * as Network from "expo-network";
 
@@ -12,6 +12,7 @@ import {
   saveTransferHistory,
 } from "@/store/database";
 import { chunkedTransferService } from "@/services/chunkedTransferService";
+import { haptics } from "@/services/haptics";
 import { useAppStore } from "@/store";
 import { friendlyErrorMessage } from "@/utils/userMessage";
 import {
@@ -132,6 +133,10 @@ export const useTransferManager = (
         if (updated === existing) return;
         jobs.set(updated.id, updated);
         dirty.add(updated.id);
+        if (AppState.currentState === "active") {
+          if (updated.status === "completed") void haptics.success();
+          if (updated.status === "failed") void haptics.error();
+        }
         if (
           incomingNames.has(event.transferId) &&
           event.status === "in-progress" &&

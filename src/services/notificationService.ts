@@ -21,8 +21,8 @@ const getNotifications = async () => {
     return null;
   }
 
-  notificationsModulePromise ??= import("expo-notifications").then(
-    async (Notifications) => {
+  notificationsModulePromise ??= import("expo-notifications")
+    .then(async (Notifications) => {
       Notifications.setNotificationHandler({
         handleNotification: async (notification) => {
           const isIncoming =
@@ -71,11 +71,11 @@ const getNotifications = async () => {
       }
 
       return Notifications;
-    },
-  ).catch((error) => {
-    notificationsModulePromise = null;
-    throw error;
-  });
+    })
+    .catch((error) => {
+      notificationsModulePromise = null;
+      throw error;
+    });
 
   return notificationsModulePromise;
 };
@@ -92,7 +92,8 @@ export const notificationService = {
         body: `${Math.round(progress * 100)}% complete`,
         data: { id },
       },
-      trigger: Platform.OS === "android" ? { channelId: "transfer-progress" } : null,
+      trigger:
+        Platform.OS === "android" ? { channelId: "transfer-progress" } : null,
     });
   },
 
@@ -111,16 +112,21 @@ export const notificationService = {
   },
 
   showIncomingTransferRequest: async (approval: IncomingApprovalRequest) => {
-    const fileSummary = approval.fileNames.length > 1
-      ? `${approval.fileNames.length} files`
-      : (approval.fileNames[0] ?? "Unknown file");
+    const fileSummary =
+      approval.fileNames.length > 1
+        ? `${approval.fileNames.length} files`
+        : (approval.fileNames[0] ?? "Unknown file");
     const title = "Incoming transfer";
     const body = `${approval.fromDevice.name} wants to send ${fileSummary} (${formatBytes(approval.sizeBytes)})`;
 
     // For Android, prefer the native notification with broadcast actions so
     // notification actions can be handled without launching the JS app.
     if (Platform.OS === "android") {
-      const delivered = await nativeCrossBeam.showIncomingNotification(approval.transferId, title, body);
+      const delivered = await nativeCrossBeam.showIncomingNotification(
+        approval.transferId,
+        title,
+        body,
+      );
       if (delivered) return;
     }
 
@@ -140,7 +146,8 @@ export const notificationService = {
           approvalId: approval.id,
         },
       },
-      trigger: Platform.OS === "android" ? { channelId: INCOMING_CHANNEL } : null,
+      trigger:
+        Platform.OS === "android" ? { channelId: INCOMING_CHANNEL } : null,
     });
   },
 
@@ -180,43 +187,47 @@ export const notificationService = {
     let subscription: { remove: () => void } | null = null;
     let cancelled = false;
 
-    void getNotifications().then((Notifications) => {
-      if (!Notifications || cancelled) return;
-      subscription = Notifications.addNotificationResponseReceivedListener(
-        (response) => {
-          const data = response.notification.request.content.data as {
-            type?: string;
-            transferId?: string;
-            approvalId?: string;
-          };
-          if (data.type !== "incoming-transfer" || !data.transferId) return;
+    void getNotifications()
+      .then((Notifications) => {
+        if (!Notifications || cancelled) return;
+        subscription = Notifications.addNotificationResponseReceivedListener(
+          (response) => {
+            const data = response.notification.request.content.data as {
+              type?: string;
+              transferId?: string;
+              approvalId?: string;
+            };
+            if (data.type !== "incoming-transfer" || !data.transferId) return;
 
-          const actionId = response.actionIdentifier;
-          if (actionId === "accept") {
+            const actionId = response.actionIdentifier;
+            if (actionId === "accept") {
+              listener({
+                transferId: data.transferId,
+                approvalId: data.approvalId,
+                action: "accept",
+              });
+              return;
+            }
+            if (actionId === "reject") {
+              listener({
+                transferId: data.transferId,
+                approvalId: data.approvalId,
+                action: "reject",
+              });
+              return;
+            }
+
             listener({
               transferId: data.transferId,
               approvalId: data.approvalId,
-              action: "accept",
+              action: "open",
             });
-            return;
-          }
-          if (actionId === "reject") {
-            listener({
-              transferId: data.transferId,
-              approvalId: data.approvalId,
-              action: "reject",
-            });
-            return;
-          }
-
-          listener({
-            transferId: data.transferId,
-            approvalId: data.approvalId,
-            action: "open",
-          });
-        },
+          },
+        );
+      })
+      .catch((error) =>
+        console.warn("[Notification] Could not subscribe:", error),
       );
-    }).catch((error) => console.warn("[Notification] Could not subscribe:", error));
 
     return () => {
       cancelled = true;

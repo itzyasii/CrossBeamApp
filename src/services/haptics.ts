@@ -1,5 +1,5 @@
-import * as Haptics from 'expo-haptics';
-import { Platform } from 'react-native';
+import * as Haptics from "expo-haptics";
+import { Platform } from "react-native";
 
 /**
  * Utility service for providing haptic feedback.
@@ -10,7 +10,7 @@ export const haptics = {
    * Provides feedback for a successful action.
    */
   success: async () => {
-    if (Platform.OS === 'web') return;
+    if (Platform.OS === "web") return;
     try {
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch {
@@ -22,7 +22,7 @@ export const haptics = {
    * Provides feedback for a failed action or error.
    */
   error: async () => {
-    if (Platform.OS === 'web') return;
+    if (Platform.OS === "web") return;
     try {
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } catch {
@@ -34,7 +34,7 @@ export const haptics = {
    * Provides feedback for a warning or subtle alert.
    */
   warning: async () => {
-    if (Platform.OS === 'web') return;
+    if (Platform.OS === "web") return;
     try {
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     } catch {
@@ -46,7 +46,7 @@ export const haptics = {
    * Provides a light impact feedback (e.g. tab switch).
    */
   light: async () => {
-    if (Platform.OS === 'web') return;
+    if (Platform.OS === "web") return;
     try {
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } catch {
@@ -58,7 +58,7 @@ export const haptics = {
    * Provides a medium impact feedback (e.g. button press).
    */
   medium: async () => {
-    if (Platform.OS === 'web') return;
+    if (Platform.OS === "web") return;
     try {
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     } catch {
@@ -70,7 +70,7 @@ export const haptics = {
    * Provides a heavy impact feedback (e.g. long press).
    */
   heavy: async () => {
-    if (Platform.OS === 'web') return;
+    if (Platform.OS === "web") return;
     try {
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     } catch {
@@ -82,7 +82,7 @@ export const haptics = {
    * Selection feedback for scrolling or picking.
    */
   selection: async () => {
-    if (Platform.OS === 'web') return;
+    if (Platform.OS === "web") return;
     try {
       await Haptics.selectionAsync();
     } catch {

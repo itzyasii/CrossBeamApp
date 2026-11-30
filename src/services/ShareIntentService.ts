@@ -1,5 +1,9 @@
 import { friendlyErrorMessage } from "@/utils/userMessage";
-import { ShareIntentModule, parseShareIntent, getShareExtensionKey } from "expo-share-intent";
+import {
+  ShareIntentModule,
+  parseShareIntent,
+  getShareExtensionKey,
+} from "expo-share-intent";
 import { useEffect, useState } from "react";
 
 export interface SharedFile {
@@ -65,7 +69,9 @@ export const shareIntentService = {
    */
   async hasSharedFiles(): Promise<boolean> {
     try {
-      return ShareIntentModule?.hasShareIntent(getShareExtensionKey({})) ?? false;
+      return (
+        ShareIntentModule?.hasShareIntent(getShareExtensionKey({})) ?? false
+      );
     } catch (error) {
       console.error("Failed to check share intent:", error);
       return false;
@@ -79,9 +85,12 @@ export const shareIntentService = {
     callback: (data: ShareIntentData) => void,
   ): (() => void) | undefined {
     try {
-      const subscription = ShareIntentModule?.addListener("onChange", (event) => {
-        callback(this.mapShareIntent(parseShareIntent(event.value, {})));
-      });
+      const subscription = ShareIntentModule?.addListener(
+        "onChange",
+        (event) => {
+          callback(this.mapShareIntent(parseShareIntent(event.value, {})));
+        },
+      );
       return () => subscription?.remove();
     } catch (error) {
       console.error("Failed to add share intent listener:", error);

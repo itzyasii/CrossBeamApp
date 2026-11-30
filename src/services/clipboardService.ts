@@ -1,5 +1,5 @@
-import * as Clipboard from 'expo-clipboard';
-import { haptics } from './haptics';
+import * as Clipboard from "expo-clipboard";
+import { haptics } from "./haptics";
 
 export const clipboardService = {
   /**
@@ -22,7 +22,7 @@ export const clipboardService = {
    */
   createBeamPayload: (text: string) => {
     return JSON.stringify({
-      type: 'clipboard',
+      type: "clipboard",
       content: text,
       timestamp: Date.now(),
     });

@@ -2,8 +2,8 @@
  * Network service for connectivity management
  */
 
-import * as Network from 'expo-network';
-import { NetworkState } from '@/types';
+import * as Network from "expo-network";
+import { NetworkState } from "@/types";
 
 type NetworkListener = (state: NetworkState) => void;
 
@@ -24,7 +24,7 @@ class NetworkService {
       // Note: Expo Network API doesn't provide real-time updates
       // In production, use platform-specific native modules
     } catch (error) {
-      console.error('Error initializing network service:', error);
+      console.error("Error initializing network service:", error);
     }
   }
 
@@ -55,7 +55,7 @@ class NetworkService {
       const state = await Network.getNetworkStateAsync();
       return state.isConnected ?? false;
     } catch (error) {
-      console.error('Error checking network availability:', error);
+      console.error("Error checking network availability:", error);
       return false;
     }
   }
@@ -68,7 +68,7 @@ class NetworkService {
       const state = await Network.getNetworkStateAsync();
       return state.type === Network.NetworkStateType.WIFI;
     } catch (error) {
-      console.error('Error checking WiFi connection:', error);
+      console.error("Error checking WiFi connection:", error);
       return false;
     }
   }
@@ -84,7 +84,7 @@ class NetworkService {
         state.type === Network.NetworkStateType.UNKNOWN
       );
     } catch (error) {
-      console.error('Error checking metered network:', error);
+      console.error("Error checking metered network:", error);
       return false;
     }
   }
@@ -97,7 +97,7 @@ class NetworkService {
       const state = await Network.getNetworkStateAsync();
       return state.isInternetReachable ?? false;
     } catch (error) {
-      console.error('Error checking internet reachability:', error);
+      console.error("Error checking internet reachability:", error);
       return false;
     }
   }
@@ -123,7 +123,7 @@ class NetworkService {
         this.notifyListeners(newState);
       }
     } catch (error) {
-      console.error('Error updating network state:', error);
+      console.error("Error updating network state:", error);
     }
   }
 
@@ -135,7 +135,7 @@ class NetworkService {
       try {
         listener(state);
       } catch (error) {
-        console.error('Error notifying network listener:', error);
+        console.error("Error notifying network listener:", error);
       }
     });
   }

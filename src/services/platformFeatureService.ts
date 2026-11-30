@@ -14,10 +14,7 @@ const COLLECTIONS_KEY = "@crossbeam/transfer-collections";
 const INTEGRITY_KEY = "@crossbeam/integrity-reports";
 
 export type IncomingApprovalStatus =
-  | "pending"
-  | "accepted"
-  | "rejected"
-  | "trusted";
+  "pending" | "accepted" | "rejected" | "trusted";
 
 export type IncomingApprovalRequest = {
   id: string;
@@ -65,7 +62,10 @@ const readJson = async <T>(key: string, fallback: T): Promise<T> => {
     const raw = await AsyncStorage.getItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch (error) {
-    console.warn(`[PlatformFeatures] Ignoring invalid stored data for ${key}`, error);
+    console.warn(
+      `[PlatformFeatures] Ignoring invalid stored data for ${key}`,
+      error,
+    );
     return fallback;
   }
 };
@@ -159,7 +159,9 @@ export const platformFeatureService = {
     await writeJson(
       COLLECTIONS_KEY,
       collections.map((collection) =>
-        collection.id === id ? { ...collection, lastSentAt: Date.now() } : collection,
+        collection.id === id
+          ? { ...collection, lastSentAt: Date.now() }
+          : collection,
       ),
     );
   },
@@ -190,14 +192,14 @@ export const platformFeatureService = {
       averageBytesPerSecond: Math.floor(job.sizeBytes / (durationMs / 1000)),
       savedPath:
         job.toDeviceName === "This Device"
-          ? job.savedFilePaths?.[0] ??
+          ? (job.savedFilePaths?.[0] ??
             (job.mimeType?.startsWith("image/")
               ? "Download/CrossBeam/Images"
               : job.mimeType?.startsWith("video/")
                 ? "Download/CrossBeam/Videos"
                 : job.mimeType?.startsWith("audio/")
                   ? "Download/CrossBeam/Audio"
-                  : "Download/CrossBeam/Others")
+                  : "Download/CrossBeam/Others"))
           : job.localFilePaths?.[0],
       verifiedAt: Date.now(),
     };
@@ -223,7 +225,10 @@ export const platformFeatureService = {
     try {
       await FileSystem.writeAsStringAsync(uri, content);
     } catch (error) {
-      console.warn("[PlatformFeatures] Failed to create clipboard beam file", error);
+      console.warn(
+        "[PlatformFeatures] Failed to create clipboard beam file",
+        error,
+      );
       return null;
     }
 
@@ -243,14 +248,23 @@ export const platformFeatureService = {
     const freeDiskBytes = await this.getFreeDiskBytes();
     const blockedPermissions: string[] = [];
 
-    if (Platform.OS === "android" && !capabilities.includes("wifi-direct-api-available")) {
-      blockedPermissions.push("Direct nearby connections aren't available on this device.");
+    if (
+      Platform.OS === "android" &&
+      !capabilities.includes("wifi-direct-api-available")
+    ) {
+      blockedPermissions.push(
+        "Direct nearby connections aren't available on this device.",
+      );
     }
     if (!nativeAvailable) {
-      blockedPermissions.push("Nearby sharing isn't ready. Reinstall or update the app.");
+      blockedPermissions.push(
+        "Nearby sharing isn't ready. Reinstall or update the app.",
+      );
     }
     if (network.type !== Network.NetworkStateType.WIFI) {
-      blockedPermissions.push("Turn on Wi-Fi for the best nearby sharing experience.");
+      blockedPermissions.push(
+        "Turn on Wi-Fi for the best nearby sharing experience.",
+      );
     }
 
     return {
@@ -265,4 +279,3 @@ export const platformFeatureService = {
     };
   },
 };
-

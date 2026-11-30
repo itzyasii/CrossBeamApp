@@ -2,10 +2,10 @@
  * Device discovery service for peer detection
  */
 
-import { Device, DeviceStatus, Platform } from '@/types';
-import { generateRandomColor, generateId } from '@/utils/helpers';
-import * as ExpoDevice from 'expo-device';
-import { getRuntimePlatform } from '@/utils/platform';
+import { Device, DeviceStatus, Platform } from "@/types";
+import { generateRandomColor, generateId } from "@/utils/helpers";
+import * as ExpoDevice from "expo-device";
+import { getRuntimePlatform } from "@/utils/platform";
 
 type DeviceListener = (devices: Device[]) => void;
 
@@ -23,7 +23,7 @@ class DeviceDiscoveryService {
       const deviceName = await this.getDeviceName();
       console.log(`Device Discovery initialized on ${deviceName}`);
     } catch (error) {
-      console.error('Error initializing device discovery:', error);
+      console.error("Error initializing device discovery:", error);
     }
   }
 
@@ -74,7 +74,7 @@ class DeviceDiscoveryService {
     try {
       this.notifyListeners();
     } catch (error) {
-      console.error('Error scanning devices:', error);
+      console.error("Error scanning devices:", error);
     }
   }
 
@@ -97,12 +97,12 @@ class DeviceDiscoveryService {
         return null;
       }
 
-      device.status = 'error';
+      device.status = "error";
       this.notifyListeners();
-      console.error('Native peer connection adapter is not installed.');
+      console.error("Native peer connection adapter is not installed.");
       return null;
     } catch (error) {
-      console.error('Error connecting to device:', error);
+      console.error("Error connecting to device:", error);
       return null;
     }
   }
@@ -115,11 +115,11 @@ class DeviceDiscoveryService {
       const device = this.discoveredDevices.get(deviceId);
 
       if (device) {
-        device.status = 'idle';
+        device.status = "idle";
         this.notifyListeners();
       }
     } catch (error) {
-      console.error('Error disconnecting from device:', error);
+      console.error("Error disconnecting from device:", error);
     }
   }
 
@@ -136,9 +136,9 @@ class DeviceDiscoveryService {
   private async getDeviceName(): Promise<string> {
     try {
       const name = ExpoDevice.deviceName ?? ExpoDevice.modelName;
-      return name || 'Unknown Device';
+      return name || "Unknown Device";
     } catch {
-      return 'Unknown Device';
+      return "Unknown Device";
     }
   }
 
@@ -148,41 +148,41 @@ class DeviceDiscoveryService {
   async getLocalDeviceInfo(): Promise<Device> {
     try {
       const deviceName = await this.getDeviceName();
-      const brand = ExpoDevice.brand || 'Unknown';
-      const modelName = ExpoDevice.modelName || 'Unknown';
+      const brand = ExpoDevice.brand || "Unknown";
+      const modelName = ExpoDevice.modelName || "Unknown";
 
       return {
         id: generateId(),
         name: deviceName || `${brand} ${modelName}`,
         platform: getRuntimePlatform() as Platform,
-        ipAddress: '0.0.0.0', // Will be set by network service
+        ipAddress: "0.0.0.0", // Will be set by network service
         port: 5354,
-        status: 'idle' as DeviceStatus,
+        status: "idle" as DeviceStatus,
         signalStrength: 100,
         batteryLevel: 100,
         storageAvailable: 0, // Will be set by device query
         lastSeen: Date.now(),
         avatarColor: generateRandomColor(deviceName),
         capabilities: {
-          supportsWiFiDirect: getRuntimePlatform() !== 'ios',
-          supportsMultipeer: getRuntimePlatform() === 'ios',
+          supportsWiFiDirect: getRuntimePlatform() !== "ios",
+          supportsMultipeer: getRuntimePlatform() === "ios",
           supportsBluetooth: true,
         },
       };
     } catch (error) {
-      console.error('Error getting local device info:', error);
+      console.error("Error getting local device info:", error);
       return {
         id: generateId(),
-        name: 'Local Device',
-        platform: 'android',
-        ipAddress: '0.0.0.0',
+        name: "Local Device",
+        platform: "android",
+        ipAddress: "0.0.0.0",
         port: 5354,
-        status: 'idle',
+        status: "idle",
         signalStrength: 100,
         batteryLevel: 100,
         storageAvailable: 0,
         lastSeen: Date.now(),
-        avatarColor: generateRandomColor('local-device'),
+        avatarColor: generateRandomColor("local-device"),
         capabilities: {
           supportsWiFiDirect: true,
           supportsMultipeer: true,
@@ -201,7 +201,7 @@ class DeviceDiscoveryService {
       try {
         listener(devices);
       } catch (error) {
-        console.error('Error notifying device listener:', error);
+        console.error("Error notifying device listener:", error);
       }
     });
   }

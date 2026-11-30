@@ -2,9 +2,9 @@
  * File transfer service for managing transfers
  */
 
-import { Transfer, TransferFile, TransferHistory } from '@/types';
-import { generateId } from '@/utils/helpers';
-import storage from '@/utils/storage';
+import { Transfer, TransferFile, TransferHistory } from "@/types";
+import { generateId } from "@/utils/helpers";
+import storage from "@/utils/storage";
 
 type TransferListener = (transfer: Transfer) => void;
 
@@ -29,7 +29,7 @@ class FileTransferService {
   async initiateTransfer(
     fromDevice: any,
     toDevice: any,
-    files: Array<{ name: string; size: number; type: string; uri: string }>
+    files: Array<{ name: string; size: number; type: string; uri: string }>,
   ): Promise<Transfer> {
     const transferId = generateId();
     const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
@@ -48,7 +48,7 @@ class FileTransferService {
       fromDevice,
       toDevice,
       files: transferFiles,
-      status: 'pending',
+      status: "pending",
       totalBytes,
       bytesTransferred: 0,
       startTime: Date.now(),
@@ -74,9 +74,9 @@ class FileTransferService {
       throw new Error(`Transfer ${transferId} not found`);
     }
 
-    transfer.status = 'failed';
+    transfer.status = "failed";
     transfer.error =
-      'Native streaming transfer engine is not installed. Real transfers require Android and iOS native adapters.';
+      "Native streaming transfer engine is not installed. Real transfers require Android and iOS native adapters.";
     transfer.endTime = Date.now();
     this.notifyListeners(transfer);
     await this.saveTransferToHistory(transfer);
@@ -93,8 +93,8 @@ class FileTransferService {
       return;
     }
 
-    if (transfer.status === 'in-progress') {
-      transfer.status = 'paused';
+    if (transfer.status === "in-progress") {
+      transfer.status = "paused";
       transfer.pauses.push(Date.now());
       this.notifyListeners(transfer);
     }
@@ -110,10 +110,10 @@ class FileTransferService {
       throw new Error(`Transfer ${transferId} not found`);
     }
 
-    if (transfer.status === 'paused') {
-      transfer.status = 'failed';
+    if (transfer.status === "paused") {
+      transfer.status = "failed";
       transfer.error =
-        'Resume requires a native chunked transfer engine with checkpoint support.';
+        "Resume requires a native chunked transfer engine with checkpoint support.";
       this.notifyListeners(transfer);
     }
   }
@@ -128,7 +128,7 @@ class FileTransferService {
       throw new Error(`Transfer ${transferId} not found`);
     }
 
-    transfer.status = 'cancelled';
+    transfer.status = "cancelled";
     transfer.endTime = Date.now();
     this.notifyListeners(transfer);
 
@@ -187,7 +187,7 @@ class FileTransferService {
         },
         fileCount: transfer.files.length,
         totalBytes: transfer.totalBytes,
-        status: (transfer.status as 'completed' | 'failed' | 'cancelled'),
+        status: transfer.status as "completed" | "failed" | "cancelled",
         duration,
         timestamp: transfer.startTime,
         speed: avgSpeed,
@@ -196,7 +196,7 @@ class FileTransferService {
 
       await storage.saveTransfer(history);
     } catch (error) {
-      console.error('Error saving transfer to history:', error);
+      console.error("Error saving transfer to history:", error);
     }
   }
 
@@ -208,7 +208,7 @@ class FileTransferService {
       try {
         listener(transfer);
       } catch (error) {
-        console.error('Error notifying transfer listener:', error);
+        console.error("Error notifying transfer listener:", error);
       }
     });
   }

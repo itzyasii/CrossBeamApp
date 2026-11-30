@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Platform } from "react-native";
 
 export interface SharedFile {
   id: string;
@@ -23,8 +23,8 @@ class AndroidShareService {
   }
 
   public handleIncomingFiles(files: SharedFile[]) {
-    if (Platform.OS !== 'android') return;
-    
+    if (Platform.OS !== "android") return;
+
     this.sharedFiles = [...this.sharedFiles, ...files];
     this.notifyListeners();
   }
@@ -41,12 +41,12 @@ class AndroidShareService {
   public subscribe(listener: (files: SharedFile[]) => void) {
     this.listeners.push(listener);
     return () => {
-      this.listeners = this.listeners.filter(l => l !== listener);
+      this.listeners = this.listeners.filter((l) => l !== listener);
     };
   }
 
   private notifyListeners() {
-    this.listeners.forEach(listener => listener(this.sharedFiles));
+    this.listeners.forEach((listener) => listener(this.sharedFiles));
   }
 }
 

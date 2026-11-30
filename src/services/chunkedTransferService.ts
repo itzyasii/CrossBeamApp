@@ -9,17 +9,19 @@ export type ChunkedTransferPlan = {
   supportsRetry: boolean;
   retryCount: number;
   protocol: "crossbeam-chunk-v2" | "crossbeam-chunk-v3";
-  transport: "local-network-socket" | "multipeer-stream" | "tv-local-network-socket";
+  transport:
+    "local-network-socket" | "multipeer-stream" | "tv-local-network-socket";
   supportsChunkAck: boolean;
 };
 
 export const chunkedTransferService = {
   getPlan(): ChunkedTransferPlan {
-    const transport = Platform.OS === "ios"
-      ? "multipeer-stream"
-      : Platform.isTV
-        ? "tv-local-network-socket"
-        : "local-network-socket";
+    const transport =
+      Platform.OS === "ios"
+        ? "multipeer-stream"
+        : Platform.isTV
+          ? "tv-local-network-socket"
+          : "local-network-socket";
 
     if (Platform.OS === "ios") {
       return {

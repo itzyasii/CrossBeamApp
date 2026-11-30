@@ -34,11 +34,7 @@ export const deepLinkService = {
       // Extract action from path (e.g., "send", "receive", "pair")
       const segments = path.split("/");
       const action = segments[0] as
-        | "send"
-        | "receive"
-        | "open"
-        | "pair"
-        | undefined;
+        "send" | "receive" | "open" | "pair" | undefined;
 
       // Extract query parameters
       const params: DeepLinkParams = { action };

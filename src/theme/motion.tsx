@@ -17,26 +17,40 @@ export const easeIn = Easing.in(Easing.cubic);
 const MotionContext = createContext({ reduceMotion: false, resolved: true });
 
 export function MotionProvider({ children }: React.PropsWithChildren) {
-  const [preference, setPreference] = useState({ reduceMotion: true, resolved: false });
+  const [preference, setPreference] = useState({
+    reduceMotion: true,
+    resolved: false,
+  });
 
   useEffect(() => {
     let mounted = true;
     let receivedChange = false;
-    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", (reduceMotion) => {
-      receivedChange = true;
-      setPreference({ reduceMotion, resolved: true });
-    });
+    const subscription = AccessibilityInfo.addEventListener(
+      "reduceMotionChanged",
+      (reduceMotion) => {
+        receivedChange = true;
+        setPreference({ reduceMotion, resolved: true });
+      },
+    );
     const applyInitialPreference = (reduceMotion: boolean) => {
-      if (mounted && !receivedChange) setPreference({ reduceMotion, resolved: true });
+      if (mounted && !receivedChange)
+        setPreference({ reduceMotion, resolved: true });
     };
-    void AccessibilityInfo.isReduceMotionEnabled().then(applyInitialPreference, () => applyInitialPreference(false));
+    void AccessibilityInfo.isReduceMotionEnabled().then(
+      applyInitialPreference,
+      () => applyInitialPreference(false),
+    );
     return () => {
       mounted = false;
       subscription.remove();
     };
   }, []);
 
-  return <MotionContext.Provider value={preference}>{children}</MotionContext.Provider>;
+  return (
+    <MotionContext.Provider value={preference}>
+      {children}
+    </MotionContext.Provider>
+  );
 }
 
 export const useMotion = () => useContext(MotionContext);

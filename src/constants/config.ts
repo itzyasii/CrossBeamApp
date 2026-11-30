@@ -1,5 +1,5 @@
-import { AppSettings, Platform } from '@/types';
-import { ApiErrorCode } from '@/types/api';
+import { AppSettings, Platform } from "@/types";
+import { ApiErrorCode } from "@/types/api";
 
 export const APP_CONFIG = {
   network: {
@@ -21,9 +21,9 @@ export const APP_CONFIG = {
   },
   storage: {
     maxHistoryItems: 100,
-    historyStorageKey: '@crossbeam/transfer-history',
-    devicesStorageKey: '@crossbeam/paired-devices',
-    settingsStorageKey: '@crossbeam/settings',
+    historyStorageKey: "@crossbeam/transfer-history",
+    devicesStorageKey: "@crossbeam/paired-devices",
+    settingsStorageKey: "@crossbeam/settings",
   },
   featureFlags: {
     notificationsEnabled: true,
@@ -35,10 +35,10 @@ export const APP_CONFIG = {
 } as const;
 
 export const PLATFORM_CAPABILITIES: Record<Platform, string[]> = {
-  android: ['nsd', 'wifi-direct', 'mdns'],
-  ios: ['mdns', 'multipeer-connectivity'],
-  'android-tv': ['nsd', 'wifi-direct', 'mdns', 'remote-control-focus'],
-  web: ['mdns', 'websocket'],
+  android: ["nsd", "wifi-direct", "mdns"],
+  ios: ["mdns", "multipeer-connectivity"],
+  "android-tv": ["nsd", "wifi-direct", "mdns", "remote-control-focus"],
+  web: ["mdns", "websocket"],
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -51,15 +51,14 @@ export const DEFAULT_SETTINGS: AppSettings = {
 };
 
 export const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
-  NETWORK_UNAVAILABLE: 'Network is unavailable.',
-  CONNECTION_FAILED: 'Could not connect to the selected device.',
-  TRANSFER_FAILED: 'The transfer failed.',
-  FILE_NOT_FOUND: 'The selected file could not be found.',
-  INSUFFICIENT_STORAGE: 'The receiving device does not have enough storage.',
-  INVALID_FILE_SIZE: 'The selected file size is not supported.',
-  TRANSFER_TIMEOUT: 'The transfer timed out.',
-  DEVICE_DISCONNECTED: 'The device disconnected.',
-  INVALID_TRANSFER_ID: 'The transfer ID is invalid.',
-  UNKNOWN_ERROR: 'Something went wrong.',
+  NETWORK_UNAVAILABLE: "Network is unavailable.",
+  CONNECTION_FAILED: "Could not connect to the selected device.",
+  TRANSFER_FAILED: "The transfer failed.",
+  FILE_NOT_FOUND: "The selected file could not be found.",
+  INSUFFICIENT_STORAGE: "The receiving device does not have enough storage.",
+  INVALID_FILE_SIZE: "The selected file size is not supported.",
+  TRANSFER_TIMEOUT: "The transfer timed out.",
+  DEVICE_DISCONNECTED: "The device disconnected.",
+  INVALID_TRANSFER_ID: "The transfer ID is invalid.",
+  UNKNOWN_ERROR: "Something went wrong.",
 };
-

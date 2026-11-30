@@ -12,17 +12,28 @@ it("keeps a live reduced-motion change when the initial read finishes late", asy
   let readPreference;
   let changePreference;
   const remove = jest.fn();
-  const read = jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockImplementation(
-    () => new Promise((resolve) => { readPreference = resolve; }),
-  );
-  const subscribe = jest.spyOn(AccessibilityInfo, "addEventListener").mockImplementation((_, listener) => {
-    changePreference = listener;
-    return { remove };
-  });
+  const read = jest
+    .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
+    .mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          readPreference = resolve;
+        }),
+    );
+  const subscribe = jest
+    .spyOn(AccessibilityInfo, "addEventListener")
+    .mockImplementation((_, listener) => {
+      changePreference = listener;
+      return { remove };
+    });
   let screen;
   try {
     await act(async () => {
-      screen = create(<MotionProvider><MotionPreference /></MotionProvider>);
+      screen = create(
+        <MotionProvider>
+          <MotionPreference />
+        </MotionProvider>,
+      );
     });
     const preference = () => screen.root.findByType(Text).props.children;
     expect(preference()).toBe("pending");

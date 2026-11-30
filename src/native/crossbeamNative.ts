@@ -159,7 +159,8 @@ export const nativeCrossBeam = {
   },
 
   async openTransferFile(uri: string, mimeType?: string): Promise<void> {
-    if (!CrossBeamNative?.openTransferFile) throw new Error("File viewer unavailable");
+    if (!CrossBeamNative?.openTransferFile)
+      throw new Error("File viewer unavailable");
     await CrossBeamNative.openTransferFile(uri, mimeType ?? "");
   },
 

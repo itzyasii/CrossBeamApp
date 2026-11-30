@@ -182,6 +182,13 @@ export type CrossBeamNativeModule = {
     title: string,
     body: string,
   ): Promise<boolean>;
+  showIncomingNotificationWithFeedback?(
+    transferId: string,
+    title: string,
+    body: string,
+    sound: boolean,
+    vibration: boolean,
+  ): Promise<boolean>;
   dismissIncomingNotification?(transferId: string): Promise<boolean>;
   startForegroundService?(): Promise<boolean>;
   stopForegroundService?(): Promise<boolean>;

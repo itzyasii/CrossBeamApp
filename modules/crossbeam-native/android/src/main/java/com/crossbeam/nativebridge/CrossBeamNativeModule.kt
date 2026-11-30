@@ -1,6 +1,7 @@
 package com.crossbeam.nativebridge
 
 import android.Manifest
+import android.app.Notification
 import android.content.Context
 import android.content.ContentValues
 import android.content.ClipData
@@ -398,6 +399,73 @@ class CrossBeamNativeModule : Module() {
     return null
   }
 
+  private fun postIncomingNotification(
+    transferId: String,
+    title: String,
+    body: String,
+    sound: Boolean,
+    vibration: Boolean,
+  ): Boolean {
+    val context = appContext.reactContext ?: return false
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+      context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+    ) return false
+    if (pendingIncomingApprovals[transferId]?.isDone != false) return false
+    val (channelId, channelName) = when {
+      sound && vibration -> "incoming-transfers" to "Incoming Transfers"
+      sound -> "incoming-transfers-sound" to "Incoming Transfers (sound only)"
+      vibration -> "incoming-transfers-vibrate" to "Incoming Transfers (vibration only)"
+      else -> "incoming-transfers-silent" to "Incoming Transfers (silent)"
+    }
+    val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+      ?: return false
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      if (notificationManager.getNotificationChannel("incoming-transfers")?.importance ==
+        NotificationManager.IMPORTANCE_NONE
+      ) return true
+
+      val channel = NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_HIGH)
+      if (!sound) channel.setSound(null, null)
+      if (vibration) channel.vibrationPattern = longArrayOf(0, 250, 180, 250)
+      channel.enableVibration(vibration)
+      notificationManager.createNotificationChannel(channel)
+    }
+
+    val acceptIntent = Intent(context, NotificationActionReceiver::class.java).apply {
+      action = "com.crossbeam.ACTION_ACCEPT_TRANSFER"
+      data = Uri.parse("crossbeam://incoming/$transferId")
+      putExtra("transferId", transferId)
+      putExtra("action", "accept")
+    }
+    val rejectIntent = Intent(context, NotificationActionReceiver::class.java).apply {
+      action = "com.crossbeam.ACTION_REJECT_TRANSFER"
+      data = Uri.parse("crossbeam://incoming/$transferId")
+      putExtra("transferId", transferId)
+      putExtra("action", "reject")
+    }
+
+    val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE else PendingIntent.FLAG_UPDATE_CURRENT
+    val acceptPending = PendingIntent.getBroadcast(context, transferId.hashCode(), acceptIntent, flags)
+    val rejectPending = PendingIntent.getBroadcast(context, transferId.hashCode() xor 0x1, rejectIntent, flags)
+
+    val builder = NotificationCompat.Builder(context, channelId)
+      .setContentTitle(title)
+      .setContentText(body)
+      .setSmallIcon(android.R.drawable.stat_sys_upload)
+      .setPriority(NotificationCompat.PRIORITY_HIGH)
+      .setAutoCancel(true)
+      .addAction(0, "Accept", acceptPending)
+      .addAction(0, "Reject", rejectPending)
+
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+      val defaults = (if (sound) Notification.DEFAULT_SOUND else 0) or
+        (if (vibration) Notification.DEFAULT_VIBRATE else 0)
+      builder.setDefaults(defaults)
+    }
+    NotificationManagerCompat.from(context).notify(transferId, 2, builder.build())
+    return true
+  }
+
   override fun definition() = ModuleDefinition {
     Name("CrossBeamNative")
 
@@ -490,48 +558,11 @@ class CrossBeamNativeModule : Module() {
     }
 
     AsyncFunction("showIncomingNotification") { transferId: String, title: String, body: String ->
-      val context = appContext.reactContext ?: return@AsyncFunction false
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-      ) return@AsyncFunction false
-      if (pendingIncomingApprovals[transferId]?.isDone != false) return@AsyncFunction false
-      val channelId = "incoming-transfers"
-      val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return@AsyncFunction false
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        val chan = NotificationChannel(channelId, "Incoming Transfers", NotificationManager.IMPORTANCE_HIGH)
-        chan.enableVibration(true)
-        chan.vibrationPattern = longArrayOf(0, 250, 180, 250)
-        nm.createNotificationChannel(chan)
-      }
+      postIncomingNotification(transferId, title, body, sound = true, vibration = true)
+    }
 
-      val acceptIntent = Intent(context, NotificationActionReceiver::class.java).apply {
-        action = "com.crossbeam.ACTION_ACCEPT_TRANSFER"
-        data = Uri.parse("crossbeam://incoming/$transferId")
-        putExtra("transferId", transferId)
-        putExtra("action", "accept")
-      }
-      val rejectIntent = Intent(context, NotificationActionReceiver::class.java).apply {
-        action = "com.crossbeam.ACTION_REJECT_TRANSFER"
-        data = Uri.parse("crossbeam://incoming/$transferId")
-        putExtra("transferId", transferId)
-        putExtra("action", "reject")
-      }
-
-      val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE else PendingIntent.FLAG_UPDATE_CURRENT
-      val acceptPending = PendingIntent.getBroadcast(context, transferId.hashCode(), acceptIntent, flags)
-      val rejectPending = PendingIntent.getBroadcast(context, transferId.hashCode() xor 0x1, rejectIntent, flags)
-
-      val builder = NotificationCompat.Builder(context, channelId)
-        .setContentTitle(title)
-        .setContentText(body)
-        .setSmallIcon(android.R.drawable.stat_sys_upload)
-        .setPriority(NotificationCompat.PRIORITY_HIGH)
-        .setAutoCancel(true)
-        .addAction(0, "Accept", acceptPending)
-        .addAction(0, "Reject", rejectPending)
-
-      NotificationManagerCompat.from(context).notify(transferId, 2, builder.build())
-      true
+    AsyncFunction("showIncomingNotificationWithFeedback") { transferId: String, title: String, body: String, sound: Boolean, vibration: Boolean ->
+      postIncomingNotification(transferId, title, body, sound, vibration)
     }
 
     AsyncFunction("dismissIncomingNotification") { transferId: String ->

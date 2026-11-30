@@ -25,11 +25,6 @@ const TvCard = ({
   ...props
 }: GlassCardProps) => {
   const { colors, isDark } = useTheme();
-  const outlineWidth = accentBorder
-    ? 1
-    : isDark
-      ? borderWidth
-      : Math.max(1, borderWidth);
   return (
     <View
       {...props}
@@ -37,7 +32,7 @@ const TvCard = ({
         styles.shell,
         {
           borderColor: accentBorder ? colors.borderAccent : colors.border,
-          borderWidth: outlineWidth,
+          borderWidth: isDark && accentBorder ? 1 : borderWidth,
           backgroundColor: colors.surface,
         },
         style,
@@ -58,11 +53,6 @@ const AnimatedGlassCard = ({
   ...props
 }: GlassCardProps) => {
   const { isDark, glass, colors } = useTheme();
-  const outlineWidth = accentBorder
-    ? 1
-    : isDark
-      ? borderWidth
-      : Math.max(1, borderWidth);
   return (
     <MotionView
       animate={animate}
@@ -70,10 +60,8 @@ const AnimatedGlassCard = ({
         styles.shell,
         {
           borderColor: accentBorder ? colors.borderAccent : colors.border,
-          borderWidth: outlineWidth,
-          backgroundColor: isDark
-            ? "rgba(255,255,255,0.01)"
-            : colors.surface,
+          borderWidth: isDark && accentBorder ? 1 : borderWidth,
+          backgroundColor: isDark ? "rgba(255,255,255,0.01)" : colors.surface,
         },
         style,
       ]}

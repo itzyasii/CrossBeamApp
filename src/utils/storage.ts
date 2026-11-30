@@ -145,7 +145,10 @@ class StorageServiceImpl {
       const data = await AsyncStorage.getItem(
         APP_CONFIG.storage.settingsStorageKey,
       );
-      return parseStoredJson<AppSettings>(data, DEFAULT_SETTINGS);
+      return {
+        ...DEFAULT_SETTINGS,
+        ...parseStoredJson<Partial<AppSettings>>(data, {}),
+      };
     } catch (error) {
       console.error("Error getting settings:", error);
       return DEFAULT_SETTINGS;

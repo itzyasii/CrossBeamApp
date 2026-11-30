@@ -30,3 +30,20 @@ test("a queued reset clears updates made before it", async () => {
     enableNotifications: true,
   });
 });
+
+test("sound and vibration preferences are saved independently", async () => {
+  await Promise.all([
+    StorageService.updateSetting("menuVibration", false),
+    StorageService.updateSetting("notificationSound", false),
+    StorageService.updateSetting("touchSounds", false),
+  ]);
+
+  await expect(StorageService.getSettings()).resolves.toMatchObject({
+    navigationVibration: true,
+    menuVibration: false,
+    transferVibration: true,
+    notificationSound: false,
+    notificationVibration: true,
+    touchSounds: false,
+  });
+});

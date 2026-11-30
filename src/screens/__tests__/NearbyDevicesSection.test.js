@@ -30,6 +30,7 @@ jest.mock("react-native-reanimated", () => {
 jest.mock("lucide-react-native", () => ({
   Radar: "RadarIcon",
   ScanLine: "ScanIcon",
+  ShieldCheck: "ShieldIcon",
   Smartphone: "PhoneIcon",
 }));
 
@@ -134,5 +135,32 @@ describe("Nearby devices actions", () => {
     expect(
       screen.root.findAllByProps({ children: "Nearby phone" }).length,
     ).toBeGreaterThan(0);
+  });
+
+  it("lets you save a nearby CrossBeam device once", async () => {
+    const device = {
+      id: "peer-phone",
+      deviceKey: "phone",
+      name: "Nearby phone",
+      platform: "android",
+    };
+    const onSaveDevice = jest.fn();
+    const options = { discoveryEnabled: true, onSaveDevice };
+    const buttons = await render({
+      ...options,
+      devices: [device, { ...device, id: "unidentified-phone" }],
+    });
+    expect(labels(buttons)).toEqual(["Search again", "Save"]);
+    await act(async () => buttons[1].props.onPress());
+    expect(onSaveDevice).toHaveBeenCalledWith(device);
+
+    expect(
+      labels(
+        await render({
+          ...options,
+          devices: [{ ...device, isTrusted: true }],
+        }),
+      ),
+    ).toEqual(["Search again"]);
   });
 });

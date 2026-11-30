@@ -44,6 +44,7 @@ export type NearbyDevicesProps = {
   discoveryEnabled?: boolean;
   statusMessage: string;
   onSelectDevice?: (deviceId: string) => void;
+  onSaveDevice?: (device: Device) => void;
   onScanQr?: () => void;
   compact?: boolean;
   nearbyAccessMissing?: boolean;
@@ -172,11 +173,13 @@ const DeviceRow = ({
   device,
   index,
   onSelectDevice,
+  onSaveDevice,
   compact,
 }: {
   device: Device;
   index: number;
   onSelectDevice?: (id: string) => void;
+  onSaveDevice?: (device: Device) => void;
   compact?: boolean;
 }) => {
   const { colors } = useTheme();
@@ -203,6 +206,10 @@ const DeviceRow = ({
   const canConnect = compact
     ? canSendTo(device)
     : device.isTransferReady || device.connection === "wifi-direct";
+  const canSave =
+    !device.isTrusted &&
+    Boolean(device.deviceKey) &&
+    device.id === `peer-${device.deviceKey}`;
   const stateLabel = device.isTransferReady
     ? "Ready"
     : device.availability === "connecting"
@@ -260,6 +267,23 @@ const DeviceRow = ({
             </Text>
           </View>
           {!compact && <PulseDot active={Boolean(device.isTransferReady)} />}
+          {onSaveDevice && canSave && (
+              <FocusablePressable
+                onPress={() => onSaveDevice(device)}
+                accessibilityLabel={`Save ${device.name}`}
+                style={[
+                  S.saveButton,
+                  {
+                    backgroundColor: colors.surfaceHover,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <Text style={[S.sendText, { color: colors.textPrimary }]}>
+                  Save
+                </Text>
+              </FocusablePressable>
+            )}
           {onSelectDevice && (
             <FocusablePressable
               onPress={() => onSelectDevice?.(device.id)}
@@ -319,6 +343,7 @@ export function NearbyDevicesSection({
   discoveryEnabled = false,
   statusMessage,
   onSelectDevice,
+  onSaveDevice,
   onScanQr,
   compact = false,
   nearbyAccessMissing = false,
@@ -544,6 +569,7 @@ export function NearbyDevicesSection({
                   device={device}
                   index={index}
                   onSelectDevice={onSelectDevice}
+                  onSaveDevice={onSaveDevice}
                   compact
                 />
               </Reanimated.View>
@@ -553,6 +579,7 @@ export function NearbyDevicesSection({
                 device={device}
                 index={index}
                 onSelectDevice={onSelectDevice}
+                onSaveDevice={onSaveDevice}
               />
             ),
           )}
@@ -665,7 +692,7 @@ const S = StyleSheet.create({
     letterSpacing: 1.2,
     marginBottom: SPACING.xs,
   },
-  deviceRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
+  deviceRow: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
   deviceIconBox: {
     width: 48,
     height: 48,
@@ -719,6 +746,13 @@ const S = StyleSheet.create({
     paddingHorizontal: SPACING.sm,
   },
   sendText: { fontSize: FONT_SIZE.xs, fontWeight: "900" },
+  saveButton: {
+    minHeight: 44,
+    justifyContent: "center",
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    paddingHorizontal: SPACING.sm,
+  },
   empty: { alignItems: "center", gap: SPACING.sm, paddingVertical: SPACING.md },
   emptyTitle: { fontSize: FONT_SIZE.md, fontWeight: "800" },
   emptySub: {

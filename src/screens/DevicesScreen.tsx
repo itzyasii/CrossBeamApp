@@ -19,7 +19,11 @@ import {
 
 import { GlassCard } from "@/components/GlassCard";
 import { useTheme } from "@/hooks/useTheme";
-import { getTrustedDevices, removeTrustedDevice } from "@/store/database";
+import {
+  getTrustedDevices,
+  removeTrustedDevice,
+  saveDevice,
+} from "@/store/database";
 import { Device } from "@/types/domain";
 import { formatDate } from "@/utils/helpers";
 import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
@@ -78,18 +82,32 @@ export function DevicesScreen({
     void loadData();
   }, [loadData]);
 
+  const saveNearbyDevice = async (device: Device) => {
+    if (await saveDevice({ ...device, isTrusted: true })) {
+      await loadData();
+    } else {
+      Alert.alert("Couldn’t save device", "Try saving the device again.");
+    }
+  };
+
   const confirmRemove = (device: Device) => {
     Alert.alert(
-      "Remove this device?",
-      `You'll be asked before accepting files from ${device.name} again.`,
+      "Remove saved device?",
+      `Remove ${device.name} from your saved devices.`,
       [
         { text: "Cancel", style: "cancel" },
         {
           text: "Remove",
           style: "destructive",
           onPress: async () => {
-            await removeTrustedDevice(device.id);
-            await loadData();
+            if (await removeTrustedDevice(device.id)) {
+              await loadData();
+            } else {
+              Alert.alert(
+                "Couldn’t remove device",
+                "Try removing the device again.",
+              );
+            }
           },
         },
       ],
@@ -135,6 +153,11 @@ export function DevicesScreen({
         <>
           <NearbyDevicesSection
             {...nearby}
+            devices={nearby.devices.map((peer) => ({
+              ...peer,
+              isTrusted: devices.some((saved) => saved.id === peer.id),
+            }))}
+            onSaveDevice={saveNearbyDevice}
             compact
             onScanQr={Platform.isTV ? undefined : onPairDevice}
           />
@@ -169,7 +192,7 @@ export function DevicesScreen({
               >
                 {refreshing
                   ? "Loading saved devices…"
-                  : "Devices you choose to trust will appear here."}
+                  : "Tap Save next to a nearby device to keep it here."}
               </Text>
             </View>
           </GlassCard>

@@ -1,7 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Pressable, PressableProps, StyleSheet, ViewStyle } from 'react-native';
-import { useTheme } from '@/hooks/useTheme';
-import { easeOut, MOTION, useMotion } from '@/theme/motion';
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Animated,
+  Pressable,
+  PressableProps,
+  StyleSheet,
+  ViewStyle,
+} from "react-native";
+import { useTheme } from "@/hooks/useTheme";
+import { easeOut, MOTION, useMotion } from "@/theme/motion";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -30,19 +36,23 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
   const feedback = useRef(new Animated.Value(1)).current;
 
   const combinedStyle = [
-    typeof style === 'function' ? style({ pressed: isPressed }) : style,
-    isFocused && (focusedStyle || { 
-      borderColor: colors.accent, 
-      borderWidth: 2,
-      shadowColor: colors.accent,
-      shadowOffset: { width: 0, height: 0 },
-      shadowOpacity: 0.5,
-      shadowRadius: 10,
-      elevation: 5,
-    }),
+    typeof style === "function" ? style({ pressed: isPressed }) : style,
+    isFocused &&
+      (focusedStyle || {
+        borderColor: colors.accent,
+        borderWidth: 2,
+        shadowColor: colors.accent,
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.5,
+        shadowRadius: 10,
+        elevation: 5,
+      }),
   ];
   const baseOpacity = StyleSheet.flatten(combinedStyle)?.opacity ?? 1;
-  const opacity = useMemo(() => Animated.multiply(feedback, baseOpacity), [feedback, baseOpacity]);
+  const opacity = useMemo(
+    () => Animated.multiply(feedback, baseOpacity),
+    [feedback, baseOpacity],
+  );
 
   useEffect(() => {
     if (disabled) {

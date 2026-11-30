@@ -8,16 +8,11 @@ import {
   View,
 } from "react-native";
 import { BlurView } from "expo-blur";
-import {
-  FileDown,
-  ShieldCheck,
-  Smartphone,
-  X,
-  XCircle,
-} from "lucide-react-native";
+import { ShieldCheck, Smartphone, X, XCircle } from "lucide-react-native";
 
 import { useTheme } from "@/hooks/useTheme";
 import { FocusablePressable } from "@/components/FocusablePressable";
+import { CrossBeamActivity } from "@/components/CrossBeamActivity";
 import { MotionView } from "@/components/MotionView";
 import { IncomingApprovalRequest } from "@/services/platformFeatureService";
 import { formatBytes } from "@/utils/helpers";
@@ -48,9 +43,21 @@ export function IncomingTransferApprovalModal({
       : (approval.fileNames[0] ?? "Unknown file");
 
   return (
-    <Modal visible transparent animationType={reduceMotion ? "none" : "fade"} statusBarTranslucent onRequestClose={onReject}>
+    <Modal
+      visible
+      transparent
+      animationType={reduceMotion ? "none" : "fade"}
+      statusBarTranslucent
+      onRequestClose={onReject}
+    >
       <View style={S.overlay}>
-        {!Platform.isTV && <BlurView intensity={70} tint="dark" style={StyleSheet.absoluteFill} />}
+        {!Platform.isTV && (
+          <BlurView
+            intensity={70}
+            tint="dark"
+            style={StyleSheet.absoluteFill}
+          />
+        )}
 
         <MotionView
           style={[
@@ -65,7 +72,7 @@ export function IncomingTransferApprovalModal({
             <View
               style={[S.iconWrap, { backgroundColor: `${colors.accent}22` }]}
             >
-              <FileDown size={24} color={colors.accent} strokeWidth={2.2} />
+              <CrossBeamActivity size={28} repeat={false} />
             </View>
             <View style={S.headerCopy}>
               <Text style={[S.title, { color: colors.textPrimary }]}>
@@ -75,7 +82,12 @@ export function IncomingTransferApprovalModal({
                 Check the sender before accepting
               </Text>
             </View>
-            <FocusablePressable accessibilityLabel="Decline transfer" onPress={onReject} style={S.closeBtn} hitSlop={8}>
+            <FocusablePressable
+              accessibilityLabel="Decline transfer"
+              onPress={onReject}
+              style={S.closeBtn}
+              hitSlop={8}
+            >
               <X size={22} color={colors.textSecondary} />
             </FocusablePressable>
           </View>

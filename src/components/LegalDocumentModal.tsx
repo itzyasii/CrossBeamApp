@@ -68,7 +68,9 @@ export const LegalDocumentModal = ({
                 {title}
               </Text>
               <Text style={[S.updated, { color: colors.textMuted }]}>
-                {kind === "about" ? `Version ${version}` : `Last updated ${LEGAL_LAST_UPDATED}`}
+                {kind === "about"
+                  ? `Version ${version}`
+                  : `Last updated ${LEGAL_LAST_UPDATED}`}
               </Text>
             </View>
             <FocusablePressable

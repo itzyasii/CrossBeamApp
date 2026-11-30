@@ -1,6 +1,10 @@
 import React from "react";
 import type { ViewProps } from "react-native";
-import Animated, { FadeInDown, FadeOut, ReduceMotion } from "react-native-reanimated";
+import Animated, {
+  FadeInDown,
+  FadeOut,
+  ReduceMotion,
+} from "react-native-reanimated";
 import { MOTION, useMotion } from "@/theme/motion";
 
 const reveal = FadeInDown.duration(MOTION.reveal)
@@ -13,7 +17,11 @@ type Props = ViewProps & {
   animateExit?: boolean;
 };
 
-export function MotionView({ animate = true, animateExit = false, ...props }: Props) {
+export function MotionView({
+  animate = true,
+  animateExit = false,
+  ...props
+}: Props) {
   const { reduceMotion } = useMotion();
   return (
     <Animated.View

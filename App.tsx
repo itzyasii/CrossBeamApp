@@ -13,11 +13,9 @@ import {
   FlatList,
   Linking,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   type LayoutRectangle,
 } from "react-native";
@@ -723,7 +721,7 @@ export default function App() {
   }, [drawerProgress, reduceMotion]);
 
   const openDrawer = () => {
-    void haptics.light();
+    void haptics.menu();
     moveDrawer(true);
   };
   const closeDrawer = () => moveDrawer(false);
@@ -922,7 +920,7 @@ export default function App() {
         <Text style={[S.lockTitle, { color: colors.textPrimary }]}>
           CrossBeam is locked
         </Text>
-        <Pressable
+        <FocusablePressable
           accessibilityRole="button"
           disabled={isAuthenticating}
           style={[S.unlockBtn, { borderColor: colors.borderStrong }]}
@@ -931,7 +929,7 @@ export default function App() {
           <Text style={[S.unlockText, { color: colors.textSecondary }]}>
             Unlock
           </Text>
-        </Pressable>
+        </FocusablePressable>
         <Text style={{ color: colors.textSecondary }}>
           Use your device screen lock.
         </Text>
@@ -950,11 +948,13 @@ export default function App() {
 
           {drawerOpen && (
             <Animated.View style={[S.overlay, { opacity: drawerProgress }]}>
-              <TouchableOpacity
+              <FocusablePressable
                 style={StyleSheet.absoluteFill}
-                activeOpacity={1}
+                accessibilityLabel="Close menu"
                 onPress={closeDrawer}
-              />
+              >
+                {null}
+              </FocusablePressable>
             </Animated.View>
           )}
 

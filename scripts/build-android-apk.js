@@ -19,19 +19,13 @@ console.log(
     : `Building a debug APK for ${architecture}...`,
 );
 
-const result = spawnSync(
-  process.execPath,
-  [runGradle, ":app:assembleDebug"],
-  {
-    cwd: path.resolve(__dirname, ".."),
-    env: environment,
-    stdio: "inherit",
-  },
-);
+const result = spawnSync(process.execPath, [runGradle, ":app:assembleDebug"], {
+  cwd: path.resolve(__dirname, ".."),
+  env: environment,
+  stdio: "inherit",
+});
 
 if (result.error) throw result.error;
 if (result.status !== 0) process.exit(result.status ?? 1);
 
-console.log(
-  "APK created at android/app/build/outputs/apk/debug/app-debug.apk",
-);
+console.log("APK created at android/app/build/outputs/apk/debug/app-debug.apk");

@@ -33,6 +33,7 @@
     "reset": "npx expo start --clear && watchman watch-del-all",
     "doctor": "npx expo-doctor",
     "ins": "npm install --legacy-peer-deps",
+    "format": "npx prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
     "ci": "npm ci --legacy-peer-deps"
   },
   "dependencies": {
@@ -98,7 +99,11 @@
   },
   "expo": {
     "autolinking": {
-      "android": { "exclude": ["expo-share-intent"] }
+      "android": {
+        "exclude": [
+          "expo-share-intent"
+        ]
+      }
     },
     "plugins": [
       [

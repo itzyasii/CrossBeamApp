@@ -1,11 +1,11 @@
-import { registerRootComponent } from 'expo';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import React, { useCallback, useState } from 'react';
-import { Platform, View } from 'react-native';
-import * as SplashScreen from 'expo-splash-screen';
-import App from './App';
-import { AppLaunchSplash } from './src/components/AppLaunchSplash';
-import { MotionProvider } from './src/theme/motion';
+import { registerRootComponent } from "expo";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import React, { useCallback, useState } from "react";
+import { Platform, View } from "react-native";
+import * as SplashScreen from "expo-splash-screen";
+import App from "./App";
+import { AppLaunchSplash } from "./src/components/AppLaunchSplash";
+import { MotionProvider } from "./src/theme/motion";
 
 // Keep the native launch screen in place until the animated splash has loaded
 // and painted its first frame. Calling this outside React avoids a one-frame
@@ -34,8 +34,14 @@ function Root() {
     <MotionProvider>
       <SafeAreaProvider>
         <View
-          style={{ flex: 1, backgroundColor: '#0A0A0F' }}
-          onLayout={Platform.isTV ? () => { void SplashScreen.hideAsync().catch(() => {}); } : undefined}
+          style={{ flex: 1, backgroundColor: "#0A0A0F" }}
+          onLayout={
+            Platform.isTV
+              ? () => {
+                  void SplashScreen.hideAsync().catch(() => {});
+                }
+              : undefined
+          }
         >
           <App />
           {showLaunchSplash && (

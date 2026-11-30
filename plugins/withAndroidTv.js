@@ -73,14 +73,11 @@ const withAndroidTv = (config) => {
     };
     tvAlias["intent-filter"] = [
       {
-        action: [
-          { $: { "android:name": "android.intent.action.MAIN" } },
-        ],
+        action: [{ $: { "android:name": "android.intent.action.MAIN" } }],
         category: [
           {
             $: {
-              "android:name":
-                "android.intent.category.LEANBACK_LAUNCHER",
+              "android:name": "android.intent.category.LEANBACK_LAUNCHER",
             },
           },
         ],

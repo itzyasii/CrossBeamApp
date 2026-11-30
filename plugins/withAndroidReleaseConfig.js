@@ -49,7 +49,7 @@ const withAndroidReleaseConfig = (config) => {
       )
       .replace(
         versionName,
-        '$1versionName = (findProperty(\'crossbeamVersionName\') ?: "1.0.0").toString()',
+        "$1versionName = (findProperty('crossbeamVersionName') ?: \"1.0.0\").toString()",
       );
 
     return gradleConfig;
@@ -61,8 +61,7 @@ const withAndroidReleaseConfig = (config) => {
 
     manifest["uses-permission"] = permissions
       .filter(
-        (permission) =>
-          !REMOVE_PERMISSIONS.has(permission.$?.["android:name"]),
+        (permission) => !REMOVE_PERMISSIONS.has(permission.$?.["android:name"]),
       )
       .map((permission) => {
         const name = permission.$?.["android:name"];
@@ -93,7 +92,9 @@ const withAndroidReleaseConfig = (config) => {
       application.$["android:fullBackupContent"] = "false";
       application.$["android:requestLegacyExternalStorage"] = "false";
 
-      const mainActivity = AndroidConfig.Manifest.getMainActivityOrThrow(manifestConfig.modResults);
+      const mainActivity = AndroidConfig.Manifest.getMainActivityOrThrow(
+        manifestConfig.modResults,
+      );
       AndroidConfig.Manifest.addMetaDataItemToMainApplication(
         mainActivity,
         "android.app.shortcuts",

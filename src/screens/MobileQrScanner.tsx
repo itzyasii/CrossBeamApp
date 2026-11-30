@@ -2,7 +2,6 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   AppState,
   Linking,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -17,6 +16,7 @@ import {
 } from "react-native-gesture-handler";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { CrossBeamLogo } from "@/components/CrossBeamLogo";
+import { FocusablePressable } from "@/components/FocusablePressable";
 import { CrossBeamActivity } from "@/components/CrossBeamActivity";
 import { PairingFrame } from "@/components/PairingFrame";
 import { MotionView } from "@/components/MotionView";
@@ -228,14 +228,14 @@ function ScannerSession({
             <Text style={[styles.title, { color: colors.textPrimary }]}>
               {phase === "confirm" ? "Confirm device" : "Scan a device"}
             </Text>
-            <Pressable
+            <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel="Close scanner"
               onPress={close}
               style={styles.close}
             >
               <X color={colors.textPrimary} size={24} />
-            </Pressable>
+            </FocusablePressable>
           </View>
         </SafeAreaView>
         <SafeAreaView
@@ -284,15 +284,15 @@ function ScannerSession({
               )}
               {phase === "confirm" && (
                 <View style={styles.confirmActions}>
-                  <Pressable
+                  <FocusablePressable
                     accessibilityRole="button"
                     accessibilityLabel="Cancel QR send"
                     style={styles.cancel}
                     onPress={close}
                   >
                     <Text style={styles.cancelText}>Cancel</Text>
-                  </Pressable>
-                  <Pressable
+                  </FocusablePressable>
+                  <FocusablePressable
                     accessibilityRole="button"
                     accessibilityLabel="Confirm QR send"
                     style={styles.action}
@@ -301,13 +301,13 @@ function ScannerSession({
                     <Text style={styles.actionText}>
                       {fileCount ? "Send" : "Choose files"}
                     </Text>
-                  </Pressable>
+                  </FocusablePressable>
                 </View>
               )}
               {(phase === "permission" ||
                 phase === "settings" ||
                 phase === "error") && (
-                <Pressable
+                <FocusablePressable
                   accessibilityRole="button"
                   style={styles.action}
                   onPress={() => {
@@ -328,7 +328,7 @@ function ScannerSession({
                         ? "Allow camera"
                         : "Try again"}
                   </Text>
-                </Pressable>
+                </FocusablePressable>
               )}
             </View>
           </ScrollView>

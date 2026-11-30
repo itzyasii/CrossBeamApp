@@ -22,6 +22,9 @@ import {
   Moon,
   Sun,
   Monitor,
+  Menu,
+  VibrateIcon,
+  Volume2,
 } from "lucide-react-native";
 
 import { GlassCard } from "@/components/GlassCard";
@@ -57,7 +60,18 @@ const SettingRow = ({
 }) => {
   const { colors } = useTheme();
   return (
-    <View style={[S.settingRow, disabled && { opacity: 0.55 }]}>
+    <FocusablePressable
+      accessibilityRole="switch"
+      accessibilityLabel={title}
+      accessibilityHint={description}
+      accessibilityState={{ checked: value, disabled }}
+      disabled={disabled}
+      onPress={() => {
+        void haptics.light();
+        onValueChange(!value);
+      }}
+      style={[S.settingRow, disabled && { opacity: 0.55 }]}
+    >
       <View style={[S.iconBox, { backgroundColor: colors.accentHighlight }]}>
         <Icon size={18} color={colors.accent} strokeWidth={2.4} />
       </View>
@@ -69,18 +83,19 @@ const SettingRow = ({
           {description}
         </Text>
       </View>
-      <Switch
-        accessibilityLabel={title}
-        value={value}
-        disabled={disabled}
-        onValueChange={(v) => {
-          void haptics.light();
-          onValueChange(v);
-        }}
-        trackColor={{ false: colors.borderStrong, true: colors.accent }}
-        thumbColor="#FFFFFF"
-      />
-    </View>
+      <View
+        pointerEvents="none"
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      >
+        <Switch
+          value={value}
+          disabled={disabled}
+          trackColor={{ false: colors.borderStrong, true: colors.accent }}
+          thumbColor="#FFFFFF"
+        />
+      </View>
+    </FocusablePressable>
   );
 };
 
@@ -96,6 +111,12 @@ export const SettingsScreen = ({
     setBiometricLock,
     enableNotifications,
     enableMeteredNetworks,
+    navigationVibration,
+    menuVibration,
+    transferVibration,
+    notificationSound,
+    notificationVibration,
+    touchSounds,
     updateSettings,
     resetLocalData,
   } = useAppStore();
@@ -369,19 +390,100 @@ export const SettingsScreen = ({
 
       <View style={S.section}>
         <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
-          TRANSFERS
+          SOUND & VIBRATION
         </Text>
         <GlassCard padding={0}>
           <SettingRow
             icon={Bell}
             title="Sharing alerts"
-            description="Let me know when files arrive or finish sending."
+            description="Show a notification for incoming transfer requests."
             value={enableNotifications}
             onValueChange={(value) =>
               void updateSettings("enableNotifications", value)
             }
           />
           <View style={[S.divider, { backgroundColor: colors.border }]} />
+          <SettingRow
+            icon={Volume2}
+            title="Notification sounds"
+            description="Play a sound for sharing alerts."
+            value={notificationSound}
+            disabled={!enableNotifications}
+            onValueChange={(value) =>
+              void updateSettings("notificationSound", value)
+            }
+          />
+          {Platform.OS === "android" && !Platform.isTV && (
+            <>
+              <View style={[S.divider, { backgroundColor: colors.border }]} />
+              <SettingRow
+                icon={VibrateIcon}
+                title="Notification vibration"
+                description="Vibrate for sharing alerts."
+                value={notificationVibration}
+                disabled={!enableNotifications}
+                onValueChange={(value) =>
+                  void updateSettings("notificationVibration", value)
+                }
+              />
+            </>
+          )}
+          {!Platform.isTV && Platform.OS !== "web" && (
+            <>
+              <View style={[S.divider, { backgroundColor: colors.border }]} />
+              <SettingRow
+                icon={VibrateIcon}
+                title="Navigation vibration"
+                description="Feel a tap when switching tabs or using navigation controls."
+                value={navigationVibration}
+                onValueChange={(value) =>
+                  void updateSettings("navigationVibration", value)
+                }
+              />
+              <View style={[S.divider, { backgroundColor: colors.border }]} />
+              <SettingRow
+                icon={Menu}
+                title="Menu vibration"
+                description="Feel a stronger tap when opening the main menu."
+                value={menuVibration}
+                onValueChange={(value) =>
+                  void updateSettings("menuVibration", value)
+                }
+              />
+              <View style={[S.divider, { backgroundColor: colors.border }]} />
+              <SettingRow
+                icon={VibrateIcon}
+                title="Transfer feedback"
+                description="Vibrate in the app for discovery, QR pairing, and transfers."
+                value={transferVibration}
+                onValueChange={(value) =>
+                  void updateSettings("transferVibration", value)
+                }
+              />
+            </>
+          )}
+          {Platform.OS === "android" && (
+            <>
+              <View style={[S.divider, { backgroundColor: colors.border }]} />
+              <SettingRow
+                icon={Volume2}
+                title="In-app touch sounds"
+                description="Play Android's touch sound for buttons and navigation."
+                value={touchSounds}
+                onValueChange={(value) =>
+                  void updateSettings("touchSounds", value)
+                }
+              />
+            </>
+          )}
+        </GlassCard>
+      </View>
+
+      <View style={S.section}>
+        <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
+          TRANSFERS
+        </Text>
+        <GlassCard padding={0}>
           <SettingRow
             icon={Smartphone}
             title="Accept from saved devices"

@@ -2,7 +2,6 @@ import React, { useEffect, useRef } from "react";
 import {
   Animated,
   Linking,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -537,7 +536,10 @@ export function NearbyDevicesSection({
                   : "Find phones, tablets, and TVs near you."}
               </Text>
               {!discoveryEnabled && (
-                <Pressable onPress={onRefresh} accessibilityRole="button">
+                <FocusablePressable
+                  onPress={onRefresh}
+                  accessibilityRole="button"
+                >
                   <LinearGradient
                     colors={gradients.primary}
                     start={{ x: 0, y: 0 }}
@@ -547,7 +549,7 @@ export function NearbyDevicesSection({
                     <RefreshCcw size={14} color="#FFFFFF" strokeWidth={2.5} />
                     <Text style={S.emptyBtnText}>Find devices</Text>
                   </LinearGradient>
-                </Pressable>
+                </FocusablePressable>
               )}
             </View>
           </GlassCard>

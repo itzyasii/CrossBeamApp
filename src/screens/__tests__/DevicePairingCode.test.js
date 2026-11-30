@@ -1,4 +1,8 @@
 import React from "react";
+
+jest.mock("@/components/FocusablePressable", () => ({
+  FocusablePressable: "PairingAction",
+}));
 import { act, create } from "react-test-renderer";
 import { AppState } from "react-native";
 import { nativeCrossBeam } from "@/native/crossbeamNative";

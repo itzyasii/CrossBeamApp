@@ -1,4 +1,8 @@
 import React from "react";
+
+jest.mock("@/components/FocusablePressable", () => ({
+  FocusablePressable: "ScannerAction",
+}));
 import { act, create } from "react-test-renderer";
 import { AppState, StyleSheet } from "react-native";
 import { Camera, CameraView } from "expo-camera";

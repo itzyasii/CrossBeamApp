@@ -387,7 +387,7 @@ export function HistoryScreen({
             accessibilityRole="header"
             style={[S.title, { color: colors.textPrimary }]}
           >
-            Sharing history
+            Sharing
           </Text>
 
           {transfers.length > 0 && (

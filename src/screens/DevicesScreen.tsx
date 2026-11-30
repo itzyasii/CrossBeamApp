@@ -168,7 +168,7 @@ export function DevicesScreen({
               { color: colors.textPrimary, textAlign: "left" },
             ]}
           >
-            Saved devices
+            Saved
           </Text>
         </>
       )}

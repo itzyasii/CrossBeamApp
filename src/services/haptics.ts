@@ -1,92 +1,55 @@
 import * as Haptics from "expo-haptics";
 import { Platform } from "react-native";
 
-/**
- * Utility service for providing haptic feedback.
- * Safely handles platforms where haptics might not be supported.
- */
+import { useAppStore } from "@/store/appStore";
+
+type VibrationPreference =
+  "navigationVibration" | "menuVibration" | "transferVibration";
+
+async function vibrate(
+  preference: VibrationPreference,
+  pattern: () => Promise<void>,
+) {
+  if (
+    Platform.OS === "web" ||
+    Platform.isTV ||
+    !useAppStore.getState()[preference]
+  )
+    return;
+  try {
+    await pattern();
+  } catch {
+    // A device can decline or lack haptic feedback.
+  }
+}
+
 export const haptics = {
-  /**
-   * Provides feedback for a successful action.
-   */
-  success: async () => {
-    if (Platform.OS === "web") return;
-    try {
-      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch {
-      // Ignore errors if haptics fail
-    }
-  },
-
-  /**
-   * Provides feedback for a failed action or error.
-   */
-  error: async () => {
-    if (Platform.OS === "web") return;
-    try {
-      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    } catch {
-      // Ignore
-    }
-  },
-
-  /**
-   * Provides feedback for a warning or subtle alert.
-   */
-  warning: async () => {
-    if (Platform.OS === "web") return;
-    try {
-      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    } catch {
-      // Ignore
-    }
-  },
-
-  /**
-   * Provides a light impact feedback (e.g. tab switch).
-   */
-  light: async () => {
-    if (Platform.OS === "web") return;
-    try {
-      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } catch {
-      // Ignore
-    }
-  },
-
-  /**
-   * Provides a medium impact feedback (e.g. button press).
-   */
-  medium: async () => {
-    if (Platform.OS === "web") return;
-    try {
-      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    } catch {
-      // Ignore
-    }
-  },
-
-  /**
-   * Provides a heavy impact feedback (e.g. long press).
-   */
-  heavy: async () => {
-    if (Platform.OS === "web") return;
-    try {
-      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    } catch {
-      // Ignore
-    }
-  },
-
-  /**
-   * Selection feedback for scrolling or picking.
-   */
-  selection: async () => {
-    if (Platform.OS === "web") return;
-    try {
-      await Haptics.selectionAsync();
-    } catch {
-      // Ignore
-    }
-  },
+  light: () =>
+    vibrate("navigationVibration", () =>
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
+    ),
+  medium: () =>
+    vibrate("navigationVibration", () =>
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),
+    ),
+  menu: () =>
+    vibrate("menuVibration", () =>
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),
+    ),
+  deviceFound: () =>
+    vibrate("transferVibration", () =>
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
+    ),
+  success: () =>
+    vibrate("transferVibration", () =>
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+    ),
+  warning: () =>
+    vibrate("transferVibration", () =>
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
+    ),
+  error: () =>
+    vibrate("transferVibration", () =>
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
+    ),
 };

@@ -4,11 +4,42 @@ import { Platform } from "react-native";
 import { IncomingApprovalRequest } from "@/services/platformFeatureService";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
 import { formatBytes } from "@/utils/helpers";
+import { useAppStore } from "@/store/appStore";
 
 type NotificationsModule = typeof import("expo-notifications");
 
 const INCOMING_CATEGORY = "incoming-transfer";
 const INCOMING_CHANNEL = "incoming-transfers";
+const VIBRATION_PATTERN = [0, 250, 180, 250];
+
+async function getAlertTrigger(
+  notifications: NotificationsModule,
+  sound: boolean,
+  vibration: boolean,
+) {
+  if (Platform.OS !== "android") return null;
+  const channelId =
+    sound && vibration
+      ? INCOMING_CHANNEL
+      : INCOMING_CHANNEL +
+        (sound ? "-sound" : vibration ? "-vibrate" : "-silent");
+  const suffix =
+    sound && vibration
+      ? ""
+      : sound
+        ? " (sound only)"
+        : vibration
+          ? " (vibration only)"
+          : " (silent)";
+  await notifications.setNotificationChannelAsync(channelId, {
+    name: "Incoming Transfers" + suffix,
+    importance: notifications.AndroidImportance.HIGH,
+    sound: sound ? "default" : null,
+    enableVibrate: vibration,
+    vibrationPattern: vibration ? VIBRATION_PATTERN : undefined,
+  });
+  return { channelId };
+}
 
 const shouldSkipNotifications = () =>
   Platform.OS === "android" && isRunningInExpoGo();
@@ -28,10 +59,16 @@ const getNotifications = async () => {
           const isIncoming =
             notification.request.content.categoryIdentifier ===
             INCOMING_CATEGORY;
+          const isComplete =
+            notification.request.content.data?.type === "transfer-complete";
 
           return {
             shouldShowAlert: true,
-            shouldPlaySound: isIncoming,
+            // Android's selected channel controls sound and vibration independently.
+            shouldPlaySound:
+              (isIncoming || isComplete) &&
+              (Platform.OS === "android" ||
+                useAppStore.getState().notificationSound),
             shouldSetBadge: false,
             shouldShowBanner: true,
             shouldShowList: true,
@@ -56,13 +93,6 @@ const getNotifications = async () => {
       ]);
 
       if (Platform.OS === "android") {
-        await Notifications.setNotificationChannelAsync(INCOMING_CHANNEL, {
-          name: "Incoming Transfers",
-          importance: Notifications.AndroidImportance.HIGH,
-          vibrationPattern: [0, 250, 180, 250],
-          enableVibrate: true,
-        });
-
         await Notifications.setNotificationChannelAsync("transfer-progress", {
           name: "Transfer Progress",
           importance: Notifications.AndroidImportance.LOW,
@@ -98,6 +128,9 @@ export const notificationService = {
   },
 
   showComplete: async (fileName: string) => {
+    const { enableNotifications, notificationSound, notificationVibration } =
+      useAppStore.getState();
+    if (!enableNotifications) return;
     const Notifications = await getNotifications();
     if (!Notifications) return;
 
@@ -105,13 +138,21 @@ export const notificationService = {
       content: {
         title: "Transfer Complete",
         body: `${fileName} has been received successfully.`,
-        sound: "default",
+        sound: notificationSound ? "default" : false,
+        data: { type: "transfer-complete" },
       },
-      trigger: null,
+      trigger: await getAlertTrigger(
+        Notifications,
+        notificationSound,
+        notificationVibration,
+      ),
     });
   },
 
   showIncomingTransferRequest: async (approval: IncomingApprovalRequest) => {
+    const { enableNotifications, notificationSound, notificationVibration } =
+      useAppStore.getState();
+    if (!enableNotifications) return;
     const fileSummary =
       approval.fileNames.length > 1
         ? `${approval.fileNames.length} files`
@@ -126,6 +167,8 @@ export const notificationService = {
         approval.transferId,
         title,
         body,
+        notificationSound,
+        notificationVibration,
       );
       if (delivered) return;
     }
@@ -138,7 +181,7 @@ export const notificationService = {
       content: {
         title,
         body,
-        sound: "default",
+        sound: notificationSound ? "default" : false,
         categoryIdentifier: INCOMING_CATEGORY,
         data: {
           type: "incoming-transfer",
@@ -146,8 +189,11 @@ export const notificationService = {
           approvalId: approval.id,
         },
       },
-      trigger:
-        Platform.OS === "android" ? { channelId: INCOMING_CHANNEL } : null,
+      trigger: await getAlertTrigger(
+        Notifications,
+        notificationSound,
+        notificationVibration,
+      ),
     });
   },
 

@@ -14,15 +14,23 @@ import {
 import { chunkedTransferService } from "@/services/chunkedTransferService";
 import { useAppStore } from "@/store";
 import { friendlyErrorMessage } from "@/utils/userMessage";
-import { applyTransferProgress, isActiveTransfer } from "@/utils/transferProgress";
+import {
+  applyTransferProgress,
+  isActiveTransfer,
+} from "@/utils/transferProgress";
 
-export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistory = true) => {
+export const useTransferManager = (
+  knownDevices: Device[] = [],
+  loadStoredHistory = true,
+  onIncomingTransferStarted?: () => void,
+) => {
   const [transfers, setTransfers] = useState<TransferJob[]>([]);
   const jobs = useRef(new Map<string, TransferJob>()).current;
   const historyWrites = useRef(Promise.resolve());
-  const publishJobs = () => setTransfers(
-    Array.from(jobs.values()).sort((a, b) => b.startedAt - a.startedAt),
-  );
+  const publishJobs = () =>
+    setTransfers(
+      Array.from(jobs.values()).sort((a, b) => b.startedAt - a.startedAt),
+    );
   const saveJobs = (updates: TransferJob[], deletedId?: string) => {
     historyWrites.current = historyWrites.current.then(async () => {
       for (const job of updates) await saveTransferHistory(job);
@@ -35,12 +43,18 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
   const [transferStatus, setTransferStatus] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
   const isSendingRef = useRef(false);
-  const enableMeteredNetworks = useAppStore((state) => state.enableMeteredNetworks);
+  const enableMeteredNetworks = useAppStore(
+    (state) => state.enableMeteredNetworks,
+  );
   const knownDevicesRef = useRef(knownDevices);
+  const onIncomingTransferStartedRef = useRef(onIncomingTransferStarted);
   const historyLoaded = useRef(false);
   useEffect(() => {
     knownDevicesRef.current = knownDevices;
   }, [knownDevices]);
+  useEffect(() => {
+    onIncomingTransferStartedRef.current = onIncomingTransferStarted;
+  }, [onIncomingTransferStarted]);
 
   useEffect(() => {
     if (!loadStoredHistory || historyLoaded.current) return;
@@ -74,11 +88,14 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
   }, [loadStoredHistory]);
 
   useEffect(() => {
-    void nativeCrossBeam.cleanupPartialTransfers(7 * 24 * 60 * 60 * 1000).catch(() => {});
+    void nativeCrossBeam
+      .cleanupPartialTransfers(7 * 24 * 60 * 60 * 1000)
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
     const dirty = new Set<string>();
+    const incomingNames = new Map<string, string>();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const flush = () => {
       clearTimeout(timer);
@@ -91,22 +108,55 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
       publishJobs();
       void saveJobs(updates);
     };
-    const remove = nativeCrossBeam.addTransferProgressListener((event) => {
-      const existing = jobs.get(event.transferId);
-      const peerName = knownDevicesRef.current.find((device) => device.id === event.peerId)?.name ?? event.peerId;
-      const updated = applyTransferProgress(existing, event, peerName, Date.now());
-      if (updated === existing) return;
-      jobs.set(updated.id, updated);
-      dirty.add(updated.id);
-      if (!isActiveTransfer(updated.status) || event.savedFilePath || updated.phase !== existing?.phase) flush();
-      else timer ??= setTimeout(flush, 250);
-    });
+    const removeIncoming = nativeCrossBeam.addIncomingTransferRequestListener(
+      ({ transferId, peerName }) => {
+        incomingNames.set(transferId, peerName);
+      },
+    );
+    const removeProgress = nativeCrossBeam.addTransferProgressListener(
+      (event) => {
+        const existing = jobs.get(event.transferId);
+        const peerName =
+          incomingNames.get(event.transferId) ??
+          knownDevicesRef.current.find((device) => device.id === event.peerId)
+            ?.name ??
+          event.peerId;
+        if (!isActiveTransfer(event.status))
+          incomingNames.delete(event.transferId);
+        const updated = applyTransferProgress(
+          existing,
+          event,
+          peerName,
+          Date.now(),
+        );
+        if (updated === existing) return;
+        jobs.set(updated.id, updated);
+        dirty.add(updated.id);
+        if (
+          incomingNames.has(event.transferId) &&
+          event.status === "in-progress" &&
+          (!existing || existing.status === "queued")
+        ) {
+          onIncomingTransferStartedRef.current?.();
+        }
+        if (
+          !isActiveTransfer(updated.status) ||
+          event.savedFilePath ||
+          updated.phase !== existing?.phase
+        )
+          flush();
+        else timer ??= setTimeout(flush, 250);
+      },
+    );
     return () => {
       clearTimeout(timer);
-      remove();
-      void saveJobs(Array.from(dirty, (id) => jobs.get(id)).filter(
-        (job): job is TransferJob => Boolean(job),
-      ));
+      removeIncoming();
+      removeProgress();
+      void saveJobs(
+        Array.from(dirty, (id) => jobs.get(id)).filter(
+          (job): job is TransferJob => Boolean(job),
+        ),
+      );
     };
   }, []);
 
@@ -116,7 +166,7 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
 
     if (Platform.isTV) {
       setTransferError("Choose files on your phone.");
-      return false;
+      return null;
     }
 
     let result: DocumentPicker.DocumentPickerResult;
@@ -127,21 +177,20 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
       });
     } catch (error) {
       setTransferError(friendlyErrorMessage(error, "file"));
-      return false;
+      return null;
     }
 
-    if (result.canceled || !result.assets.length) return false;
+    if (result.canceled || !result.assets.length) return null;
 
-    setSelectedFiles(
-      result.assets.map((asset) => ({
-        id: `${asset.uri}-${asset.name}`,
-        name: asset.name,
-        sizeBytes: asset.size ?? 0,
-        mimeType: asset.mimeType,
-        uri: asset.uri,
-      })),
-    );
-    return true;
+    const files = result.assets.map((asset) => ({
+      id: `${asset.uri}-${asset.name}`,
+      name: asset.name,
+      sizeBytes: asset.size ?? 0,
+      mimeType: asset.mimeType,
+      uri: asset.uri,
+    }));
+    setSelectedFiles(files);
+    return files;
   };
 
   const addSelectedFiles = (files: SelectedFile[]) => {
@@ -164,10 +213,16 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
     targetDeviceId: string,
     targetDeviceName: string,
     retryJob?: TransferJob,
+    requestedDevice?: Device,
+    onQueued?: () => void,
   ) => {
-    if (isSendingRef.current || Array.from(jobs.values()).some(
-      (job) => job.fromDeviceName === "This Device" && isActiveTransfer(job.status),
-    )) {
+    if (
+      isSendingRef.current ||
+      Array.from(jobs.values()).some(
+        (job) =>
+          job.fromDeviceName === "This Device" && isActiveTransfer(job.status),
+      )
+    ) {
       setTransferError("A transfer is already running.");
       return;
     }
@@ -198,58 +253,60 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
       const storedIdentity = targetDeviceId.startsWith("peer-")
         ? targetDeviceId.slice(5)
         : targetDeviceId;
-      let target = knownDevicesRef.current.find((device) => {
-        const deviceIdentity = device.deviceKey ?? device.id;
-        const normalizedIdentity = deviceIdentity.startsWith("peer-")
-          ? deviceIdentity.slice(5)
-          : deviceIdentity;
-        return (
-          device.id === targetDeviceId ||
-          device.deviceKey === targetDeviceId ||
-          device.id === storedIdentity ||
-          device.deviceKey === storedIdentity ||
-          normalizedIdentity === storedIdentity
-        );
+      const knownTarget = knownDevicesRef.current.find((device) => {
+          const deviceIdentity = device.deviceKey ?? device.id;
+          const normalizedIdentity = deviceIdentity.startsWith("peer-")
+            ? deviceIdentity.slice(5)
+            : deviceIdentity;
+          return (
+            device.id === targetDeviceId ||
+            device.deviceKey === targetDeviceId ||
+            device.id === storedIdentity ||
+            device.deviceKey === storedIdentity ||
+            normalizedIdentity === storedIdentity
+          );
       });
+      const target = knownTarget?.isTransferReady ? knownTarget : requestedDevice ?? knownTarget;
 
-      if (!target || target.availability === "unavailable") {
+      const canReconnectDirectly =
+        target?.connection === "wifi-direct" ||
+        Boolean(target?.wifiDirectAddress) ||
+        Boolean(target?.availableConnections?.includes("wifi-direct"));
+
+      if (
+        !target ||
+        (target.availability === "unavailable" && !canReconnectDirectly)
+      ) {
         await updateRetryFailure("Open CrossBeam on the other device.");
         return;
       }
 
-      let resolvedTargetId = target.id;
-      if (!target.isTransferReady) {
-        const canReconnectDirectly =
-          target.connection === "wifi-direct" ||
-          Boolean(target.wifiDirectAddress) ||
-          target.availableConnections?.includes("wifi-direct");
-
-        if (!canReconnectDirectly) {
-          await updateRetryFailure("Keep CrossBeam open on both devices.");
-          return;
-        }
-
-        setTransferStatus(`Connecting to ${targetDeviceName}…`);
-        try {
-          const connected = await nativeCrossBeam.connectToWifiDirectPeer(target.id);
-          if (!connected.isTransferReady) {
-            throw new Error("DEVICE_NOT_READY");
-          }
-          target = connected;
-          resolvedTargetId = connected.id;
-        } catch {
-          await updateRetryFailure("Can't reconnect. Check Wi-Fi.");
-          return;
-        }
+      const resolvedTargetId = target.id;
+      if (!target.isTransferReady && !canReconnectDirectly) {
+        await updateRetryFailure("Keep CrossBeam open on both devices.");
+        return;
       }
 
-      if (target.connection !== "wifi-direct" && !enableMeteredNetworks) {
-        const metered = await nativeCrossBeam.isTransferRouteMetered(resolvedTargetId);
-        const network = metered === undefined ? await Network.getNetworkStateAsync() : undefined;
-        if (metered === true || (network && network.type !== Network.NetworkStateType.WIFI &&
-          network.type !== Network.NetworkStateType.ETHERNET)) {
-          await updateRetryFailure("Use Wi-Fi or allow limited networks.");
-          return;
+      let preferWifiDirect =
+        target.connection === "wifi-direct" || !target.isTransferReady;
+      if (!preferWifiDirect && !enableMeteredNetworks) {
+        const metered =
+          await nativeCrossBeam.isTransferRouteMetered(resolvedTargetId);
+        const network =
+          metered === undefined
+            ? await Network.getNetworkStateAsync()
+            : undefined;
+        if (
+          metered === true ||
+          (network &&
+            network.type !== Network.NetworkStateType.WIFI &&
+            network.type !== Network.NetworkStateType.ETHERNET)
+        ) {
+          if (!canReconnectDirectly) {
+            await updateRetryFailure("Use Wi-Fi or allow limited networks.");
+            return;
+          }
+          preferWifiDirect = true;
         }
       }
 
@@ -291,18 +348,24 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
       };
       activeJob = baseJob;
 
-      const partialAttempt = retryJob && files.length < (retryJob.sourceFiles?.length ?? 0)
-        ? { ...retryJob, retryable: false }
-        : undefined;
+      const partialAttempt =
+        retryJob && files.length < (retryJob.sourceFiles?.length ?? 0)
+          ? { ...retryJob, retryable: false }
+          : undefined;
       jobs.set(baseJob.id, baseJob);
       if (partialAttempt) jobs.set(partialAttempt.id, partialAttempt);
       else if (retryJob) jobs.delete(retryJob.id);
       publishJobs();
-      await saveJobs(partialAttempt ? [baseJob, partialAttempt] : [baseJob], partialAttempt ? undefined : retryJob?.id);
+      onQueued?.();
+      await saveJobs(
+        partialAttempt ? [baseJob, partialAttempt] : [baseJob],
+        partialAttempt ? undefined : retryJob?.id,
+      );
 
       const result = await nativeCrossBeam.sendFiles({
         peerId: resolvedTargetId,
         transferId: Platform.OS === "android" ? baseJob.id : undefined,
+        preferWifiDirect: Platform.OS === "android" && preferWifiDirect,
         files: files.map((file) => ({
           id: file.id,
           name: file.name,
@@ -314,9 +377,16 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
       if (result.transferId !== baseJob.id) {
         const earlyProgress = jobs.get(result.transferId);
         const nativeJob: TransferJob = earlyProgress
-          ? { ...baseJob, ...earlyProgress, fromDeviceName: baseJob.fromDeviceName,
-              toDeviceName: baseJob.toDeviceName, peerId: baseJob.peerId,
-              retryable: !isActiveTransfer(earlyProgress.status) && earlyProgress.status !== "completed" }
+          ? {
+              ...baseJob,
+              ...earlyProgress,
+              fromDeviceName: baseJob.fromDeviceName,
+              toDeviceName: baseJob.toDeviceName,
+              peerId: baseJob.peerId,
+              retryable:
+                !isActiveTransfer(earlyProgress.status) &&
+                earlyProgress.status !== "completed",
+            }
           : { ...baseJob, id: result.transferId, status: "in-progress" };
         jobs.delete(baseJob.id);
         jobs.set(nativeJob.id, nativeJob);
@@ -347,24 +417,35 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
     }
   };
 
-  const reportTransferError = (error: unknown, context: "discovery" | "transfer" = "transfer") => {
+  const reportTransferError = (
+    error: unknown,
+    context: "discovery" | "transfer" = "transfer",
+  ) => {
     setTransferStatus(null);
     setTransferError(friendlyErrorMessage(error, context));
   };
 
   const startTransfer = async (
-    targetDeviceId: string | null,
-    targetDeviceName: string,
+    targetDevice: Device | null,
+    files: SelectedFile[] = selectedFiles,
+    onQueued?: () => void,
   ) => {
-    if (selectedFiles.length === 0) {
+    if (files.length === 0) {
       setTransferError("Choose at least one file first.");
       return;
     }
-    if (!targetDeviceId) {
+    if (!targetDevice) {
       setTransferError("Choose a nearby device first.");
       return;
     }
-    await sendFileSet(selectedFiles, targetDeviceId, targetDeviceName);
+    await sendFileSet(
+      files,
+      targetDevice.id,
+      targetDevice.name,
+      undefined,
+      targetDevice,
+      onQueued,
+    );
   };
 
   const retryTransfer = async (id: string) => {
@@ -373,9 +454,17 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
       setTransferError("Files unavailable. Choose them again.");
       return;
     }
-    if (Platform.OS === "android" && job.fileResults?.length === job.sourceFiles.length) {
-      const outstanding = job.sourceFiles.filter((_, index) => !job.fileResults?.[index]?.integrityVerified);
-      if (outstanding.length < job.sourceFiles.length && outstanding.length > 0) {
+    if (
+      Platform.OS === "android" &&
+      job.fileResults?.length === job.sourceFiles.length
+    ) {
+      const outstanding = job.sourceFiles.filter(
+        (_, index) => !job.fileResults?.[index]?.integrityVerified,
+      );
+      if (
+        outstanding.length < job.sourceFiles.length &&
+        outstanding.length > 0
+      ) {
         await sendFileSet(outstanding, job.peerId, job.toDeviceName, job);
         return;
       }
@@ -415,7 +504,9 @@ export const useTransferManager = (knownDevices: Device[] = [], loadStoredHistor
     return historyWrites.current;
   };
 
-  const activeTransferExists = transfers.some((job) => isActiveTransfer(job.status));
+  const activeTransferExists = transfers.some((job) =>
+    isActiveTransfer(job.status),
+  );
 
   useEffect(() => {
     if (!activeTransferExists && !isSending) setTransferStatus(null);

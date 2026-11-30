@@ -1,33 +1,33 @@
-import { useCallback, useState } from 'react';
-import * as LocalAuthentication from 'expo-local-authentication';
+import { useCallback, useRef, useState } from "react";
+import * as LocalAuthentication from "expo-local-authentication";
 
 export const useBiometrics = () => {
   const [isAuthenticating, setIsAuthenticating] = useState(false);
+  const authenticating = useRef(false);
 
-  const authenticate = useCallback(async (reason: string = 'Unlock CrossBeam') => {
-    try {
-      const hasHardware = await LocalAuthentication.hasHardwareAsync();
-      const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-
-      if (!hasHardware || !isEnrolled) {
-        return true; // Fallback if no biometrics available
-      }
-
+  const authenticate = useCallback(
+    async (reason: string = "Unlock CrossBeam") => {
+      if (authenticating.current) return false;
+      authenticating.current = true;
       setIsAuthenticating(true);
-      const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: reason,
-        fallbackLabel: 'Use Passcode',
-        disableDeviceFallback: false,
-      });
-      setIsAuthenticating(false);
 
-      return result.success;
-    } catch (error) {
-      console.error('[Biometrics] Auth error:', error);
-      setIsAuthenticating(false);
-      return false;
-    }
-  }, []);
+      try {
+        const result = await LocalAuthentication.authenticateAsync({
+          promptMessage: reason,
+          fallbackLabel: "Use Passcode",
+          disableDeviceFallback: false,
+        });
+        return result.success;
+      } catch (error) {
+        console.error("[Biometrics] Auth error:", error);
+        return false;
+      } finally {
+        authenticating.current = false;
+        setIsAuthenticating(false);
+      }
+    },
+    [],
+  );
 
   return { authenticate, isAuthenticating };
 };

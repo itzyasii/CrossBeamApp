@@ -8,7 +8,8 @@ import { platformFeatureService } from "@/services/platformFeatureService";
 import { SelectedFile } from "@/types/domain";
 
 export const useShareIntent = () => {
-  const { hasShareIntent, shareIntent, resetShareIntent } = useExpoShareIntent();
+  const { hasShareIntent, shareIntent, resetShareIntent } =
+    useExpoShareIntent();
   const [sharedFiles, setSharedFiles] = useState<SelectedFile[]>([]);
 
   const [shareError, setShareError] = useState<string | null>(null);
@@ -41,9 +42,11 @@ export const useShareIntent = () => {
           });
         }
 
-        const sharedText = shareIntent.text?.trim() || shareIntent.webUrl?.trim();
+        const sharedText =
+          shareIntent.text?.trim() || shareIntent.webUrl?.trim();
         if (sharedText) {
-          const textFile = await platformFeatureService.createClipboardBeamFile(sharedText);
+          const textFile =
+            await platformFeatureService.createClipboardBeamFile(sharedText);
           if (textFile) incoming.push(textFile);
         }
 
@@ -51,7 +54,11 @@ export const useShareIntent = () => {
           setSharedFiles((current) => [
             ...current,
             ...incoming.filter(
-              (file) => !current.some((existing) => existing.uri === file.uri && existing.name === file.name),
+              (file) =>
+                !current.some(
+                  (existing) =>
+                    existing.uri === file.uri && existing.name === file.name,
+                ),
             ),
           ]);
           AndroidShareService.handleIncomingFiles(incoming);

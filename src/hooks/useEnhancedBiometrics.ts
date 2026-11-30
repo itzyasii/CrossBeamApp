@@ -89,8 +89,7 @@ export const useEnhancedBiometrics = () => {
 
         return true;
       } catch (error) {
-        const errorMessage =
-          friendlyErrorMessage(error, "unlock");
+        const errorMessage = friendlyErrorMessage(error, "unlock");
         setAuthState((prev) => ({
           ...prev,
           isAuthenticating: false,

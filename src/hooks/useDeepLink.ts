@@ -13,13 +13,10 @@ export const useDeepLink = () => {
       switch (params.action) {
         case "send":
           if (params.deviceId) {
-            nav.navigate(
-              "TransferScreen",
-              {
-                deviceId: params.deviceId,
-                fileName: params.fileName,
-              } as never,
-            );
+            nav.navigate("TransferScreen", {
+              deviceId: params.deviceId,
+              fileName: params.fileName,
+            } as never);
           }
           break;
 
@@ -29,24 +26,18 @@ export const useDeepLink = () => {
 
         case "pair":
           if (params.pairingCode) {
-            nav.navigate(
-              "QRPairingScreen",
-              {
-                pairingCode: params.pairingCode,
-              } as never,
-            );
+            nav.navigate("QRPairingScreen", {
+              pairingCode: params.pairingCode,
+            } as never);
           }
           break;
 
         case "open":
           // Open a specific transfer or device
           if (params.transferId) {
-            nav.navigate(
-              "HistoryScreen",
-              {
-                transferId: params.transferId,
-              } as never,
-            );
+            nav.navigate("HistoryScreen", {
+              transferId: params.transferId,
+            } as never);
           }
           break;
 

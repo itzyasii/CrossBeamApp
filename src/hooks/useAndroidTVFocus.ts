@@ -13,8 +13,7 @@ interface TVEventHandlerClass {
 
 // Safely access TVEventHandler from the react-native package
 const TVEventHandler = (RN as any).TVEventHandler as
-  | TVEventHandlerClass
-  | undefined;
+  TVEventHandlerClass | undefined;
 
 export interface TVEvent {
   eventType:

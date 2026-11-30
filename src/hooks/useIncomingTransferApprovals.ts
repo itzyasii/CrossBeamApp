@@ -22,12 +22,19 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
   const enableNotifications = useAppStore((state) => state.enableNotifications);
   const autoTransfer = useAppStore((state) => state.autoTransfer);
   const respondingRef = useRef<Set<string>>(new Set());
-  const nativeRequests = useRef(new Map<string, Promise<IncomingApprovalRequest>>());
+  const nativeRequests = useRef(
+    new Map<string, Promise<IncomingApprovalRequest>>(),
+  );
 
   const refreshApprovals = useCallback(async () => {
     const stored = await platformFeatureService.getApprovals();
-    setApprovals(stored.filter((approval) => approval.status !== "pending" ||
-      nativeRequests.current.has(approval.transferId)));
+    setApprovals(
+      stored.filter(
+        (approval) =>
+          approval.status !== "pending" ||
+          nativeRequests.current.has(approval.transferId),
+      ),
+    );
   }, []);
 
   const resolveDevice = useCallback(
@@ -66,8 +73,13 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
           approval.id,
           action,
         );
-        setApprovals(updated.filter((item) => item.status !== "pending" ||
-          nativeRequests.current.has(item.transferId)));
+        setApprovals(
+          updated.filter(
+            (item) =>
+              item.status !== "pending" ||
+              nativeRequests.current.has(item.transferId),
+          ),
+        );
         setActiveApproval((current) =>
           current?.id === approval.id ? null : current,
         );
@@ -102,22 +114,26 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
 
   useEffect(() => {
     void refreshApprovals();
-    if (!Platform.isTV) void notificationService.requestPermissions().catch(() => {});
+    if (!Platform.isTV)
+      void notificationService.requestPermissions().catch(() => {});
   }, [refreshApprovals]);
 
   useEffect(() => {
     const removeRequestListener =
       nativeCrossBeam.addIncomingTransferRequestListener(async (request) => {
         const fromDevice = resolveDevice(request.peerId, request.peerName);
-        const pending = platformFeatureService.getFreeDiskBytes().then((freeDiskBytes) =>
-          platformFeatureService.queueApproval({
-            transferId: request.transferId,
-            fromDevice,
-            fileNames: request.fileNames,
-            sizeBytes: request.sizeBytes,
-            storageOk: freeDiskBytes <= 0 || freeDiskBytes > request.sizeBytes,
-          }),
-        );
+        const pending = platformFeatureService
+          .getFreeDiskBytes()
+          .then((freeDiskBytes) =>
+            platformFeatureService.queueApproval({
+              transferId: request.transferId,
+              fromDevice,
+              fileNames: request.fileNames,
+              sizeBytes: request.sizeBytes,
+              storageOk:
+                freeDiskBytes <= 0 || freeDiskBytes > request.sizeBytes,
+            }),
+          );
         nativeRequests.current.set(request.transferId, pending);
         const approval = await pending;
         if (!nativeRequests.current.has(request.transferId)) return;
@@ -151,19 +167,33 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
         }
       });
 
-    const removeProgressListener = nativeCrossBeam.addTransferProgressListener((event) => {
-      const pending = nativeRequests.current.get(event.transferId);
-      const accepted = Platform.OS === "android" && event.status === "in-progress";
-      if (!pending || (!accepted && isActiveTransfer(event.status))) return;
-      nativeRequests.current.delete(event.transferId);
-      if (respondingRef.current.has(event.transferId)) return;
-      void pending.then(async (approval) => {
-        setActiveApproval((current) => current?.id === approval.id ? null : current);
-        await platformFeatureService.updateApproval(approval.id, accepted ? "accepted" : "rejected");
-        await refreshApprovals();
-        await notificationService.dismissIncomingTransferRequest(event.transferId);
-      }).catch((error) => console.warn("[Approvals] Failed to finalize request:", error));
-    });
+    const removeProgressListener = nativeCrossBeam.addTransferProgressListener(
+      (event) => {
+        const pending = nativeRequests.current.get(event.transferId);
+        const accepted =
+          Platform.OS === "android" && event.status === "in-progress";
+        if (!pending || (!accepted && isActiveTransfer(event.status))) return;
+        nativeRequests.current.delete(event.transferId);
+        if (respondingRef.current.has(event.transferId)) return;
+        void pending
+          .then(async (approval) => {
+            setActiveApproval((current) =>
+              current?.id === approval.id ? null : current,
+            );
+            await platformFeatureService.updateApproval(
+              approval.id,
+              accepted ? "accepted" : "rejected",
+            );
+            await refreshApprovals();
+            await notificationService.dismissIncomingTransferRequest(
+              event.transferId,
+            );
+          })
+          .catch((error) =>
+            console.warn("[Approvals] Failed to finalize request:", error),
+          );
+      },
+    );
 
     const removeNotificationListener = notificationService.addResponseListener(
       async ({ transferId, approvalId, action }) => {
@@ -174,7 +204,12 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
             (approvalId ? item.id === approvalId : false),
         );
 
-        if (!approval || approval.status !== "pending" || !nativeRequests.current.has(approval.transferId)) return;
+        if (
+          !approval ||
+          approval.status !== "pending" ||
+          !nativeRequests.current.has(approval.transferId)
+        )
+          return;
 
         if (action === "accept") {
           await respondToTransfer(approval, "accepted");
@@ -191,7 +226,13 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
       removeProgressListener();
       removeNotificationListener?.();
     };
-  }, [autoTransfer, enableNotifications, refreshApprovals, resolveDevice, respondToTransfer]);
+  }, [
+    autoTransfer,
+    enableNotifications,
+    refreshApprovals,
+    resolveDevice,
+    respondToTransfer,
+  ]);
 
   return {
     approvals,

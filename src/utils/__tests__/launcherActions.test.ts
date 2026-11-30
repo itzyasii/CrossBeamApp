@@ -7,8 +7,15 @@ describe("Android launcher and widget actions", () => {
       "modules/crossbeam-native/android/src/main/res/xml/crossbeam_shortcuts.xml",
       "utf8",
     );
-    const urls = Array.from(shortcuts.matchAll(/android:data="([^"]+)"/g), (match) => match[1]);
-    expect(urls.map(parseLauncherAction)).toEqual(["send", "receive", "history"]);
+    const urls = Array.from(
+      shortcuts.matchAll(/android:data="([^"]+)"/g),
+      (match) => match[1],
+    );
+    expect(urls.map(parseLauncherAction)).toEqual([
+      "send",
+      "receive",
+      "history",
+    ]);
   });
 
   it("routes the Scan QR Code widget URL", () => {

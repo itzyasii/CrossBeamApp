@@ -2,15 +2,23 @@ import { ConnectionType, Device } from "@/types/domain";
 
 const isPoorDeviceName = (name: string): boolean => {
   const normalized = name.trim().toLowerCase();
-  if (!normalized || normalized === "nearby device" || normalized === "unknown ble peer") return true;
+  if (
+    !normalized ||
+    normalized === "nearby device" ||
+    normalized === "unknown ble peer"
+  )
+    return true;
   if (/^(\d{1,3}\.){3}\d{1,3}$/.test(normalized)) return true;
-  if (normalized.startsWith("crossbeam-") && normalized.length > 20) return true;
+  if (normalized.startsWith("crossbeam-") && normalized.length > 20)
+    return true;
   return false;
 };
 
-const deviceIdentity = (device: Device): string => device.deviceKey ?? device.id;
+const deviceIdentity = (device: Device): string =>
+  device.deviceKey ?? device.id;
 const isWifiDirectIdentity = (device: Device): boolean =>
-  device.connection === "wifi-direct" || deviceIdentity(device).startsWith("wifi-");
+  device.connection === "wifi-direct" ||
+  deviceIdentity(device).startsWith("wifi-");
 
 const readinessRank = (device: Device): number =>
   device.isTransferReady || device.availability === "ready"
@@ -40,7 +48,9 @@ const mergePair = (existing: Device, device: Device): Device => {
     ...(existing.availableConnections ?? [existing.connection]),
     ...(device.availableConnections ?? [device.connection]),
   ]);
-  const stableIdentity = [existing, device].find((item) => !isWifiDirectIdentity(item));
+  const stableIdentity = [existing, device].find(
+    (item) => !isWifiDirectIdentity(item),
+  );
 
   return {
     ...fallback,
@@ -50,7 +60,9 @@ const mergePair = (existing: Device, device: Device): Device => {
     name: !isPoorDeviceName(preferred.name) ? preferred.name : fallback.name,
     wifiDirectAddress: device.wifiDirectAddress ?? existing.wifiDirectAddress,
     lastSeenAt: Math.max(existing.lastSeenAt, device.lastSeenAt),
-    isTransferReady: Boolean(existing.isTransferReady || device.isTransferReady),
+    isTransferReady: Boolean(
+      existing.isTransferReady || device.isTransferReady,
+    ),
     availableConnections: Array.from(connections).sort(
       (a, b) => connectionRank(b) - connectionRank(a),
     ),

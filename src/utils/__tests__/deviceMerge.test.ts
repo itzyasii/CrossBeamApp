@@ -21,12 +21,18 @@ describe("nearby device identity", () => {
       isTransferReady: false,
       wifiDirectAddress: "02:00:00:00:00:01",
     };
-    expect(mergeDiscoveredDevices([direct, television])).toEqual([television, direct]);
+    expect(mergeDiscoveredDevices([direct, television])).toEqual([
+      television,
+      direct,
+    ]);
   });
 
   it("keeps the LAN route when BLE discovers the same identity", () => {
     const bluetooth: Device = {
-      ...television, connection: "ble", isTransferReady: false, lastSeenAt: 2,
+      ...television,
+      connection: "ble",
+      isTransferReady: false,
+      lastSeenAt: 2,
     };
     expect(mergeDiscoveredDevices([bluetooth, television])).toEqual([
       expect.objectContaining({
@@ -34,6 +40,25 @@ describe("nearby device identity", () => {
         isTransferReady: true,
         connection: "local-network",
         availableConnections: ["local-network", "ble"],
+      }),
+    ]);
+  });
+
+  it("keeps one fast route and retains the same peer's Wi-Fi Direct fallback", () => {
+    const direct: Device = {
+      ...television,
+      connection: "wifi-direct",
+      isTransferReady: false,
+      wifiDirectAddress: "02:00:00:00:00:01",
+      lastSeenAt: 2,
+    };
+    expect(mergeDiscoveredDevices([direct, television])).toEqual([
+      expect.objectContaining({
+        id: television.id,
+        connection: "local-network",
+        isTransferReady: true,
+        wifiDirectAddress: direct.wifiDirectAddress,
+        availableConnections: ["local-network", "wifi-direct"],
       }),
     ]);
   });

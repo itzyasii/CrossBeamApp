@@ -14,10 +14,13 @@ describe("getDefaultDeviceName", () => {
     [null, "Galaxy A52", "Galaxy A52"],
     [" ", " Galaxy A52 ", "Galaxy A52"],
     [null, " ", "This device"],
-  ])("uses the available device name for %p and %p", (name, model, expected) => {
-    expoDevice.deviceName = name;
-    expoDevice.modelName = model;
+  ])(
+    "uses the available device name for %p and %p",
+    (name, model, expected) => {
+      expoDevice.deviceName = name;
+      expoDevice.modelName = model;
 
-    expect(getDefaultDeviceName()).toBe(expected);
-  });
+      expect(getDefaultDeviceName()).toBe(expected);
+    },
+  );
 });

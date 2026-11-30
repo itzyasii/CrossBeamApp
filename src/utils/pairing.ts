@@ -1,4 +1,7 @@
-import type { NativePairingPayload, NativePeerPlatform } from "crossbeam-native";
+import type {
+  NativePairingPayload,
+  NativePeerPlatform,
+} from "crossbeam-native";
 
 const PAIRING_PLATFORMS = new Set<NativePeerPlatform>([
   "android",
@@ -14,7 +17,9 @@ export const parsePairingPayload = (
   try {
     payload = JSON.parse(value);
   } catch {
-    throw new Error("Scan the pairing code shown in CrossBeam on your other device.");
+    throw new Error(
+      "Scan the pairing code shown in CrossBeam on your other device.",
+    );
   }
 
   if (!payload || typeof payload !== "object") {
@@ -49,8 +54,16 @@ export const parsePairingPayload = (
   ) {
     throw new Error("This pairing code is incomplete or malformed.");
   }
-  if (candidate.expiresAt <= now) {
-    throw new Error("This pairing code has expired. Scan the new code on your other device.");
+  if (candidate.token !== undefined &&
+    (typeof candidate.token !== "string" || !/^[a-f0-9]{32}$/.test(candidate.token))
+  ) {
+    throw new Error("This pairing code is incomplete or malformed.");
+  }
+  // The device displaying a token validates its expiry using its own clock.
+  if (candidate.token === undefined && candidate.expiresAt <= now) {
+    throw new Error(
+      "This pairing code has expired. Scan the new code on your other device.",
+    );
   }
 
   return candidate as NativePairingPayload;

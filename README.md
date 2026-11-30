@@ -25,14 +25,14 @@ In a world where every file transfer risks exposure, CrossBeam stands apart. Unl
 
 ### The CrossBeam Difference
 
-| Feature                            | CrossBeam | AirDrop | Nearby Share | Cloud Transfer |
-| ---------------------------------- | --------- | ------- | ------------ | -------------- |
-| 🚫 **No Telemetry**                | ✅        | ❌      | ❌           | ❌             |
-| 🌐 **Works Without Internet**      | ✅        | ✅      | ✅           | ❌             |
-| 📺 **Android TV Support**          | 🚧        | ❌      | ⚠️           | ❌             |
-| 🛡️ **SHA-256 Integrity Checks**    | ✅        | ⚠️      | ⚠️           | ⚠️             |
-| 📝 **100% Open Source**            | ✅        | ❌      | ❌           | ❌             |
-| 🎉 **Forever Ad-Free**             | ✅        | ✅      | ✅           | ❌             |
+| Feature                         | CrossBeam | AirDrop | Nearby Share | Cloud Transfer |
+| ------------------------------- | --------- | ------- | ------------ | -------------- |
+| 🚫 **No Telemetry**             | ✅        | ❌      | ❌           | ❌             |
+| 🌐 **Works Without Internet**   | ✅        | ✅      | ✅           | ❌             |
+| 📺 **Android TV Support**       | 🚧        | ❌      | ⚠️           | ❌             |
+| 🛡️ **SHA-256 Integrity Checks** | ✅        | ⚠️      | ⚠️           | ⚠️             |
+| 📝 **100% Open Source**         | ✅        | ❌      | ❌           | ❌             |
+| 🎉 **Forever Ad-Free**          | ✅        | ✅      | ✅           | ❌             |
 
 ---
 

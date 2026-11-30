@@ -1,19 +1,19 @@
 # CrossBeam release test matrix
 
-| Area | Required coverage |
-| --- | --- |
-| Pairing | Valid, expired, malformed, wrong-app, replayed, and altered QR payloads |
-| Discovery | Same Wi-Fi without internet, wired Android TV, Wi-Fi Direct, denied optional permissions, duplicate device names, network switch, device timeout |
-| Files | Image, video, audio, PDF, text/link, zero-byte file, Unicode name, duplicate name, multi-file batch |
-| Size | Small files, 1 GB+, configured maximum, insufficient receiver storage |
-| Lifecycle | Foreground, background, locked screen, process restart, service timeout, cancellation |
-| Integrity | Truncated stream, wrong checksum, interrupted chunk, retry, resumable checkpoint cleanup |
-| Share target | Gallery single/multiple, Files app including a text file, browser link/text, `ClipData` only, cold and warm launches, unsupported or revoked URI |
-| Android launcher | Long-press shortcuts and home-screen widgets, including Scan QR Code, from a cold launch and an existing task |
+| Area              | Required coverage                                                                                                                                                          |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pairing           | Valid, expired, malformed, wrong-app, replayed, and altered QR payloads                                                                                                    |
+| Discovery         | Same Wi-Fi without internet, wired Android TV, Wi-Fi Direct, denied optional permissions, duplicate device names, network switch, device timeout                           |
+| Files             | Image, video, audio, PDF, text/link, zero-byte file, Unicode name, duplicate name, multi-file batch                                                                        |
+| Size              | Small files, 1 GB+, configured maximum, insufficient receiver storage                                                                                                      |
+| Lifecycle         | Foreground, background, locked screen, process restart, service timeout, cancellation                                                                                      |
+| Integrity         | Truncated stream, wrong checksum, interrupted chunk, retry, resumable checkpoint cleanup                                                                                   |
+| Share target      | Gallery single/multiple, Files app including a text file, browser link/text, `ClipData` only, cold and warm launches, unsupported or revoked URI                           |
+| Android launcher  | Long-press shortcuts and home-screen widgets, including Scan QR Code, from a cold launch and an existing task                                                              |
 | Android send flow | File picker to device picker, Scan QR from the picker, cancel and return to the same batch, grant or deny nearby permissions, show a receive code on another Android phone |
-| Security | Unknown sender rejection, trusted-device removal, malformed headers, path traversal filenames |
-| TV | Phone-to-TV and TV-to-phone from History, D-pad only, approval and Back behavior, QR visibility at distance, 720p/1080p/4K, low-RAM device |
-| Accessibility | TalkBack labels, focus order, font scaling, contrast, reduced motion expectations |
+| Security          | Unknown sender rejection, trusted-device removal, malformed headers, path traversal filenames                                                                              |
+| TV                | Phone-to-TV and TV-to-phone from History, D-pad only, approval and Back behavior, QR visibility at distance, 720p/1080p/4K, low-RAM device                                 |
+| Accessibility     | TalkBack labels, focus order, font scaling, contrast, reduced motion expectations                                                                                          |
 
 Record the device model, Android version, sender/receiver roles, transport, file set, result, logs, and reproduction steps for every failure.
 

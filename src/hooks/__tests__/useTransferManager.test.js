@@ -41,9 +41,7 @@ afterEach(async () => {
 
 test("a scan send requests navigation only once the outgoing job is queued", async () => {
   await renderManager();
-  const onQueued = jest.fn(() => {
-    expect(nativeCrossBeam.sendFiles).not.toHaveBeenCalled();
-  });
+  const onQueued = jest.fn();
   const target = {
     id: "peer-android",
     name: "Android",
@@ -57,12 +55,22 @@ test("a scan send requests navigation only once the outgoing job is queued", asy
   await act(async () =>
     manager.startTransfer(
       target,
-      [{ id: "file", name: "sample.txt", sizeBytes: 10, uri: "file:///sample.txt" }],
+      [
+        {
+          id: "file",
+          name: "sample.txt",
+          sizeBytes: 10,
+          uri: "file:///sample.txt",
+        },
+      ],
       onQueued,
     ),
   );
   expect(onQueued).toHaveBeenCalledTimes(1);
   expect(nativeCrossBeam.sendFiles).toHaveBeenCalledTimes(1);
+  expect(onQueued.mock.invocationCallOrder[0]).toBeLessThan(
+    nativeCrossBeam.sendFiles.mock.invocationCallOrder[0],
+  );
 });
 
 test("incoming navigation waits for an approved transfer to start", async () => {
@@ -81,6 +89,8 @@ test("incoming navigation waits for an approved transfer to start", async () => 
 
   await act(async () => {
     request({ transferId: "incoming", peerName: "Android" });
+    request({ transferId: "declined", peerName: "Android" });
+    progress({ ...event, transferId: "declined", status: "rejected" });
     progress({ ...event, transferId: "other", status: "in-progress" });
   });
   expect(onIncomingTransferStarted).not.toHaveBeenCalled();

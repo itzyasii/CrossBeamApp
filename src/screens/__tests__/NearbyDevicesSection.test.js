@@ -1,5 +1,5 @@
 import React from "react";
-import { Text } from "react-native";
+import { Image, Text } from "react-native";
 import { act, create } from "react-test-renderer";
 import { NearbyDevicesSection } from "../DiscoverScreen";
 
@@ -135,6 +135,24 @@ describe("Nearby devices actions", () => {
     expect(
       screen.root.findAllByProps({ children: "Nearby phone" }).length,
     ).toBeGreaterThan(0);
+  });
+
+  it("shows a nearby profile photo when one is advertised", async () => {
+    await render({
+      discoveryEnabled: true,
+      devices: [
+        {
+          id: "phone",
+          name: "Nearby phone",
+          platform: "android",
+          profilePhoto: "cGhvdG8=",
+        },
+      ],
+    });
+
+    expect(screen.root.findByType(Image).props.source.uri).toBe(
+      "data:image/jpeg;base64,cGhvdG8=",
+    );
   });
 
   it("lets you save a nearby CrossBeam device once", async () => {

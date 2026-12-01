@@ -28,6 +28,7 @@ import {
 } from "lucide-react-native";
 
 import { GlassCard } from "@/components/GlassCard";
+import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { CrossBeamActivity } from "@/components/CrossBeamActivity";
 import { useTheme } from "@/hooks/useTheme";
 import { gradients, FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
@@ -70,11 +71,18 @@ const platformLabel: Record<Device["platform"], string> = {
 const PlatformIcon = ({
   platform,
   trusted,
+  photo,
+  name,
 }: {
   platform: Device["platform"];
   trusted?: boolean;
+  photo?: string;
+  name: string;
 }) => {
   const { colors } = useTheme();
+  if (photo) {
+    return <ProfileAvatar photoBase64={photo} name={name} size={48} />;
+  }
   const Icon =
     platform === "android-tv" ? Tv : platform === "ios" ? Tablet : Smartphone;
   return (
@@ -220,7 +228,12 @@ const DeviceRow = ({
     <Animated.View style={animate ? { opacity: fade } : undefined}>
       <GlassCard padding={SPACING.md}>
         <View style={S.deviceRow}>
-          <PlatformIcon platform={device.platform} trusted={device.isTrusted} />
+          <PlatformIcon
+            platform={device.platform}
+            trusted={device.isTrusted}
+            photo={device.profilePhoto}
+            name={device.name}
+          />
           <View style={S.deviceInfo}>
             <View style={S.nameLine}>
               <Text

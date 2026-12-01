@@ -9,8 +9,10 @@ import {
   View,
 } from "react-native";
 import {
+  Check,
   Monitor,
   PlusCircle,
+  Send,
   ShieldCheck,
   Smartphone,
   Trash2,
@@ -28,6 +30,7 @@ import { Device } from "@/types/domain";
 import { formatDate } from "@/utils/helpers";
 import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
 import { FocusablePressable } from "@/components/FocusablePressable";
+import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { NearbyDevicesProps, NearbyDevicesSection } from "./DiscoverScreen";
 import { canSendTo, deviceReadinessLabel } from "@/utils/deviceReadiness";
 
@@ -39,6 +42,36 @@ const DeviceIcon = ({ platform }: { platform: Device["platform"] }) => {
     <View style={[S.deviceIcon, { backgroundColor: colors.accentHighlight }]}>
       <Icon size={26} color={colors.accentLight} strokeWidth={2.2} />
     </View>
+  );
+};
+
+const DeviceAction = ({
+  label,
+  icon: Icon,
+  onPress,
+  tone = "secondary",
+  accessibilityLabel,
+}: {
+  label: string;
+  icon: typeof Send;
+  onPress: () => void;
+  tone?: "primary" | "secondary" | "danger";
+  accessibilityLabel?: string;
+}) => {
+  const { colors } = useTheme();
+  const color = tone === "danger" ? colors.error : colors.accentLight;
+  return (
+    <FocusablePressable
+      accessibilityLabel={accessibilityLabel ?? label}
+      onPress={onPress}
+      style={[
+        S.action,
+        tone === "primary" && { backgroundColor: colors.accentHighlight },
+      ]}
+    >
+      <Icon size={15} color={color} strokeWidth={2.2} />
+      <Text style={[S.actionText, { color }]}>{label}</Text>
+    </FocusablePressable>
   );
 };
 
@@ -77,6 +110,10 @@ export function DevicesScreen({
       setRefreshing(false);
     }
   }, []);
+  const handleRefresh = () => {
+    void loadData();
+    nearby?.onRefresh();
+  };
 
   useEffect(() => {
     void loadData();
@@ -121,22 +158,20 @@ export function DevicesScreen({
       contentContainerStyle={S.container}
       refreshControl={
         <RefreshControl
-          refreshing={refreshing}
-          onRefresh={loadData}
+          refreshing={refreshing || Boolean(nearby?.isRefreshing)}
+          onRefresh={handleRefresh}
           tintColor={colors.accent}
         />
       }
     >
       <View style={S.header}>
         <View style={S.headerCopy}>
-          <Text style={[S.title, { color: colors.textPrimary }]}>
-            {nearby ? "Devices" : "Saved devices"}
+          <Text style={[S.title, { color: colors.textPrimary }]}>Devices</Text>
+          <Text style={[S.subtitle, { color: colors.textSecondary }]}>
+            {nearby
+              ? "Find nearby devices, then save the ones you use often."
+              : "Manage devices you've chosen to remember."}
           </Text>
-          {!nearby && (
-            <Text style={[S.subtitle, { color: colors.textSecondary }]}>
-              Devices you've chosen to remember.
-            </Text>
-          )}
         </View>
         {!nearby && !Platform.isTV && (
           <FocusablePressable
@@ -150,7 +185,7 @@ export function DevicesScreen({
       </View>
 
       {nearby && (
-        <>
+        <View style={S.nearbySection}>
           <NearbyDevicesSection
             {...nearby}
             devices={nearby.devices.map((peer) => ({
@@ -161,69 +196,52 @@ export function DevicesScreen({
             compact
             onScanQr={Platform.isTV ? undefined : onPairDevice}
           />
+        </View>
+      )}
+      <View style={S.sectionHeader}>
+        <View style={S.sectionCopy}>
           <Text
             accessibilityRole="header"
-            style={[
-              S.emptyTitle,
-              { color: colors.textPrimary, textAlign: "left" },
-            ]}
+            style={[S.sectionTitle, { color: colors.textPrimary }]}
           >
-            Saved
+            Saved devices
           </Text>
-        </>
-      )}
+          <Text style={[S.sectionSubtitle, { color: colors.textSecondary }]}>
+            Quick access to trusted devices.
+          </Text>
+        </View>
+        <Text style={[S.deviceCount, { color: colors.textMuted }]}>
+          {devices.length} saved
+        </Text>
+      </View>
+
       {devices.length === 0 ? (
-        nearby ? (
-          <GlassCard padding={SPACING.md}>
-            <View style={S.savedPlaceholder}>
-              <View
-                style={[
-                  S.savedPlaceholderIcon,
-                  { backgroundColor: colors.accentHighlight },
-                ]}
-              >
-                <ShieldCheck size={20} color={colors.textPrimary} />
-              </View>
-              <Text
-                style={[
-                  S.savedPlaceholderText,
-                  { color: colors.textSecondary },
-                ]}
-              >
-                {refreshing
-                  ? "Loading saved devices…"
-                  : "Tap Save next to a nearby device to keep it here."}
-              </Text>
+        <GlassCard padding={SPACING.md}>
+          <View style={S.emptyState}>
+            <View
+              style={[S.emptyIcon, { backgroundColor: colors.accentHighlight }]}
+            >
+              <ShieldCheck
+                size={26}
+                color={colors.accentLight}
+                strokeWidth={2.2}
+              />
             </View>
-          </GlassCard>
-        ) : (
-          <GlassCard animate accentBorder>
-            <View style={S.emptyState}>
-              <View
-                style={[
-                  S.emptyIcon,
-                  { backgroundColor: colors.accentHighlight },
-                ]}
-              >
-                <ShieldCheck
-                  size={34}
-                  color={colors.accentLight}
-                  strokeWidth={2.2}
-                />
-              </View>
+            <View style={S.emptyCopy}>
               <Text style={[S.emptyTitle, { color: colors.textPrimary }]}>
-                No saved devices yet
+                {refreshing ? "Loading saved devices…" : "Nothing saved yet"}
               </Text>
               <Text style={[S.emptyText, { color: colors.textSecondary }]}>
-                Devices you choose to trust will appear here. You'll still
-                approve new senders.
+                {nearby
+                  ? "Tap Save beside a nearby device to keep it here."
+                  : "Add a device to make it easy to find next time."}
               </Text>
             </View>
-          </GlassCard>
-        )
+          </View>
+        </GlassCard>
       ) : (
-        <View style={S.grid}>
-          {devices.map((device, index) => {
+        <View style={S.savedList}>
+          {devices.map((device) => {
             const liveDevice = nearby?.devices.find(
               (peer) =>
                 peer.id === device.id ||
@@ -238,93 +256,82 @@ export function DevicesScreen({
                 ? "Not seen nearby"
                 : "Search nearby to connect";
             return (
-              <GlassCard key={device.id} animate={index < 3} style={S.card}>
-                <View style={S.cardTop}>
-                  <DeviceIcon platform={device.platform} />
-                  <View
-                    style={[
-                      S.trustedBadge,
-                      {
-                        backgroundColor: colors.successMuted,
-                        borderColor: `${colors.success}55`,
-                      },
-                    ]}
-                  >
-                    <ShieldCheck
-                      size={13}
-                      color={colors.success}
-                      strokeWidth={2.6}
+              <GlassCard key={device.id} padding={SPACING.md}>
+                <View style={S.savedDeviceRow}>
+                  {liveDevice?.profilePhoto ? (
+                    <ProfileAvatar
+                      photoBase64={liveDevice.profilePhoto}
+                      name={name}
+                      size={48}
                     />
-                    <Text style={[S.trustedText, { color: colors.success }]}>
-                      Saved
-                    </Text>
-                  </View>
-                </View>
-
-                <Text
-                  style={[S.deviceName, { color: colors.textPrimary }]}
-                  numberOfLines={1}
-                >
-                  {name}
-                </Text>
-                <View style={S.metaRow}>
-                  <Text
-                    style={[
-                      S.platformPill,
-                      {
-                        color: colors.textSecondary,
-                        backgroundColor: colors.surfaceHover,
-                      },
-                    ]}
-                  >
-                    {platformLabel[device.platform]}
-                  </Text>
-                  <Text
-                    style={[S.deviceId, { color: colors.textMuted }]}
-                    numberOfLines={1}
-                  >
-                    {nearby
-                      ? readiness
-                      : `Added ${formatDate(device.lastSeenAt)}`}
-                  </Text>
-                </View>
-
-                <View style={[S.cardFooter, { borderTopColor: colors.border }]}>
-                  <View>
-                    <Text style={[S.footerLabel, { color: colors.textMuted }]}>
-                      {nearby ? "LAST SEEN" : "LAST USED"}
+                  ) : (
+                    <DeviceIcon platform={device.platform} />
+                  )}
+                  <View style={S.deviceCopy}>
+                    <View style={S.deviceTitleRow}>
+                      <Text
+                        style={[S.deviceName, { color: colors.textPrimary }]}
+                        numberOfLines={1}
+                      >
+                        {name}
+                      </Text>
+                      <View
+                        style={[
+                          S.savedBadge,
+                          { backgroundColor: colors.successMuted },
+                        ]}
+                      >
+                        <Check
+                          size={12}
+                          color={colors.success}
+                          strokeWidth={2.8}
+                        />
+                        <Text
+                          style={[S.savedBadgeText, { color: colors.success }]}
+                        >
+                          Saved
+                        </Text>
+                      </View>
+                    </View>
+                    <Text
+                      style={[S.deviceMeta, { color: colors.textSecondary }]}
+                      numberOfLines={1}
+                    >
+                      {platformLabel[device.platform]}
                     </Text>
                     <Text
-                      style={[S.footerValue, { color: colors.textPrimary }]}
+                      style={[S.deviceStatus, { color: colors.textMuted }]}
+                      numberOfLines={1}
                     >
-                      {formatDate(device.lastSeenAt)}
+                      {readiness}
+                    </Text>
+                    <Text
+                      style={[S.deviceStatus, { color: colors.textMuted }]}
+                      numberOfLines={1}
+                    >
+                      Saved {formatDate(device.lastSeenAt)}
                     </Text>
                   </View>
+                </View>
+                <View style={[S.actions, { borderTopColor: colors.border }]}>
                   {nearby?.onSelectDevice &&
                     liveDevice &&
                     canSendTo(liveDevice) && (
-                      <FocusablePressable
+                      <DeviceAction
+                        label="Send"
+                        icon={Send}
+                        tone="primary"
                         onPress={() => nearby.onSelectDevice?.(liveDevice.id)}
-                        style={[
-                          S.pairButton,
-                          { backgroundColor: colors.accent },
-                        ]}
                         accessibilityLabel={`Send to ${name}`}
-                      >
-                        <Text style={S.pairText}>Send</Text>
-                      </FocusablePressable>
+                      />
                     )}
-                  <FocusablePressable
+                  <DeviceAction
+                    label="Remove"
+                    icon={Trash2}
+                    tone="danger"
                     onPress={() => confirmRemove(device)}
-                    hitSlop={8}
-                    style={[
-                      S.removeButton,
-                      { borderColor: `${colors.error}33` },
-                    ]}
                     accessibilityLabel={`Remove ${device.name}`}
-                  >
-                    <Trash2 size={18} color={colors.error} strokeWidth={2.2} />
-                  </FocusablePressable>
+                  />
                 </View>
               </GlassCard>
             );
@@ -336,7 +343,7 @@ export function DevicesScreen({
 }
 
 const S = StyleSheet.create({
-  container: { gap: SPACING.lg, paddingBottom: SPACING.md },
+  container: { gap: SPACING.md, paddingBottom: SPACING.lg },
   header: {
     flexDirection: "row",
     alignItems: "flex-end",
@@ -344,7 +351,11 @@ const S = StyleSheet.create({
     gap: SPACING.md,
   },
   headerCopy: { flex: 1, gap: SPACING.xs },
-  title: { fontSize: FONT_SIZE.xxl, fontWeight: "800" },
+  title: {
+    fontSize: FONT_SIZE.xxl,
+    fontWeight: "800",
+    marginBottom: SPACING.xs,
+  },
   subtitle: { fontSize: FONT_SIZE.sm, lineHeight: 20 },
   pairButton: {
     minHeight: 44,
@@ -355,100 +366,90 @@ const S = StyleSheet.create({
     paddingHorizontal: SPACING.md,
   },
   pairText: { color: "#FFFFFF", fontSize: FONT_SIZE.sm, fontWeight: "800" },
-  grid: { gap: SPACING.md },
-  card: { minHeight: 188 },
-  cardTop: {
+  nearbySection: { gap: SPACING.sm },
+  sectionHeader: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: SPACING.lg,
-  },
-  deviceIcon: {
-    width: 54,
-    height: 54,
-    borderRadius: RADIUS.md,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  trustedBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    borderWidth: 1,
-    borderRadius: RADIUS.full,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 5,
-  },
-  trustedText: { fontSize: FONT_SIZE.xs, fontWeight: "800" },
-  deviceName: { fontSize: FONT_SIZE.lg, fontWeight: "800" },
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
     gap: SPACING.sm,
     marginTop: SPACING.sm,
   },
-  platformPill: {
-    overflow: "hidden",
-    borderRadius: RADIUS.sm,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 3,
-    fontSize: FONT_SIZE.xs,
-    fontWeight: "800",
-  },
-  deviceId: { flex: 1, fontSize: FONT_SIZE.xs, fontWeight: "700" },
-  cardFooter: {
-    marginTop: SPACING.lg,
-    paddingTop: SPACING.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  footerLabel: { fontSize: 10, fontWeight: "800", letterSpacing: 0.9 },
-  footerValue: { fontSize: FONT_SIZE.sm, fontWeight: "700", marginTop: 3 },
-  removeButton: {
-    width: 40,
-    height: 40,
-    borderRadius: RADIUS.sm,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  savedPlaceholder: {
+  sectionCopy: { flex: 1, gap: 2 },
+  sectionTitle: { fontSize: FONT_SIZE.lg, fontWeight: "800" },
+  sectionSubtitle: { fontSize: FONT_SIZE.xs, lineHeight: 17 },
+  deviceCount: { fontSize: FONT_SIZE.xs, fontWeight: "700" },
+  savedList: { gap: SPACING.sm },
+  savedDeviceRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.md,
   },
-  savedPlaceholderIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: RADIUS.sm,
+  deviceCopy: { flex: 1, minWidth: 0, gap: 3 },
+  deviceTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.xs,
+  },
+  deviceIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: RADIUS.md,
     alignItems: "center",
     justifyContent: "center",
   },
-  savedPlaceholderText: { flex: 1, fontSize: FONT_SIZE.sm, lineHeight: 20 },
-  emptyState: {
+  savedBadge: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: SPACING.sm,
-    paddingVertical: SPACING.xxl,
+    gap: 3,
+    borderRadius: RADIUS.full,
+    paddingHorizontal: SPACING.xs,
+    paddingVertical: 3,
+  },
+  savedBadgeText: { fontSize: 10, fontWeight: "800" },
+  deviceName: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: FONT_SIZE.base,
+    fontWeight: "800",
+  },
+  deviceMeta: { fontSize: FONT_SIZE.xs, fontWeight: "600" },
+  deviceStatus: { fontSize: FONT_SIZE.xs },
+  actions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: SPACING.xs,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginTop: SPACING.sm,
+    paddingTop: SPACING.md,
+  },
+  action: {
+    minHeight: 44,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.xs,
+    maxWidth: "100%",
+  },
+  actionText: { fontSize: FONT_SIZE.sm, fontWeight: "700", flexShrink: 1 },
+  emptyState: {
+    minHeight: 96,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.md,
   },
   emptyIcon: {
-    width: 70,
-    height: 70,
-    borderRadius: RADIUS.lg,
+    width: 48,
+    height: 48,
+    borderRadius: RADIUS.md,
     alignItems: "center",
     justifyContent: "center",
   },
-  emptyTitle: {
-    fontSize: FONT_SIZE.lg,
-    fontWeight: "800",
-    textAlign: "center",
-  },
+  emptyCopy: { flex: 1, gap: SPACING.xs },
+  emptyTitle: { fontSize: FONT_SIZE.base, fontWeight: "800" },
   emptyText: {
     fontSize: FONT_SIZE.sm,
-    lineHeight: 20,
-    textAlign: "center",
-    maxWidth: 300,
+    lineHeight: 19,
   },
 });

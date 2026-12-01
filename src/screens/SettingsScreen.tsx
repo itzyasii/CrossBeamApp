@@ -28,6 +28,7 @@ import {
 } from "lucide-react-native";
 
 import { GlassCard } from "@/components/GlassCard";
+import { ProfileEditor } from "@/components/ProfileEditor";
 import { useTheme } from "@/hooks/useTheme";
 import { useBiometrics } from "@/hooks/useBiometrics";
 import * as LocalAuthentication from "expo-local-authentication";
@@ -119,6 +120,10 @@ export const SettingsScreen = ({
     touchSounds,
     updateSettings,
     resetLocalData,
+    profileName,
+    profilePhotoUri,
+    profileVisible,
+    saveProfile,
   } = useAppStore();
   const { authenticate, isAuthenticating } = useBiometrics();
   const [diagnostics, setDiagnostics] = useState<DiagnosticsReport | null>(
@@ -127,6 +132,11 @@ export const SettingsScreen = ({
   const [showDiagnostics, setShowDiagnostics] = useState(
     Platform.OS !== "android",
   );
+  const [profileNameDraft, setProfileNameDraft] = useState(profileName);
+  const [profilePhotoDraft, setProfilePhotoDraft] = useState(profilePhotoUri);
+  const [profileVisibleDraft, setProfileVisibleDraft] =
+    useState(profileVisible);
+  const [savingProfile, setSavingProfile] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -166,6 +176,28 @@ export const SettingsScreen = ({
   const handleThemeChange = (pref: "system" | "light" | "dark") => {
     void haptics.medium();
     void setThemePreference(pref);
+  };
+
+  const handleSaveProfile = async () => {
+    if (savingProfile) return;
+    setSavingProfile(true);
+    try {
+      await saveProfile({
+        profileName: profileNameDraft,
+        profilePhotoUri: profilePhotoDraft,
+        profileVisible: profileVisibleDraft,
+        profileSetupComplete: true,
+      });
+      Alert.alert("Profile saved", "Your device profile has been updated.");
+    } catch (error) {
+      console.error("[Settings] Could not update device profile:", error);
+      Alert.alert(
+        "Profile update incomplete",
+        "Some details may not have been saved or shared. Please try again.",
+      );
+    } finally {
+      setSavingProfile(false);
+    }
   };
 
   const changeAppLock = async (enabled: boolean) => {
@@ -225,6 +257,32 @@ export const SettingsScreen = ({
           </View>
         </View>
       </GlassCard>
+
+      <View style={S.section}>
+        <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
+          YOUR PROFILE
+        </Text>
+        <GlassCard padding={SPACING.lg}>
+          <ProfileEditor
+            name={profileNameDraft}
+            photoUri={profilePhotoDraft}
+            visible={profileVisibleDraft}
+            onNameChange={setProfileNameDraft}
+            onPhotoChange={setProfilePhotoDraft}
+            onVisibilityChange={setProfileVisibleDraft}
+          />
+          <FocusablePressable
+            accessibilityRole="button"
+            disabled={savingProfile}
+            onPress={() => void handleSaveProfile()}
+            style={[S.saveProfileButton, { backgroundColor: colors.accent }]}
+          >
+            <Text style={S.saveProfileText}>
+              {savingProfile ? "Saving…" : "Save profile"}
+            </Text>
+          </FocusablePressable>
+        </GlassCard>
+      </View>
 
       {diagnostics && (
         <View style={S.section}>
@@ -657,6 +715,18 @@ const S = StyleSheet.create({
     paddingVertical: SPACING.sm,
   },
   clearButtonText: { fontSize: FONT_SIZE.sm, fontWeight: "800" },
+  saveProfileButton: {
+    minHeight: 46,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: RADIUS.md,
+    marginTop: SPACING.lg,
+  },
+  saveProfileText: {
+    color: "#FFFFFF",
+    fontSize: FONT_SIZE.sm,
+    fontWeight: "800",
+  },
   footer: {
     textAlign: "center",
     fontSize: FONT_SIZE.xs,

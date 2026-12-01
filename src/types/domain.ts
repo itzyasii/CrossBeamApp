@@ -11,6 +11,7 @@ export type Device = {
   platform: DevicePlatform;
   connection: ConnectionType;
   deviceKey?: string;
+  profilePhoto?: string;
   availability?: DeviceAvailability;
   isTransferReady?: boolean;
   statusMessage?: string;

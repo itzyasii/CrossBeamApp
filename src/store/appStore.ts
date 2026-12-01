@@ -5,6 +5,7 @@
 import { create } from "zustand";
 import {
   Device,
+  AppSettings,
   FeedbackPreferences,
   Transfer,
   TransferHistory,
@@ -14,6 +15,12 @@ import {
   DEFAULT_FEEDBACK_PREFERENCES,
   DEFAULT_SETTINGS,
 } from "@/constants/config";
+import { nativeCrossBeam } from "@/native/crossbeamNative";
+
+type DeviceProfile = Pick<
+  AppSettings,
+  "profileName" | "profilePhotoUri" | "profileVisible" | "profileSetupComplete"
+>;
 
 type BooleanSetting =
   | "enableNotifications"
@@ -28,6 +35,10 @@ const defaultRuntimeSettings = {
   enableNotifications: DEFAULT_SETTINGS.enableNotifications,
   autoTransfer: DEFAULT_SETTINGS.autoTransfer,
   enableMeteredNetworks: DEFAULT_SETTINGS.enableMeteredNetworks,
+  profileName: DEFAULT_SETTINGS.profileName ?? "",
+  profilePhotoUri: DEFAULT_SETTINGS.profilePhotoUri ?? null,
+  profileVisible: DEFAULT_SETTINGS.profileVisible ?? false,
+  profileSetupComplete: DEFAULT_SETTINGS.profileSetupComplete ?? false,
 };
 
 interface AppState extends FeedbackPreferences {
@@ -55,7 +66,12 @@ interface AppState extends FeedbackPreferences {
   enableNotifications: boolean;
   autoTransfer: boolean;
   enableMeteredNetworks: boolean;
+  profileName: string;
+  profilePhotoUri: string | null;
+  profileVisible: boolean;
+  profileSetupComplete: boolean;
   updateSettings: (key: BooleanSetting, value: boolean) => Promise<void>;
+  saveProfile: (profile: DeviceProfile) => Promise<void>;
   setThemePreference: (pref: "system" | "light" | "dark") => Promise<void>;
   setBiometricLock: (enabled: boolean) => Promise<void>;
   resetLocalData: () => Promise<void>;
@@ -123,6 +139,21 @@ export const useAppStore = create<AppState>((set) => ({
     await storage.updateSetting(key, value);
     set({ [key]: value });
   },
+  saveProfile: async (profile) => {
+    const updatedProfile = {
+      profileName: profile.profileName?.trim() ?? "",
+      profilePhotoUri: profile.profilePhotoUri ?? null,
+      profileVisible: profile.profileVisible ?? false,
+      profileSetupComplete: profile.profileSetupComplete ?? true,
+    };
+    await storage.updateSettingsStrict(updatedProfile);
+    set(updatedProfile);
+    await nativeCrossBeam.setDeviceProfile(
+      updatedProfile.profileName,
+      updatedProfile.profilePhotoUri,
+      updatedProfile.profileVisible,
+    );
+  },
   setThemePreference: async (pref) => {
     await storage.updateSetting("themePreference", pref);
     set({ themePreference: pref });
@@ -160,6 +191,14 @@ export const useAppStore = create<AppState>((set) => ({
       enableMeteredNetworks:
         settings.enableMeteredNetworks ??
         defaultRuntimeSettings.enableMeteredNetworks,
+      profileName: settings.profileName ?? defaultRuntimeSettings.profileName,
+      profilePhotoUri:
+        settings.profilePhotoUri ?? defaultRuntimeSettings.profilePhotoUri,
+      profileVisible:
+        settings.profileVisible ?? defaultRuntimeSettings.profileVisible,
+      profileSetupComplete:
+        settings.profileSetupComplete ??
+        defaultRuntimeSettings.profileSetupComplete,
       navigationVibration: settings.navigationVibration,
       menuVibration: settings.menuVibration,
       transferVibration: settings.transferVibration,

@@ -98,6 +98,10 @@ export type FeedbackPreferences = {
 export type AppSettings = FeedbackPreferences & {
   themePreference?: "system" | "light" | "dark";
   biometricLockEnabled?: boolean;
+  profileName?: string;
+  profilePhotoUri?: string | null;
+  profileVisible?: boolean;
+  profileSetupComplete?: boolean;
   enableNotifications: boolean;
   autoTransfer: boolean;
   enableMeteredNetworks: boolean;

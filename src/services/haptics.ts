@@ -3,17 +3,11 @@ import { Platform } from "react-native";
 
 import { useAppStore } from "@/store/appStore";
 
-type VibrationPreference =
-  "navigationVibration" | "menuVibration" | "transferVibration";
-
-async function vibrate(
-  preference: VibrationPreference,
-  pattern: () => Promise<void>,
-) {
+async function vibrate(pattern: () => Promise<void>) {
   if (
     Platform.OS === "web" ||
     Platform.isTV ||
-    !useAppStore.getState()[preference]
+    !useAppStore.getState().hapticsEnabled
   )
     return;
   try {
@@ -25,31 +19,23 @@ async function vibrate(
 
 export const haptics = {
   light: () =>
-    vibrate("navigationVibration", () =>
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
-    ),
+    vibrate(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)),
   medium: () =>
-    vibrate("navigationVibration", () =>
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),
-    ),
+    vibrate(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)),
   menu: () =>
-    vibrate("menuVibration", () =>
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),
-    ),
+    vibrate(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)),
   deviceFound: () =>
-    vibrate("transferVibration", () =>
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
-    ),
+    vibrate(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)),
   success: () =>
-    vibrate("transferVibration", () =>
+    vibrate(() =>
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
     ),
   warning: () =>
-    vibrate("transferVibration", () =>
+    vibrate(() =>
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
     ),
   error: () =>
-    vibrate("transferVibration", () =>
+    vibrate(() =>
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
     ),
 };

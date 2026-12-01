@@ -12,33 +12,16 @@ const INCOMING_CATEGORY = "incoming-transfer";
 const INCOMING_CHANNEL = "incoming-transfers";
 const VIBRATION_PATTERN = [0, 250, 180, 250];
 
-async function getAlertTrigger(
-  notifications: NotificationsModule,
-  sound: boolean,
-  vibration: boolean,
-) {
+async function getAlertTrigger(notifications: NotificationsModule) {
   if (Platform.OS !== "android") return null;
-  const channelId =
-    sound && vibration
-      ? INCOMING_CHANNEL
-      : INCOMING_CHANNEL +
-        (sound ? "-sound" : vibration ? "-vibrate" : "-silent");
-  const suffix =
-    sound && vibration
-      ? ""
-      : sound
-        ? " (sound only)"
-        : vibration
-          ? " (vibration only)"
-          : " (silent)";
-  await notifications.setNotificationChannelAsync(channelId, {
-    name: "Incoming Transfers" + suffix,
+  await notifications.setNotificationChannelAsync(INCOMING_CHANNEL, {
+    name: "Incoming Transfers",
     importance: notifications.AndroidImportance.HIGH,
-    sound: sound ? "default" : null,
-    enableVibrate: vibration,
-    vibrationPattern: vibration ? VIBRATION_PATTERN : undefined,
+    sound: "default",
+    enableVibrate: true,
+    vibrationPattern: VIBRATION_PATTERN,
   });
-  return { channelId };
+  return { channelId: INCOMING_CHANNEL };
 }
 
 const shouldSkipNotifications = () =>
@@ -128,8 +111,7 @@ export const notificationService = {
   },
 
   showComplete: async (fileName: string) => {
-    const { enableNotifications, notificationSound, notificationVibration } =
-      useAppStore.getState();
+    const { enableNotifications, notificationSound } = useAppStore.getState();
     if (!enableNotifications) return;
     const Notifications = await getNotifications();
     if (!Notifications) return;
@@ -138,20 +120,17 @@ export const notificationService = {
       content: {
         title: "Transfer Complete",
         body: `${fileName} has been received successfully.`,
-        sound: notificationSound ? "default" : false,
+        ...(Platform.OS !== "android" && {
+          sound: notificationSound ? "default" : false,
+        }),
         data: { type: "transfer-complete" },
       },
-      trigger: await getAlertTrigger(
-        Notifications,
-        notificationSound,
-        notificationVibration,
-      ),
+      trigger: await getAlertTrigger(Notifications),
     });
   },
 
   showIncomingTransferRequest: async (approval: IncomingApprovalRequest) => {
-    const { enableNotifications, notificationSound, notificationVibration } =
-      useAppStore.getState();
+    const { enableNotifications, notificationSound } = useAppStore.getState();
     if (!enableNotifications) return;
     const fileSummary =
       approval.fileNames.length > 1
@@ -167,8 +146,6 @@ export const notificationService = {
         approval.transferId,
         title,
         body,
-        notificationSound,
-        notificationVibration,
       );
       if (delivered) return;
     }
@@ -181,7 +158,9 @@ export const notificationService = {
       content: {
         title,
         body,
-        sound: notificationSound ? "default" : false,
+        ...(Platform.OS !== "android" && {
+          sound: notificationSound ? "default" : false,
+        }),
         categoryIdentifier: INCOMING_CATEGORY,
         data: {
           type: "incoming-transfer",
@@ -189,11 +168,7 @@ export const notificationService = {
           approvalId: approval.id,
         },
       },
-      trigger: await getAlertTrigger(
-        Notifications,
-        notificationSound,
-        notificationVibration,
-      ),
+      trigger: await getAlertTrigger(Notifications),
     });
   },
 

@@ -209,21 +209,9 @@ export const nativeCrossBeam = {
     transferId: string,
     title: string,
     body: string,
-    sound: boolean,
-    vibration: boolean,
   ): Promise<boolean> {
     if (!CrossBeamNative || !this.isRuntimeSupported()) return false;
     try {
-      if (CrossBeamNative.showIncomingNotificationWithFeedback) {
-        return await CrossBeamNative.showIncomingNotificationWithFeedback(
-          transferId,
-          title,
-          body,
-          sound,
-          vibration,
-        );
-      }
-      if (!sound || !vibration) return false;
       return (
         (await CrossBeamNative.showIncomingNotification?.(
           transferId,

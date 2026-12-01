@@ -241,14 +241,22 @@ class CrossBeamNativeModule : Module() {
         cropSize,
         cropSize,
       )
-      val thumbnail = Bitmap.createScaledBitmap(cropped, 40, 40, true)
       val output = ByteArrayOutputStream()
-      var quality = 55
-      do {
-        output.reset()
-        thumbnail.compress(Bitmap.CompressFormat.JPEG, quality, output)
-        quality -= 5
-      } while (output.size() > 400 && quality >= 20)
+      var thumbnail: Bitmap? = null
+      for (size in listOf(40, 32, 24, 16)) {
+        val candidate = Bitmap.createScaledBitmap(cropped, size, size, true)
+        thumbnail = candidate
+        var quality = 55
+        do {
+          output.reset()
+          candidate.compress(Bitmap.CompressFormat.JPEG, quality, output)
+          quality -= 5
+        } while (output.size() > 400 && quality >= 10)
+        if (output.size() <= 400) break
+        candidate.recycle()
+        thumbnail = null
+      }
+      thumbnail?.recycle()
       if (output.size() > 400) return null
       android.util.Base64.encodeToString(output.toByteArray(), android.util.Base64.NO_WRAP)
     } catch (error: Exception) {
@@ -482,32 +490,31 @@ class CrossBeamNativeModule : Module() {
     transferId: String,
     title: String,
     body: String,
-    sound: Boolean,
-    vibration: Boolean,
   ): Boolean {
     val context = appContext.reactContext ?: return false
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
       context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
     ) return false
     if (pendingIncomingApprovals[transferId]?.isDone != false) return false
-    val (channelId, channelName) = when {
-      sound && vibration -> "incoming-transfers" to "Incoming Transfers"
-      sound -> "incoming-transfers-sound" to "Incoming Transfers (sound only)"
-      vibration -> "incoming-transfers-vibrate" to "Incoming Transfers (vibration only)"
-      else -> "incoming-transfers-silent" to "Incoming Transfers (silent)"
-    }
+    val channelId = "incoming-transfers"
     val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
       ?: return false
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      if (notificationManager.getNotificationChannel("incoming-transfers")?.importance ==
-        NotificationManager.IMPORTANCE_NONE
-      ) return true
-
-      val channel = NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_HIGH)
-      if (!sound) channel.setSound(null, null)
-      if (vibration) channel.vibrationPattern = longArrayOf(0, 250, 180, 250)
-      channel.enableVibration(vibration)
-      notificationManager.createNotificationChannel(channel)
+      val existingChannel = notificationManager.getNotificationChannel(channelId)
+      if (existingChannel?.importance == NotificationManager.IMPORTANCE_NONE) {
+        return true
+      }
+      if (existingChannel == null) {
+        val channel = NotificationChannel(
+          channelId,
+          "Incoming Transfers",
+          NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+          vibrationPattern = longArrayOf(0, 250, 180, 250)
+          enableVibration(true)
+        }
+        notificationManager.createNotificationChannel(channel)
+      }
     }
 
     val acceptIntent = Intent(context, NotificationActionReceiver::class.java).apply {
@@ -537,9 +544,7 @@ class CrossBeamNativeModule : Module() {
       .addAction(0, "Reject", rejectPending)
 
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-      val defaults = (if (sound) Notification.DEFAULT_SOUND else 0) or
-        (if (vibration) Notification.DEFAULT_VIBRATE else 0)
-      builder.setDefaults(defaults)
+      builder.setDefaults(Notification.DEFAULT_SOUND or Notification.DEFAULT_VIBRATE)
     }
     NotificationManagerCompat.from(context).notify(transferId, 2, builder.build())
     return true
@@ -637,11 +642,7 @@ class CrossBeamNativeModule : Module() {
     }
 
     AsyncFunction("showIncomingNotification") { transferId: String, title: String, body: String ->
-      postIncomingNotification(transferId, title, body, sound = true, vibration = true)
-    }
-
-    AsyncFunction("showIncomingNotificationWithFeedback") { transferId: String, title: String, body: String, sound: Boolean, vibration: Boolean ->
-      postIncomingNotification(transferId, title, body, sound, vibration)
+      postIncomingNotification(transferId, title, body)
     }
 
     AsyncFunction("dismissIncomingNotification") { transferId: String ->

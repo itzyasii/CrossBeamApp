@@ -145,9 +145,11 @@ class StorageServiceImpl {
       const data = await AsyncStorage.getItem(
         APP_CONFIG.storage.settingsStorageKey,
       );
+      const settings = parseStoredJson<Partial<AppSettings>>(data, {});
       return {
         ...DEFAULT_SETTINGS,
-        ...parseStoredJson<Partial<AppSettings>>(data, {}),
+        ...settings,
+        profileSetupComplete: settings.profileSetupComplete ?? data !== null,
       };
     } catch (error) {
       console.error("Error getting settings:", error);
@@ -166,19 +168,26 @@ class StorageServiceImpl {
    * Update all settings
    */
   async updateSettings(settings: Partial<AppSettings>): Promise<void> {
-    this.settingsWrites = this.settingsWrites
-      .then(async () => {
-        const current = await this.getSettings();
-        const updated = { ...current, ...settings };
-        await AsyncStorage.setItem(
-          APP_CONFIG.storage.settingsStorageKey,
-          JSON.stringify(updated),
-        );
-      })
-      .catch((error) => {
-        console.error("Error updating settings:", error);
-      });
-    await this.settingsWrites;
+    await this.enqueueSettingsWrite(settings).catch(() => undefined);
+  }
+
+  async updateSettingsStrict(settings: Partial<AppSettings>): Promise<void> {
+    await this.enqueueSettingsWrite(settings);
+  }
+
+  private enqueueSettingsWrite(settings: Partial<AppSettings>): Promise<void> {
+    const write = this.settingsWrites.then(async () => {
+      const current = await this.getSettings();
+      const updated = { ...current, ...settings };
+      await AsyncStorage.setItem(
+        APP_CONFIG.storage.settingsStorageKey,
+        JSON.stringify(updated),
+      );
+    });
+    this.settingsWrites = write.catch((error) => {
+      console.error("Error updating settings:", error);
+    });
+    return write;
   }
 
   /**

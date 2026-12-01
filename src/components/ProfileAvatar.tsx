@@ -18,7 +18,9 @@ export const ProfileAvatar = ({
 }) => {
   const { colors } = useTheme();
   const source = photoBase64
-    ? { uri: `data:image/jpeg;base64,${photoBase64}` }
+    ? {
+        uri: `data:image/${photoBase64.startsWith("UklGR") ? "webp" : "jpeg"};base64,${photoBase64}`,
+      }
     : photoUri
       ? { uri: photoUri }
       : undefined;

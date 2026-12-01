@@ -27,6 +27,7 @@ const toDevice = (peer: NativePeer): Device => ({
   id: peer.id,
   name: peer.name,
   deviceKey: peer.deviceKey,
+  profilePhoto: peer.profilePhoto,
   availability:
     peer.availability ?? (peer.host && peer.port ? "ready" : "discovered"),
   isTransferReady:
@@ -111,6 +112,15 @@ export const nativeCrossBeam = {
       console.warn("[Native] Reading discovered devices failed:", error);
       return [];
     }
+  },
+
+  async setDeviceProfile(
+    name: string,
+    photoUri: string | null,
+    visible: boolean,
+  ): Promise<void> {
+    if (!CrossBeamNative?.setDeviceProfile || !this.isRuntimeSupported()) return;
+    await CrossBeamNative.setDeviceProfile(name, photoUri, visible);
   },
 
   async getPairingPayload(): Promise<NativePairingPayload | null> {

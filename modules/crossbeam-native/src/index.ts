@@ -10,6 +10,7 @@ export type NativePeer = {
   platform: NativePeerPlatform;
   connection: NativePeerConnection;
   deviceKey?: string;
+  profilePhoto?: string;
   availability?: "discovered" | "connecting" | "ready" | "unavailable";
   isTransferReady?: boolean;
   statusMessage?: string;
@@ -145,6 +146,11 @@ export type CrossBeamNativeModule = {
   startDiscovery(): Promise<void>;
   stopDiscovery(): Promise<void>;
   getDiscoveredPeers(): Promise<NativePeer[]>;
+  setDeviceProfile?(
+    name: string | null,
+    photoUri: string | null,
+    visible: boolean,
+  ): Promise<void>;
   getPairingPayload?(): Promise<NativePairingPayload>;
   addQrPeer?(payload: NativePairingPayload): Promise<NativePeer>;
   connectToWifiDirectPeer?(peerId: string): Promise<NativePeer>;

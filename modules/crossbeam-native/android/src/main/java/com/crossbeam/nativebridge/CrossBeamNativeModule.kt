@@ -52,7 +52,10 @@ import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.os.ParcelUuid
 import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import java.util.UUID
+import java.io.ByteArrayOutputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
@@ -117,6 +120,8 @@ class CrossBeamNativeModule : Module() {
   private val peers = ConcurrentHashMap<String, Map<String, Any?>>()
   private var discoveryListener: NsdManager.DiscoveryListener? = null
   private var registrationListener: NsdManager.RegistrationListener? = null
+  @Volatile private var refreshLocalServiceWhenUnregistered = false
+  @Volatile private var discoveryActive = false
   private var multicastLock: WifiManager.MulticastLock? = null
   private var serverSocket: ServerSocket? = null
   private var serverThread: Thread? = null
@@ -178,6 +183,13 @@ class CrossBeamNativeModule : Module() {
   }
 
   private fun getFriendlyDeviceName(context: Context): String {
+    val profile = context.getSharedPreferences("crossbeam", Context.MODE_PRIVATE)
+    if (profile.getBoolean("profileVisible", false)) {
+      profile.getString("profileName", null)
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { return it.take(60) }
+    }
     if (hasBluetoothConnectPermission(context)) {
       bluetoothAdapter?.name?.takeIf { it.isNotBlank() }?.let { return it }
     }
@@ -191,6 +203,72 @@ class CrossBeamNativeModule : Module() {
     return Build.MODEL?.takeIf { it.isNotBlank() }
       ?: Build.DEVICE?.takeIf { it.isNotBlank() }
       ?: "CrossBeam Device"
+  }
+
+  private fun profileAttributes(context: Context): Map<String, String> {
+    val prefs = context.getSharedPreferences("crossbeam", Context.MODE_PRIVATE)
+    if (!prefs.getBoolean("profileVisible", false)) return emptyMap()
+    val photoUri = prefs.getString("profilePhotoUri", null) ?: return emptyMap()
+    val encodedPhoto = readProfilePhotoThumbnail(context, photoUri) ?: return emptyMap()
+    return encodedPhoto.chunked(180).take(3).mapIndexed { index, chunk ->
+      "avatar$index" to chunk
+    }.toMap()
+  }
+
+  private fun readProfilePhotoThumbnail(context: Context, uriString: String): String? {
+    return try {
+      val uri = Uri.parse(uriString)
+      val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+      context.contentResolver.openInputStream(uri)?.use {
+        BitmapFactory.decodeStream(it, null, bounds)
+      }
+      if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+      val sampleSize = max(1, max(bounds.outWidth, bounds.outHeight) / 96)
+      val decoded = context.contentResolver.openInputStream(uri)?.use {
+        BitmapFactory.decodeStream(
+          it,
+          null,
+          BitmapFactory.Options().apply { inSampleSize = sampleSize },
+        )
+      } ?: return null
+
+      val cropSize = minOf(decoded.width, decoded.height)
+      val cropped = Bitmap.createBitmap(
+        decoded,
+        (decoded.width - cropSize) / 2,
+        (decoded.height - cropSize) / 2,
+        cropSize,
+        cropSize,
+      )
+      val thumbnail = Bitmap.createScaledBitmap(cropped, 40, 40, true)
+      val output = ByteArrayOutputStream()
+      var quality = 55
+      do {
+        output.reset()
+        thumbnail.compress(Bitmap.CompressFormat.JPEG, quality, output)
+        quality -= 5
+      } while (output.size() > 400 && quality >= 20)
+      if (output.size() > 400) return null
+      android.util.Base64.encodeToString(output.toByteArray(), android.util.Base64.NO_WRAP)
+    } catch (error: Exception) {
+      Log.w("CrossBeamNative", "Could not create profile photo thumbnail", error)
+      null
+    }
+  }
+
+  private fun profilePhotoFromAttributes(attributes: Map<String, *>): String? {
+    val chunks = (0..2).mapNotNull { index ->
+      when (val value = attributes["avatar$index"]) {
+        is ByteArray -> value.toString(Charsets.UTF_8)
+        is String -> value
+        else -> null
+      }
+    }
+    val photo = chunks.takeIf { it.isNotEmpty() }?.joinToString("") ?: return null
+    return photo.takeIf {
+      it.length <= 540 && Regex("^[A-Za-z0-9+/]*={0,2}$").matches(it)
+    }
   }
 
   private fun canonicalPeerId(deviceKey: String) = "peer-$deviceKey"
@@ -308,6 +386,7 @@ class CrossBeamNativeModule : Module() {
       "id" to canonicalPeerId(deviceKey),
       "deviceKey" to deviceKey,
       "name" to bestPeerName(transferPeer["name"] as? String, other["name"] as? String),
+      "profilePhoto" to (transferPeer["profilePhoto"] ?: other["profilePhoto"]),
       "platform" to (transferPeer["platform"] ?: other["platform"] ?: "android"),
       "connection" to (transferPeer["connection"] ?: "ble"),
       "availableConnections" to connections,
@@ -598,6 +677,7 @@ class CrossBeamNativeModule : Module() {
     }
 
     AsyncFunction("startDiscovery") {
+      discoveryActive = true
       startTransferServer()
       runCatching { registerLocalService() }.onFailure { Log.e("CrossBeamNative", "Failed to register local service", it) }
       runCatching { startNsdDiscovery() }.onFailure { Log.e("CrossBeamNative", "Failed to start NSD discovery", it) }
@@ -610,7 +690,43 @@ class CrossBeamNativeModule : Module() {
       }.onFailure { Log.w("CrossBeamNative", "BLE discovery unavailable", it) }
     }
 
+    AsyncFunction("setDeviceProfile") { name: String?, photoUri: String?, visible: Boolean ->
+      val context = appContext() ?: throw IllegalStateException("App context is unavailable")
+      context.getSharedPreferences("crossbeam", Context.MODE_PRIVATE).edit().apply {
+        putString("profileName", name?.trim()?.takeIf { it.isNotEmpty() })
+        putString("profilePhotoUri", photoUri)
+        putBoolean("profileVisible", visible)
+      }.apply()
+
+      if (registrationListener != null) {
+        refreshLocalServiceWhenUnregistered = true
+        unregisterLocalService()
+      } else if (discoveryActive && localServiceName != null) {
+        registerLocalService()
+      }
+
+      val service = wifiP2pService
+      val manager = wifiP2pManager
+      val channel = wifiP2pChannel
+      if (service != null && manager != null && channel != null) {
+        manager.removeLocalService(channel, service, object : WifiP2pManager.ActionListener {
+          override fun onSuccess() {
+            if (wifiP2pService === service) wifiP2pService = null
+            startWifiP2pDiscovery()
+          }
+
+          override fun onFailure(reason: Int) {
+            Log.w("CrossBeamNative", "Could not refresh Wi-Fi Direct profile: $reason")
+            if (wifiP2pService === service) wifiP2pService = null
+            startWifiP2pDiscovery()
+          }
+        })
+      }
+    }
+
     AsyncFunction("stopDiscovery") {
+      discoveryActive = false
+      refreshLocalServiceWhenUnregistered = false
       stopWifiP2pDiscovery()
       stopNsdDiscovery()
       unregisterLocalService()
@@ -1053,6 +1169,7 @@ class CrossBeamNativeModule : Module() {
         "id" to id,
         "deviceKey" to key,
         "name" to name,
+        "profilePhoto" to profilePhotoFromAttributes(record),
         "platform" to (record["platform"] ?: inferPeerPlatform(name)),
         "connection" to "wifi-direct",
         "wifiDirectAddress" to address,
@@ -1072,7 +1189,7 @@ class CrossBeamNativeModule : Module() {
           "deviceKey" to ownKey,
           "deviceName" to getFriendlyDeviceName(context).take(60),
           "platform" to localPlatform(context)
-        )
+        ) + profileAttributes(context)
       )
       wifiP2pService = local
       manager.addLocalService(channel, local, object : WifiP2pManager.ActionListener {
@@ -1370,6 +1487,9 @@ class CrossBeamNativeModule : Module() {
         setAttribute("platform", localPlatform(context))
         setAttribute("deviceName", friendlyName)
         setAttribute("deviceKey", deviceKey)
+        profileAttributes(context).forEach { (key, value) ->
+          setAttribute(key, value)
+        }
       }
     }
 
@@ -1384,10 +1504,18 @@ class CrossBeamNativeModule : Module() {
 
       override fun onServiceUnregistered(info: NsdServiceInfo) {
         registrationListener = null
+        if (refreshLocalServiceWhenUnregistered && discoveryActive) {
+          refreshLocalServiceWhenUnregistered = false
+          registerLocalService()
+        }
       }
 
       override fun onUnregistrationFailed(info: NsdServiceInfo, errorCode: Int) {
         registrationListener = null
+        if (refreshLocalServiceWhenUnregistered && discoveryActive) {
+          refreshLocalServiceWhenUnregistered = false
+          registerLocalService()
+        }
       }
     }
 
@@ -1450,6 +1578,7 @@ class CrossBeamNativeModule : Module() {
               "id" to canonicalPeerId(advertisedKey),
               "deviceKey" to advertisedKey,
               "name" to displayName,
+              "profilePhoto" to profilePhotoFromAttributes(attributes),
               "platform" to (advertisedPlatform ?: inferPeerPlatform(displayName)),
               "connection" to "local-network",
               "host" to host?.hostAddress,

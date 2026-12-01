@@ -63,6 +63,18 @@ public final class CrossBeamNativeModule: Module {
       self.startMultipeer()
     }
 
+    AsyncFunction("setDeviceProfile") { (name: String?, photoUri: String?, visible: Bool) in
+      let defaults = UserDefaults.standard
+      defaults.set(name?.trimmingCharacters(in: .whitespacesAndNewlines), forKey: "profileName")
+      defaults.set(photoUri, forKey: "profilePhotoUri")
+      defaults.set(visible, forKey: "profileVisible")
+      if self.advertiser != nil, self.session?.connectedPeers.isEmpty == true {
+        self.stopMultipeer()
+        self.peerId = nil
+        self.startMultipeer()
+      }
+    }
+
     AsyncFunction("stopDiscovery") {
       self.stopMultipeer()
     }
@@ -225,19 +237,78 @@ public final class CrossBeamNativeModule: Module {
 
   private func startMultipeer() {
     if peerId == nil {
-      peerId = MCPeerID(displayName: UIDevice.current.name)
+      peerId = MCPeerID(displayName: currentProfileName())
     }
     guard let peerId else { return }
 
     session = MCSession(peer: peerId, securityIdentity: nil, encryptionPreference: .required)
     session?.delegate = self
-    advertiser = MCNearbyServiceAdvertiser(peer: peerId, discoveryInfo: ["platform": "ios"], serviceType: serviceType)
+    var discoveryInfo = ["platform": "ios"]
+    discoveryInfo.merge(profilePhotoChunks()) { _, new in new }
+    advertiser = MCNearbyServiceAdvertiser(peer: peerId, discoveryInfo: discoveryInfo, serviceType: serviceType)
     browser = MCNearbyServiceBrowser(peer: peerId, serviceType: serviceType)
 
     advertiser?.delegate = self
     browser?.delegate = self
     advertiser?.startAdvertisingPeer()
     browser?.startBrowsingForPeers()
+  }
+
+  private func currentProfileName() -> String {
+    let defaults = UserDefaults.standard
+    let storedName = defaults.string(forKey: "profileName")?
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    if defaults.bool(forKey: "profileVisible"),
+       let name = storedName,
+       !name.isEmpty {
+      return String(name.prefix(40))
+    }
+    return UIDevice.current.name
+  }
+
+  private func profilePhotoChunks() -> [String: String] {
+    let defaults = UserDefaults.standard
+    guard defaults.bool(forKey: "profileVisible"),
+          let photoUri = defaults.string(forKey: "profilePhotoUri"),
+          let url = URL(string: photoUri),
+          let image = UIImage(contentsOfFile: url.path) else {
+      return [:]
+    }
+
+    let renderer = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 40))
+    let thumbnail = renderer.image { _ in
+      image.draw(in: CGRect(x: 0, y: 0, width: 40, height: 40))
+    }
+    var photoData = thumbnail.jpegData(compressionQuality: 0.55)
+    var quality = 0.5
+    while let data = photoData, data.count > 400, quality >= 0.15 {
+      photoData = thumbnail.jpegData(compressionQuality: quality)
+      quality -= 0.1
+    }
+    guard let data = photoData, data.count <= 400 else { return [:] }
+
+    let encoded = data.base64EncodedString()
+    var chunks: [String: String] = [:]
+    var start = encoded.startIndex
+    var index = 0
+    while start < encoded.endIndex, index < 3 {
+      let end = encoded.index(start, offsetBy: 180, limitedBy: encoded.endIndex) ?? encoded.endIndex
+      chunks["avatar\(index)"] = String(encoded[start..<end])
+      start = end
+      index += 1
+    }
+    return chunks
+  }
+
+  private func profilePhoto(from info: [String: String]?) -> String? {
+    let chunks = (0..<3).compactMap { info?["avatar\($0)"] }
+    guard !chunks.isEmpty else { return nil }
+    let photo = chunks.joined()
+    guard photo.utf8.count <= 540,
+          photo.range(of: "^[A-Za-z0-9+/]*={0,2}$", options: .regularExpression) != nil else {
+      return nil
+    }
+    return photo
   }
 
   private func stopMultipeer() {
@@ -742,6 +813,7 @@ extension CrossBeamNativeModule: MCNearbyServiceBrowserDelegate {
     let peer: [String: Any?] = [
       "id": peerID.displayName,
       "name": peerID.displayName,
+      "profilePhoto": profilePhoto(from: info),
       "platform": info?["platform"] ?? "ios",
       "connection": "multipeer",
       "host": nil,

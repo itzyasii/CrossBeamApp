@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
+  GestureResponderEvent,
   Pressable,
   PressableProps,
   StyleSheet,
@@ -12,10 +13,14 @@ import { easeOut, MOTION, useMotion } from "@/theme/motion";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-interface FocusablePressableProps extends PressableProps {
+interface FocusablePressableProps extends Omit<PressableProps, "onPress"> {
   style?: any;
   focusedStyle?: ViewStyle;
   children: React.ReactNode;
+  onPress?: (
+    event: GestureResponderEvent,
+  ) => void | boolean | Promise<void | boolean>;
+  blurOnSuccess?: boolean;
 }
 
 export const FocusablePressable: React.FC<FocusablePressableProps> = ({
@@ -29,6 +34,7 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
   onBlur,
   disabled,
   android_disableSound,
+  blurOnSuccess,
   ...props
 }) => {
   const [isFocused, setIsFocused] = useState(false);
@@ -37,6 +43,7 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
   const touchSounds = useAppStore((state) => state.touchSounds);
   const { reduceMotion } = useMotion();
   const feedback = useRef(new Animated.Value(1)).current;
+  const pressableRef = useRef<React.ElementRef<typeof Pressable>>(null);
 
   const combinedStyle = [
     typeof style === "function" ? style({ pressed: isPressed }) : style,
@@ -82,11 +89,17 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
 
   return (
     <AnimatedPressable
+      ref={pressableRef}
       accessibilityRole="button"
       {...props}
       android_disableSound={android_disableSound || !touchSounds}
       disabled={disabled}
-      onPress={onPress}
+      onPress={async (event) => {
+        const result = await onPress?.(event);
+        if (blurOnSuccess && result !== false) {
+          pressableRef.current?.blur();
+        }
+      }}
       onPressIn={(event) => {
         updatePress(true);
         onPressIn?.(event);

@@ -42,11 +42,8 @@ export const PLATFORM_CAPABILITIES: Record<Platform, string[]> = {
 };
 
 export const DEFAULT_FEEDBACK_PREFERENCES: FeedbackPreferences = {
-  navigationVibration: true,
-  menuVibration: true,
-  transferVibration: true,
+  hapticsEnabled: true,
   notificationSound: true,
-  notificationVibration: true,
   touchSounds: true,
 };
 
@@ -56,6 +53,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   profilePhotoUri: null,
   profileVisible: false,
   profileSetupComplete: false,
+  profileSetupVersion: 0,
   enableNotifications: true,
   autoTransfer: false,
   enableMeteredNetworks: false,

@@ -87,11 +87,8 @@ export type NetworkState = {
 };
 
 export type FeedbackPreferences = {
-  navigationVibration: boolean;
-  menuVibration: boolean;
-  transferVibration: boolean;
+  hapticsEnabled: boolean;
   notificationSound: boolean;
-  notificationVibration: boolean;
   touchSounds: boolean;
 };
 
@@ -102,6 +99,7 @@ export type AppSettings = FeedbackPreferences & {
   profilePhotoUri?: string | null;
   profileVisible?: boolean;
   profileSetupComplete?: boolean;
+  profileSetupVersion?: number;
   enableNotifications: boolean;
   autoTransfer: boolean;
   enableMeteredNetworks: boolean;

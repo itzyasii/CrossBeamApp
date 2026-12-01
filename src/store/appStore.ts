@@ -145,6 +145,7 @@ export const useAppStore = create<AppState>((set) => ({
       profilePhotoUri: profile.profilePhotoUri ?? null,
       profileVisible: profile.profileVisible ?? false,
       profileSetupComplete: profile.profileSetupComplete ?? true,
+      profileSetupVersion: 1,
     };
     await storage.updateSettingsStrict(updatedProfile);
     set(updatedProfile);
@@ -199,11 +200,8 @@ export const useAppStore = create<AppState>((set) => ({
       profileSetupComplete:
         settings.profileSetupComplete ??
         defaultRuntimeSettings.profileSetupComplete,
-      navigationVibration: settings.navigationVibration,
-      menuVibration: settings.menuVibration,
-      transferVibration: settings.transferVibration,
+      hapticsEnabled: settings.hapticsEnabled,
       notificationSound: settings.notificationSound,
-      notificationVibration: settings.notificationVibration,
       touchSounds: settings.touchSounds,
       settingsLoaded: true,
     });

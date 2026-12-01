@@ -20,6 +20,10 @@ const transferMigrations = {
   retryable: "INTEGER NOT NULL DEFAULT 0",
 };
 
+const deviceMigrations = {
+  profilePhoto: "TEXT",
+};
+
 const parseStringArray = (value: unknown): string[] => {
   if (typeof value !== "string" || !value) return [];
   try {
@@ -80,7 +84,8 @@ export const initDatabase = async () => {
           name TEXT NOT NULL,
           platform TEXT NOT NULL,
           isTrusted INTEGER NOT NULL DEFAULT 0,
-          lastSeenAt INTEGER NOT NULL
+          lastSeenAt INTEGER NOT NULL,
+          profilePhoto TEXT
         );
       `);
       const columns = await db.getAllAsync<{ name: string }>(
@@ -91,6 +96,19 @@ export const initDatabase = async () => {
         if (!existing.has(name)) {
           await db.execAsync(
             `ALTER TABLE transfers ADD COLUMN ${name} ${definition};`,
+          );
+        }
+      }
+      const deviceColumns = await db.getAllAsync<{ name: string }>(
+        "PRAGMA table_info(devices)",
+      );
+      const existingDeviceColumns = new Set(
+        deviceColumns.map(({ name }) => name),
+      );
+      for (const [name, definition] of Object.entries(deviceMigrations)) {
+        if (!existingDeviceColumns.has(name)) {
+          await db.execAsync(
+            `ALTER TABLE devices ADD COLUMN ${name} ${definition};`,
           );
         }
       }
@@ -225,6 +243,7 @@ export const getTrustedDevices = async (): Promise<Device[]> => {
       connection: "local-network",
       isTrusted: true,
       lastSeenAt: row.lastSeenAt,
+      profilePhoto: row.profilePhoto ?? undefined,
     }));
   } catch (e) {
     console.error("[Database] getTrustedDevices error:", e);
@@ -236,13 +255,14 @@ export const saveDevice = async (device: Device) => {
   try {
     const database = await initDatabase();
     await database.runAsync(
-      `INSERT OR REPLACE INTO devices (id, name, platform, isTrusted, lastSeenAt) VALUES (?, ?, ?, ?, ?)`,
+      `INSERT OR REPLACE INTO devices (id, name, platform, isTrusted, lastSeenAt, profilePhoto) VALUES (?, ?, ?, ?, ?, ?)`,
       [
         device.id,
         device.name,
         device.platform,
         device.isTrusted ? 1 : 0,
         device.lastSeenAt,
+        device.profilePhoto ?? null,
       ],
     );
     return true;

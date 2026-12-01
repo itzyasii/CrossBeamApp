@@ -204,7 +204,7 @@ export function DevicesScreen({
             accessibilityRole="header"
             style={[S.sectionTitle, { color: colors.textPrimary }]}
           >
-            Saved devices
+            Saved
           </Text>
           <Text style={[S.sectionSubtitle, { color: colors.textSecondary }]}>
             Quick access to trusted devices.
@@ -255,12 +255,14 @@ export function DevicesScreen({
               : nearby?.discoveryEnabled
                 ? "Not seen nearby"
                 : "Search nearby to connect";
+            const profilePhoto =
+              liveDevice?.profilePhoto ?? device.profilePhoto;
             return (
               <GlassCard key={device.id} padding={SPACING.md}>
                 <View style={S.savedDeviceRow}>
-                  {liveDevice?.profilePhoto ? (
+                  {profilePhoto ? (
                     <ProfileAvatar
-                      photoBase64={liveDevice.profilePhoto}
+                      photoBase64={profilePhoto}
                       name={name}
                       size={48}
                     />

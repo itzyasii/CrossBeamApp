@@ -22,7 +22,6 @@ import {
   Moon,
   Sun,
   Monitor,
-  Menu,
   VibrateIcon,
   Volume2,
 } from "lucide-react-native";
@@ -112,11 +111,8 @@ export const SettingsScreen = ({
     setBiometricLock,
     enableNotifications,
     enableMeteredNetworks,
-    navigationVibration,
-    menuVibration,
-    transferVibration,
+    hapticsEnabled,
     notificationSound,
-    notificationVibration,
     touchSounds,
     updateSettings,
     resetLocalData,
@@ -137,6 +133,12 @@ export const SettingsScreen = ({
   const [profileVisibleDraft, setProfileVisibleDraft] =
     useState(profileVisible);
   const [savingProfile, setSavingProfile] = useState(false);
+
+  useEffect(() => {
+    setProfileNameDraft(profileName);
+    setProfilePhotoDraft(profilePhotoUri);
+    setProfileVisibleDraft(profileVisible);
+  }, [profileName, profilePhotoUri, profileVisible]);
 
   useEffect(() => {
     let mounted = true;
@@ -178,8 +180,8 @@ export const SettingsScreen = ({
     void setThemePreference(pref);
   };
 
-  const handleSaveProfile = async () => {
-    if (savingProfile) return;
+  const handleSaveProfile = async (): Promise<boolean> => {
+    if (savingProfile) return false;
     setSavingProfile(true);
     try {
       await saveProfile({
@@ -189,12 +191,14 @@ export const SettingsScreen = ({
         profileSetupComplete: true,
       });
       Alert.alert("Profile saved", "Your device profile has been updated.");
+      return true;
     } catch (error) {
       console.error("[Settings] Could not update device profile:", error);
       Alert.alert(
         "Profile update incomplete",
         "Some details may not have been saved or shared. Please try again.",
       );
+      return false;
     } finally {
       setSavingProfile(false);
     }
@@ -272,9 +276,10 @@ export const SettingsScreen = ({
             onVisibilityChange={setProfileVisibleDraft}
           />
           <FocusablePressable
+            blurOnSuccess
             accessibilityRole="button"
             disabled={savingProfile}
-            onPress={() => void handleSaveProfile()}
+            onPress={handleSaveProfile}
             style={[S.saveProfileButton, { backgroundColor: colors.accent }]}
           >
             <Text style={S.saveProfileText}>
@@ -454,34 +459,27 @@ export const SettingsScreen = ({
           <SettingRow
             icon={Bell}
             title="Sharing alerts"
-            description="Show a notification for incoming transfer requests."
+            description={
+              Platform.OS === "android"
+                ? "Show sharing alerts. Manage alert sounds and vibration in Android notification settings."
+                : "Show a notification for incoming transfer requests."
+            }
             value={enableNotifications}
             onValueChange={(value) =>
               void updateSettings("enableNotifications", value)
             }
           />
-          <View style={[S.divider, { backgroundColor: colors.border }]} />
-          <SettingRow
-            icon={Volume2}
-            title="Notification sounds"
-            description="Play a sound for sharing alerts."
-            value={notificationSound}
-            disabled={!enableNotifications}
-            onValueChange={(value) =>
-              void updateSettings("notificationSound", value)
-            }
-          />
-          {Platform.OS === "android" && !Platform.isTV && (
+          {Platform.OS !== "android" && (
             <>
               <View style={[S.divider, { backgroundColor: colors.border }]} />
               <SettingRow
-                icon={VibrateIcon}
-                title="Notification vibration"
-                description="Vibrate for sharing alerts."
-                value={notificationVibration}
+                icon={Volume2}
+                title="Notification sounds"
+                description="Play a sound for sharing alerts."
+                value={notificationSound}
                 disabled={!enableNotifications}
                 onValueChange={(value) =>
-                  void updateSettings("notificationVibration", value)
+                  void updateSettings("notificationSound", value)
                 }
               />
             </>
@@ -491,31 +489,11 @@ export const SettingsScreen = ({
               <View style={[S.divider, { backgroundColor: colors.border }]} />
               <SettingRow
                 icon={VibrateIcon}
-                title="Navigation vibration"
-                description="Feel a tap when switching tabs or using navigation controls."
-                value={navigationVibration}
+                title="Haptic feedback"
+                description="Vibrate for navigation, menus, and transfer feedback."
+                value={hapticsEnabled}
                 onValueChange={(value) =>
-                  void updateSettings("navigationVibration", value)
-                }
-              />
-              <View style={[S.divider, { backgroundColor: colors.border }]} />
-              <SettingRow
-                icon={Menu}
-                title="Menu vibration"
-                description="Feel a stronger tap when opening the main menu."
-                value={menuVibration}
-                onValueChange={(value) =>
-                  void updateSettings("menuVibration", value)
-                }
-              />
-              <View style={[S.divider, { backgroundColor: colors.border }]} />
-              <SettingRow
-                icon={VibrateIcon}
-                title="Transfer feedback"
-                description="Vibrate in the app for discovery, QR pairing, and transfers."
-                value={transferVibration}
-                onValueChange={(value) =>
-                  void updateSettings("transferVibration", value)
+                  void updateSettings("hapticsEnabled", value)
                 }
               />
             </>

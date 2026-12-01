@@ -29,6 +29,7 @@ import { IncomingApprovalRequest } from "@/services/platformFeatureService";
 import { deviceReadinessLabel } from "@/utils/deviceReadiness";
 import { transferPhaseLabel } from "@/utils/transferCopy";
 import { getTransferHistory } from "@/store/database";
+import { ProfileAvatar } from "@/components/ProfileAvatar";
 
 const TvPairingPanel = React.lazy(() =>
   import("./QRPairingScreen").then(({ DevicePairingCode }) => ({
@@ -471,7 +472,15 @@ export function HomeScreen({
                   <View
                     style={[S.deviceAvatar, { backgroundColor: colors.accent }]}
                   >
-                    <DeviceIcon platform={device.platform} />
+                    {device.profilePhoto ? (
+                      <ProfileAvatar
+                        photoBase64={device.profilePhoto}
+                        name={device.name}
+                        size={48}
+                      />
+                    ) : (
+                      <DeviceIcon platform={device.platform} />
+                    )}
                   </View>
                   <Text
                     style={[S.deviceName, { color: colors.textPrimary }]}

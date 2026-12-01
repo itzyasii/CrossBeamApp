@@ -58,6 +58,7 @@ const mergePair = (existing: Device, device: Device): Device => {
     id: stableIdentity?.id ?? preferred.id,
     deviceKey: stableIdentity?.deviceKey ?? preferred.deviceKey,
     name: !isPoorDeviceName(preferred.name) ? preferred.name : fallback.name,
+    profilePhoto: preferred.profilePhoto ?? fallback.profilePhoto,
     wifiDirectAddress: device.wifiDirectAddress ?? existing.wifiDirectAddress,
     lastSeenAt: Math.max(existing.lastSeenAt, device.lastSeenAt),
     isTransferReady: Boolean(

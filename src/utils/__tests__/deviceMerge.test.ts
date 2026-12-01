@@ -44,6 +44,23 @@ describe("nearby device identity", () => {
     ]);
   });
 
+  it("preserves a profile photo when the preferred route has no photo", () => {
+    const bluetooth: Device = {
+      ...television,
+      connection: "ble",
+      isTransferReady: false,
+      profilePhoto: "cGhvdG8=",
+    };
+    const lan: Device = { ...television, profilePhoto: undefined };
+
+    expect(mergeDiscoveredDevices([bluetooth, lan])).toEqual([
+      expect.objectContaining({
+        connection: "local-network",
+        profilePhoto: "cGhvdG8=",
+      }),
+    ]);
+  });
+
   it("keeps one fast route and retains the same peer's Wi-Fi Direct fallback", () => {
     const direct: Device = {
       ...television,

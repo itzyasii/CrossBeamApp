@@ -52,6 +52,10 @@ export const DEFAULT_FEEDBACK_PREFERENCES: FeedbackPreferences = {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   ...DEFAULT_FEEDBACK_PREFERENCES,
+  profileName: "",
+  profilePhotoUri: null,
+  profileVisible: false,
+  profileSetupComplete: false,
   enableNotifications: true,
   autoTransfer: false,
   enableMeteredNetworks: false,

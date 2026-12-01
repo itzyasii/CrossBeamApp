@@ -1,0 +1,178 @@
+import React, { useState } from "react";
+import { Alert, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import * as DocumentPicker from "expo-document-picker";
+import * as FileSystem from "expo-file-system/legacy";
+import { ImagePlus } from "lucide-react-native";
+
+import { FocusablePressable } from "@/components/FocusablePressable";
+import { ProfileAvatar } from "@/components/ProfileAvatar";
+import { useTheme } from "@/hooks/useTheme";
+import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
+
+type Props = {
+  name: string;
+  photoUri: string | null;
+  visible: boolean;
+  onNameChange: (name: string) => void;
+  onPhotoChange: (uri: string | null) => void;
+  onVisibilityChange: (visible: boolean) => void;
+};
+
+export const ProfileEditor = ({
+  name,
+  photoUri,
+  visible,
+  onNameChange,
+  onPhotoChange,
+  onVisibilityChange,
+}: Props) => {
+  const { colors } = useTheme();
+  const [isPickingPhoto, setIsPickingPhoto] = useState(false);
+
+  const choosePhoto = async () => {
+    if (isPickingPhoto) return;
+    setIsPickingPhoto(true);
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: "image/*",
+        copyToCacheDirectory: true,
+      });
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      if (!asset || !FileSystem.documentDirectory) {
+        throw new Error("Could not access the selected image.");
+      }
+
+      const extension = asset.name.match(/\.(jpe?g|png|webp)$/i)?.[1] ?? "jpg";
+      const destination = `${FileSystem.documentDirectory}profile-photo-${Date.now()}.${extension}`;
+      await FileSystem.copyAsync({ from: asset.uri, to: destination });
+      onPhotoChange(destination);
+    } catch (error) {
+      console.error("[Profile] Could not choose profile photo:", error);
+      Alert.alert("Photo unavailable", "Choose another image and try again.");
+    } finally {
+      setIsPickingPhoto(false);
+    }
+  };
+
+  return (
+    <View style={S.content}>
+      <View style={S.photoRow}>
+        <ProfileAvatar photoUri={photoUri} name={name} size={72} />
+        <View style={S.photoActions}>
+          <FocusablePressable
+            accessibilityRole="button"
+            disabled={isPickingPhoto}
+            onPress={() => void choosePhoto()}
+            style={[
+              S.photoButton,
+              {
+                backgroundColor: colors.surfaceHover,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <ImagePlus size={17} color={colors.accent} />
+            <Text style={[S.photoButtonText, { color: colors.textPrimary }]}>
+              {isPickingPhoto
+                ? "Opening photos…"
+                : photoUri
+                  ? "Change photo"
+                  : "Add photo"}
+            </Text>
+          </FocusablePressable>
+          {photoUri && (
+            <FocusablePressable
+              accessibilityRole="button"
+              onPress={() => onPhotoChange(null)}
+              style={S.removeButton}
+            >
+              <Text style={[S.removeText, { color: colors.textSecondary }]}>
+                Remove photo
+              </Text>
+            </FocusablePressable>
+          )}
+        </View>
+      </View>
+
+      <View style={S.field}>
+        <Text style={[S.label, { color: colors.textPrimary }]}>
+          Display name
+        </Text>
+        <TextInput
+          accessibilityLabel="Display name"
+          value={name}
+          onChangeText={onNameChange}
+          placeholder="Optional"
+          placeholderTextColor={colors.textMuted}
+          maxLength={40}
+          autoCapitalize="words"
+          returnKeyType="done"
+          style={[
+            S.input,
+            {
+              color: colors.textPrimary,
+              backgroundColor: colors.surfaceHover,
+              borderColor: colors.border,
+            },
+          ]}
+        />
+      </View>
+
+      <View style={[S.visibilityRow, { borderTopColor: colors.border }]}>
+        <View style={S.visibilityCopy}>
+          <Text style={[S.label, { color: colors.textPrimary }]}>
+            Show in nearby search
+          </Text>
+          <Text style={[S.description, { color: colors.textSecondary }]}>
+            Nearby devices on your local network can see your name and a small
+            profile photo.
+          </Text>
+        </View>
+        <Switch
+          accessibilityLabel="Show profile in nearby search"
+          value={visible}
+          onValueChange={onVisibilityChange}
+          trackColor={{ false: colors.borderStrong, true: colors.accent }}
+          thumbColor="#FFFFFF"
+        />
+      </View>
+    </View>
+  );
+};
+
+const S = StyleSheet.create({
+  content: { gap: SPACING.lg },
+  photoRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
+  photoActions: { alignItems: "flex-start", gap: SPACING.xs },
+  photoButton: {
+    minHeight: 42,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.xs,
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+  },
+  photoButtonText: { fontSize: FONT_SIZE.sm, fontWeight: "700" },
+  removeButton: { paddingVertical: 4 },
+  removeText: { fontSize: FONT_SIZE.xs, fontWeight: "700" },
+  field: { gap: SPACING.xs },
+  label: { fontSize: FONT_SIZE.sm, fontWeight: "800" },
+  input: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    fontSize: FONT_SIZE.base,
+  },
+  visibilityRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: SPACING.md,
+  },
+  visibilityCopy: { flex: 1, gap: 4 },
+  description: { fontSize: FONT_SIZE.xs, lineHeight: 17 },
+});

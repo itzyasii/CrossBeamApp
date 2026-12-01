@@ -145,11 +145,34 @@ class StorageServiceImpl {
       const data = await AsyncStorage.getItem(
         APP_CONFIG.storage.settingsStorageKey,
       );
-      const settings = parseStoredJson<Partial<AppSettings>>(data, {});
+      const settings = parseStoredJson<
+        Partial<AppSettings> & {
+          navigationVibration?: boolean;
+          menuVibration?: boolean;
+          transferVibration?: boolean;
+        }
+      >(data, {});
       return {
         ...DEFAULT_SETTINGS,
         ...settings,
-        profileSetupComplete: settings.profileSetupComplete ?? data !== null,
+        hapticsEnabled:
+          settings.hapticsEnabled ??
+          (settings.navigationVibration !== false &&
+            settings.menuVibration !== false &&
+            settings.transferVibration !== false),
+        // Earlier releases inferred completion from any saved settings. Only
+        // trust that flag after this migration has been recorded; otherwise
+        // infer completion from legacy profile data.
+        profileSetupComplete:
+          settings.profileSetupComplete === false
+            ? false
+            : settings.profileSetupVersion === 1
+              ? Boolean(settings.profileSetupComplete)
+              : Boolean(
+                  settings.profileName?.trim() ||
+                    settings.profilePhotoUri ||
+                    settings.profileVisible,
+                ),
       };
     } catch (error) {
       console.error("Error getting settings:", error);

@@ -27,14 +27,14 @@ describe("profile onboarding migration", () => {
     expect(settings.profileSetupComplete).toBe(false);
   });
 
-  it("skips onboarding for users with existing settings", async () => {
+  it("starts onboarding for users with legacy settings but no profile", async () => {
     mockedStorage.getItem.mockResolvedValueOnce(
       JSON.stringify({ enableNotifications: false }),
     );
 
     const settings = await storage.getSettings();
 
-    expect(settings.profileSetupComplete).toBe(true);
+    expect(settings.profileSetupComplete).toBe(false);
     expect(settings.enableNotifications).toBe(false);
   });
 
@@ -46,6 +46,20 @@ describe("profile onboarding migration", () => {
     const settings = await storage.getSettings();
 
     expect(settings.profileSetupComplete).toBe(false);
+  });
+
+  it("migrates existing vibration preferences to the combined haptics setting", async () => {
+    mockedStorage.getItem.mockResolvedValueOnce(
+      JSON.stringify({
+        navigationVibration: true,
+        menuVibration: false,
+        transferVibration: true,
+      }),
+    );
+
+    const settings = await storage.getSettings();
+
+    expect(settings.hapticsEnabled).toBe(false);
   });
 
   it("reports profile persistence failures to the onboarding flow", async () => {

@@ -33,6 +33,7 @@ import * as ScreenOrientation from "expo-screen-orientation";
 import appConfig from "./app.json";
 
 import { HomeScreen } from "@/screens/HomeScreen";
+import { OnboardingScreen } from "@/screens/OnboardingScreen";
 
 const SettingsScreen = React.lazy(() =>
   import("@/screens/SettingsScreen").then((m) => ({
@@ -222,8 +223,12 @@ export default function App() {
   const DRAWER_SURFACE_HOVER = colors.surfaceHover;
   const DRAWER_BORDER = colors.border;
   const DRAWER_BORDER_STRONG = colors.borderStrong;
-  const { biometricLockEnabled, settingsLoaded, setThemePreference } =
-    useAppStore();
+  const {
+    biometricLockEnabled,
+    settingsLoaded,
+    profileSetupComplete,
+    setThemePreference,
+  } = useAppStore();
   const { authenticate, isAuthenticating } = useBiometrics();
   const [sessionUnlocked, setSessionUnlocked] = useState(false);
   const isLocked = !sessionUnlocked;
@@ -279,6 +284,22 @@ export default function App() {
   const [tabCenters, setTabCenters] = useState<Partial<Record<Tab, number>>>(
     {},
   );
+
+  useEffect(() => {
+    if (!settingsLoaded || !profileSetupComplete) return;
+    const timer = setTimeout(() => {
+      void Promise.all([
+        import("@/screens/SettingsScreen"),
+        import("@/screens/HistoryScreen"),
+        import("@/screens/DiscoverScreen"),
+        import("@/screens/DevicesScreen"),
+        import("@/screens/QRPairingScreen"),
+      ]).catch((error) =>
+        console.warn("[Screens] Background screen preload failed:", error),
+      );
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [profileSetupComplete, settingsLoaded]);
 
   const measureTabCenter = (tab: Tab, { x, width }: LayoutRectangle) => {
     if (width <= 0) return;
@@ -913,6 +934,9 @@ export default function App() {
     if (!settingsLoaded || !biometricLockEnabled) {
       return screenLoading("Opening CrossBeam…", true);
     }
+
+    if (!settingsLoaded) return screenLoading("Opening CrossBeam…", true);
+    if (!profileSetupComplete) return <OnboardingScreen />;
 
     return (
       <View style={[S.lockScreen, { backgroundColor: colors.background }]}>

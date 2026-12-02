@@ -95,6 +95,10 @@ export type FeedbackPreferences = {
 export type AppSettings = FeedbackPreferences & {
   themePreference?: "system" | "light" | "dark";
   biometricLockEnabled?: boolean;
+  tvKeepAwake?: boolean;
+  tvReceiptTimeout?: 5 | 10 | 15 | 30;
+  tvShowPairingQr?: boolean;
+  tvIncomingSound?: boolean;
   profileName?: string;
   profilePhotoUri?: string | null;
   profileVisible?: boolean;

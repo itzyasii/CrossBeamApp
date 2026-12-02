@@ -228,7 +228,14 @@ export const OnboardingScreen = () => {
         </View>
         <View style={[S.actions, !Platform.isTV && S.mobileActions]}>
           {Platform.isTV && step > 0 && <FocusablePressable accessibilityLabel="Previous step" disabled={saving} onPress={() => navigate(step - 1)} style={[S.back, { backgroundColor: colors.surfaceHover }]}><ArrowLeft size={22} color={colors.textPrimary} /></FocusablePressable>}
-          <FocusablePressable hasTVPreferredFocus disabled={saving} onPress={() => { if (readyStep) setAlwaysReady(true); profileStep ? void finish() : navigate(step + 1); }} style={[S.primary, { backgroundColor: colors.accent }]}>
+          <FocusablePressable hasTVPreferredFocus disabled={saving} onPress={() => {
+            if (readyStep) setAlwaysReady(true);
+            if (profileStep) {
+              void finish();
+            } else {
+              navigate(step + 1);
+            }
+          }} style={[S.primary, { backgroundColor: colors.accent }]}>
             <Text style={S.primaryText}>{saving ? "Opening…" : profileStep ? "Get started" : readyStep ? "Enable Always Ready" : "Next"}</Text>
             {!saving && <ArrowRight size={20} color="#FFFFFF" />}
           </FocusablePressable>

@@ -165,7 +165,7 @@ export function IncomingTransferApprovalModal({
               <Text style={S.primaryBtnText}>Accept</Text>
             </FocusablePressable>
 
-            {approval.fromDevice.deviceKey && (
+            {approval.fromDevice.trustedFingerprint && (
               <FocusablePressable
                 onPress={onTrust}
                 style={[
@@ -185,7 +185,7 @@ export function IncomingTransferApprovalModal({
                 <Text
                   style={[S.secondaryBtnText, { color: colors.textPrimary }]}
                 >
-                  Trust this device
+                  Accept & always allow
                 </Text>
               </FocusablePressable>
             )}

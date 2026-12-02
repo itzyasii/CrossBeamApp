@@ -216,7 +216,9 @@ export default function App() {
       </Text>
     </View>
   );
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: windowWidth } = useWindowDimensions();
+  const tvRailWidth = Math.min(188, Math.round(windowWidth * 0.23));
+  const screenWidth = Platform.isTV ? windowWidth - tvRailWidth : windowWidth;
   const DRAWER_BACKGROUND = colors.background;
   const DRAWER_TEXT_PRIMARY = colors.textPrimary;
   const DRAWER_TEXT_SECONDARY = colors.textSecondary;
@@ -1011,7 +1013,7 @@ export default function App() {
           )}
 
           {/* ── Header ── */}
-          <View style={[S.header, { paddingTop: insets.top + 10 }]}>
+          {!Platform.isTV && <View style={[S.header, { paddingTop: insets.top + 10 }]}>
             <FocusablePressable
               accessibilityLabel="Open menu"
               onPress={openDrawer}
@@ -1044,7 +1046,7 @@ export default function App() {
                 strokeWidth={1.8}
               />
             </FocusablePressable>
-          </View>
+          </View>}
 
           {showQrPairing &&
             !isLocked &&
@@ -1128,7 +1130,35 @@ export default function App() {
               </Modal>
             )}
 
+          <View style={{ flex: 1, flexDirection: Platform.isTV ? "row" : "column" }}>
+          {Platform.isTV && (
+            <View style={[S.tvRail, { width: tvRailWidth, backgroundColor: colors.backgroundElevated, borderRightColor: colors.border, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 12 }]}>
+              <CrossBeamWordmark width={Math.min(140, tvRailWidth - 28)} />
+              {DRAWER_ITEMS.map((item) => {
+                const index = TABS.findIndex((tab) => tab.id === item.id);
+                const active = index === tabIndex;
+                const Icon = item.icon;
+                return <FocusablePressable key={item.id} accessibilityRole="tab" accessibilityState={{ selected: active }} accessibilityLabel={item.label}
+                  onPress={() => { if (item.id === "settings") setShowSettings(true); else if (index >= 0) goToTab(index); }}
+                  style={[S.tvRailItem, { backgroundColor: active ? colors.accentHighlight : "transparent", borderColor: "transparent" }]}
+                  focusedStyle={{ borderColor: colors.accentLight, backgroundColor: colors.surfaceHover }}>
+                  <Icon size={19} color={active ? colors.accentLight : colors.textSecondary} />
+                  <Text style={{ flex: 1, fontSize: 14, fontWeight: active ? "800" : "600", color: colors.textPrimary }}>{item.label}</Text>
+                </FocusablePressable>;
+              })}
+              <FocusablePressable onPress={() => setShowBugReport(true)} style={S.tvRailItem}>
+                <Bug size={19} color={colors.textSecondary}/><Text style={{ flex: 1, color: colors.textPrimary, fontSize: 14 }}>Report a bug</Text>
+              </FocusablePressable>
+              <FocusablePressable accessibilityLabel="About CrossBeam" onPress={() => setDocumentModal({kind: "about", visible: true})} style={S.tvRailItem}>
+                <Info size={19} color={colors.textSecondary}/><Text style={{ flex: 1, color: colors.textPrimary, fontSize: 14 }}>About</Text>
+              </FocusablePressable>
+              {activeJob && tabIndex !== HISTORY_TAB_INDEX && <FocusablePressable onPress={() => goToTab(HISTORY_TAB_INDEX, "active")} style={S.tvRailItem}><TransferActivity job={activeJob} size={22}/><Text style={{flex: 1, color: colors.textPrimary, fontSize: 12}}>Active transfer</Text></FocusablePressable>}
+              <View style={{flex: 1}} />
+              <Text style={{color: colors.textMuted, fontSize: 11}}>Version {DISPLAY_VERSION}</Text>
+            </View>
+          )}
           <Animated.FlatList
+            style={{ flex: 1 }}
             ref={pagerRef}
             data={
               Platform.isTV ? [TABS[tabIndex] ?? TABS[HOME_TAB_INDEX]] : TABS
@@ -1172,8 +1202,8 @@ export default function App() {
                   style={[
                     S.pageContent,
                     {
-                      paddingTop: insets.top + 60,
-                      paddingBottom:
+                      paddingTop: Platform.isTV ? insets.top + 14 : insets.top + 60,
+                      paddingBottom: Platform.isTV ? insets.bottom + 12 :
                         ANDROID_NAVIGATION && bottomNavHeight
                           ? bottomNavHeight + SPACING.sm
                           : TAB_BAR_H + insets.bottom + (activeJob ? 54 : 0),
@@ -1289,9 +1319,10 @@ export default function App() {
               </Animated.View>
             )}
           />
+          </View>
 
           {/* ── Bottom Nav ── */}
-          <View
+          {!Platform.isTV && <View
             pointerEvents="box-none"
             onLayout={
               ANDROID_NAVIGATION
@@ -1500,7 +1531,7 @@ export default function App() {
                 />
               )}
             </View>
-          </View>
+          </View>}
 
           {/* ── Drawer ── */}
           <Modal
@@ -1998,6 +2029,8 @@ export default function App() {
 
 const S = StyleSheet.create({
   root: { flex: 1 },
+  tvRail: { borderRightWidth: 1, paddingHorizontal: 12, gap: 8 },
+  tvRailItem: { minHeight: 42, borderWidth: 2, borderColor: "transparent", borderRadius: 10, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 8 },
   screenLoading: {
     alignItems: "center",
     justifyContent: "center",

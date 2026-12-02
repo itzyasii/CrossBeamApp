@@ -8,6 +8,7 @@ import {
   StyleSheet,
   ViewStyle,
 } from "react-native";
+import { reportTvActivity } from "@/utils/tvActivity";
 import { useTheme } from "@/hooks/useTheme";
 import { useAppStore } from "@/store/appStore";
 import { easeOut, MOTION, useMotion } from "@/theme/motion";
@@ -109,6 +110,7 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
       android_disableSound={android_disableSound || !touchSounds}
       disabled={disabled}
       onPress={async (event) => {
+        if (Platform.isTV) reportTvActivity();
         const result = await onPress?.(event);
         if (blurOnSuccess && result !== false) {
           pressableRef.current?.blur();
@@ -123,6 +125,7 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
         onPressOut?.(event);
       }}
       onFocus={(event) => {
+        if (Platform.isTV) reportTvActivity();
         setIsFocused(true);
         onFocus?.(event);
       }}

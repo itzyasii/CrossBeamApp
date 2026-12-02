@@ -1,9 +1,8 @@
 name: Release checks
 
 on:
-  pull_request:
+  workflow_dispatch:
   push:
-    branches: [main]
     tags: ["v*"]
 
 permissions:
@@ -56,11 +55,11 @@ jobs:
           echo "version_name=${version}" >> "$GITHUB_OUTPUT"
       - name: Build self-contained test APK
         env:
-          CROSSBEAM_TEST_ABIS: ${{ github.event_name == 'push' && 'armeabi-v7a,arm64-v8a,x86,x86_64' || 'arm64-v8a' }}
+          CROSSBEAM_TEST_ABIS: ${{ 'armeabi-v7a,arm64-v8a,x86,x86_64' }}
         run: node scripts/run-gradle.js :app:assembleRelease "-PreactNativeArchitectures=$CROSSBEAM_TEST_ABIS"
       - name: Verify APK signature, payload, and Android entry points
         env:
-          CROSSBEAM_TEST_ABIS: ${{ github.event_name == 'push' && 'armeabi-v7a,arm64-v8a,x86,x86_64' || 'arm64-v8a' }}
+          CROSSBEAM_TEST_ABIS: ${{ 'armeabi-v7a,arm64-v8a,x86,x86_64' }}
         run: |
           apk=android/app/build/outputs/apk/release/app-release.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"

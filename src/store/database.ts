@@ -22,6 +22,7 @@ const transferMigrations = {
 
 const deviceMigrations = {
   profilePhoto: "TEXT",
+  trustedFingerprint: "TEXT",
 };
 
 const parseStringArray = (value: unknown): string[] => {
@@ -242,6 +243,8 @@ export const getTrustedDevices = async (): Promise<Device[]> => {
       platform: row.platform as any,
       connection: "local-network",
       isTrusted: true,
+      deviceKey: row.id.startsWith("peer-") ? row.id.slice(5) : undefined,
+      trustedFingerprint: row.trustedFingerprint ?? undefined,
       lastSeenAt: row.lastSeenAt,
       profilePhoto: row.profilePhoto ?? undefined,
     }));
@@ -255,7 +258,7 @@ export const saveDevice = async (device: Device) => {
   try {
     const database = await initDatabase();
     await database.runAsync(
-      `INSERT OR REPLACE INTO devices (id, name, platform, isTrusted, lastSeenAt, profilePhoto) VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO devices (id, name, platform, isTrusted, lastSeenAt, profilePhoto, trustedFingerprint) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, platform=excluded.platform, isTrusted=excluded.isTrusted, lastSeenAt=excluded.lastSeenAt, profilePhoto=COALESCE(excluded.profilePhoto, devices.profilePhoto), trustedFingerprint=COALESCE(excluded.trustedFingerprint, devices.trustedFingerprint)`,
       [
         device.id,
         device.name,
@@ -263,6 +266,7 @@ export const saveDevice = async (device: Device) => {
         device.isTrusted ? 1 : 0,
         device.lastSeenAt,
         device.profilePhoto ?? null,
+        device.trustedFingerprint ?? null,
       ],
     );
     return true;
@@ -276,7 +280,7 @@ export const removeTrustedDevice = async (deviceId: string) => {
   try {
     const database = await initDatabase();
     await database.runAsync(
-      "UPDATE devices SET isTrusted = 0, lastSeenAt = ? WHERE id = ?",
+      "UPDATE devices SET isTrusted = 0, trustedFingerprint = NULL, lastSeenAt = ? WHERE id = ?",
       [Date.now(), deviceId],
     );
     return true;

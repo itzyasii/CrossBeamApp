@@ -179,7 +179,7 @@ import {
 } from "@/components/LegalDocumentModal";
 import { useIncomingTransferApprovals } from "@/hooks/useIncomingTransferApprovals";
 import { PRIVACY_SECTIONS, TERMS_SECTIONS } from "@/constants/legal";
-import { startNearbyDiscovery } from "@/services/deviceDiscovery";
+import { startNearbyDiscovery, stopNearbyDiscovery } from "@/services/deviceDiscovery";
 import { LauncherAction, parseLauncherAction } from "@/utils/launcherActions";
 
 const DISCOVERY_OBSERVATION_MS = 1000;
@@ -627,6 +627,8 @@ export default function App() {
         );
         await refreshDevices();
       } catch (error) {
+        setDiscoveryEnabled(false);
+        await stopNearbyDiscovery();
         reportDiscoveryProblem(error);
         // Discovery errors belong to the Devices screen, not the Home transfer banner.
       } finally {
@@ -647,6 +649,26 @@ export default function App() {
     () => searchNearby(true),
     [searchNearby],
   );
+
+  const discoveryToggleLocked = isRefreshing || isSending || activeTransferExists || Boolean(activeApproval);
+  const handleToggleDiscovery = useCallback(async () => {
+    if (discoveryRequestPending.current || isSending || activeTransferExists || activeApproval) return;
+    if (!discoveryEnabled) {
+      await searchNearby(true);
+      return;
+    }
+    discoveryRequestPending.current = true;
+    setIsRefreshing(true);
+    try {
+      await stopNearbyDiscovery();
+      setDiscoveryEnabled(false);
+    } catch (error) {
+      reportDiscoveryProblem(error);
+    } finally {
+      discoveryRequestPending.current = false;
+      setIsRefreshing(false);
+    }
+  }, [discoveryEnabled, isSending, activeTransferExists, activeApproval, searchNearby, reportDiscoveryProblem]);
 
   useEffect(() => {
     if (isLocked || startupDiscoveryRequested.current) return;
@@ -1174,6 +1196,8 @@ export default function App() {
                       receiverDeviceName={getDefaultDeviceName()}
                       preferTVHistoryControl={Platform.isTV && !activeApproval}
                       onStartDiscovery={handleStartDiscovery}
+                      onToggleDiscovery={handleToggleDiscovery}
+                      discoveryToggleLocked={discoveryToggleLocked}
                       onPickFiles={pickFilesForSend}
                       onStartTransfer={handleStartTransferRequest}
                       onOpenScanner={() => setShowQrPairing(true)}

@@ -184,6 +184,7 @@ import {
 } from "@/components/LegalDocumentModal";
 import { useIncomingTransferApprovals } from "@/hooks/useIncomingTransferApprovals";
 import { configureAlwaysReady } from "@/hooks/useAlwaysReady";
+import { nativeCrossBeam } from "@/native/crossbeamNative";
 import { PRIVACY_SECTIONS, TERMS_SECTIONS } from "@/constants/legal";
 import { friendlyErrorMessage } from "@/utils/userMessage";
 import {

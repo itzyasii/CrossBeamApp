@@ -628,7 +628,7 @@ export default function App() {
         await refreshDevices();
       } catch (error) {
         setDiscoveryEnabled(false);
-        await stopNearbyDiscovery();
+        await stopNearbyDiscovery().catch(() => {});
         reportDiscoveryProblem(error);
         // Discovery errors belong to the Devices screen, not the Home transfer banner.
       } finally {

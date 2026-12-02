@@ -80,6 +80,7 @@ import {
   History as HistoryIcon,
   Settings as SettingsIcon,
   Fingerprint,
+  Bug,
   Radar,
   Activity,
   ShieldCheck,
@@ -173,6 +174,7 @@ import * as KeepAwake from "expo-keep-awake";
 import { platformFeatureService } from "@/services/platformFeatureService";
 import { Device, SelectedFile } from "@/types/domain";
 import { IncomingTransferApprovalModal } from "@/components/IncomingTransferApprovalModal";
+import { BugReportModal } from "@/components/BugReportModal";
 import {
   LegalDocumentModal,
   type DocumentKind,
@@ -238,6 +240,7 @@ export default function App() {
   const [showQrPairing, setShowQrPairing] = useState(false);
   const [showReceiveCode, setShowReceiveCode] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showBugReport, setShowBugReport] = useState(false);
   const pairingForPicker = useRef(false);
   const [documentModal, setDocumentModal] = useState<{
     kind: DocumentKind;
@@ -1800,6 +1803,22 @@ export default function App() {
                         </FocusablePressable>
                       );
                     })}
+                    <FocusablePressable
+                      accessibilityLabel="Report a bug"
+                      onPress={() => {
+                        closeDrawer();
+                        setShowBugReport(true);
+                      }}
+                      style={S.drawerItem}
+                    >
+                      <View style={[S.itemIconWrap, { backgroundColor: DRAWER_SURFACE_HOVER }]}>
+                        <Bug size={18} color={DRAWER_TEXT_SECONDARY} strokeWidth={2} />
+                      </View>
+                      <View style={S.itemTextWrap}>
+                        <Text style={[S.itemName, { color: DRAWER_TEXT_PRIMARY }]}>Report a bug</Text>
+                        <Text style={[S.itemDesc, { color: DRAWER_TEXT_MUTED }]}>Send feedback by email</Text>
+                      </View>
+                    </FocusablePressable>
                   </View>
                 </View>
 
@@ -1934,6 +1953,12 @@ export default function App() {
               </ScrollView>
             </Animated.View>
           )}
+
+          <BugReportModal
+            visible={showBugReport && !isLocked && !activeApproval}
+            onClose={() => setShowBugReport(false)}
+            fallbackVersion={appConfig.expo.version}
+          />
 
           <LegalDocumentModal
             kind={documentModal.kind}

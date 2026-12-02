@@ -800,6 +800,8 @@ class CrossBeamNativeModule : Module() {
       runCatching {
         startBleDiscovery()
       }.onFailure { Log.w("CrossBeamNative", "BLE discovery unavailable", it) }
+      // Expo Modules must receive a bridge-compatible return value, not kotlin.Result.
+      Unit
     }
 
     AsyncFunction("setDeviceProfile") { name: String?, photoUri: String?, visible: Boolean ->

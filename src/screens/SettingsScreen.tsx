@@ -252,6 +252,8 @@ export const SettingsScreen = ({
           <GlassCard accentBorder padding={0}>
             <SettingRow icon={Wifi} title="Always Ready" description="Stay available and receive files when CrossBeam is minimized." value={alwaysReady.enabled} disabled={alwaysReady.busy} onValueChange={(value) => void alwaysReady.change(value)} />
             <Text style={[S.settingDescription, { color: alwaysReady.running ? colors.success : colors.textSecondary, paddingHorizontal: SPACING.lg, paddingBottom: SPACING.md }]}>{alwaysReady.running ? "Background receiver active" : alwaysReady.enabled ? "Receiver not running. Toggle off and on to retry." : "Background receiver off"}</Text>
+            <View style={[S.divider, { backgroundColor: colors.border }]} />
+            <SettingRow icon={Monitor} title="Start after TV reboot" description="Restore Always Ready automatically after Android finishes starting." value={Boolean(alwaysReady.startOnBoot)} disabled={!alwaysReady.enabled || alwaysReady.busy} onValueChange={(value) => void alwaysReady.changeBoot(value)} />
           </GlassCard>
         </View>
       )}

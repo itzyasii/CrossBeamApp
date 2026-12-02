@@ -16,7 +16,7 @@ export async function configureAlwaysReady(enabled: boolean, requestPermission =
 }
 
 export function useAlwaysReady() {
-  const [status, setStatus] = useState({ enabled: false, running: false });
+  const [status, setStatus] = useState<{ enabled: boolean; running: boolean; startOnBoot?: boolean }>({ enabled: false, running: false });
   const [busy, setBusy] = useState(false);
   const changing = useRef(false);
   useEffect(() => {
@@ -41,5 +41,16 @@ export function useAlwaysReady() {
       Alert.alert("Always Ready unavailable", error instanceof Error ? error.message : "Try again.");
     } finally { changing.current = false; setBusy(false); }
   };
-  return { ...status, busy, change };
+  const changeBoot = async (enabled: boolean) => {
+    if (changing.current) return;
+    changing.current = true;
+    setBusy(true);
+    try {
+      await nativeCrossBeam.setAlwaysReadyBoot(enabled);
+      setStatus(await nativeCrossBeam.getAlwaysReady());
+    } catch (error) {
+      Alert.alert("Could not save startup preference", error instanceof Error ? error.message : "Try again.");
+    } finally { changing.current = false; setBusy(false); }
+  };
+  return { ...status, busy, change, changeBoot };
 }

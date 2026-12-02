@@ -149,7 +149,8 @@ export type CrossBeamNativeModule = {
   getChunkProtocol(): Promise<NativeChunkProtocol>;
   getPendingIncomingRequests?(): Promise<NativeIncomingTransferRequest[]>;
   isIncomingPending?(id: string): Promise<boolean>;
-  getAlwaysReady?(): Promise<{ enabled: boolean; running: boolean }>;
+  getAlwaysReady?(): Promise<{ enabled: boolean; running: boolean; startOnBoot?: boolean }>;
+  setAlwaysReadyBoot?(enabled: boolean): Promise<void>;
   setAlwaysReady?(enabled: boolean, databasePath: string): Promise<boolean>;
   startDiscovery(): Promise<void>;
   stopDiscovery(): Promise<void>;

@@ -93,8 +93,13 @@ export const nativeCrossBeam = {
   async isIncomingPending(id: string): Promise<boolean> {
     return (await CrossBeamNative?.isIncomingPending?.(id)) ?? true;
   },
-  async getAlwaysReady(): Promise<{ enabled: boolean; running: boolean }> {
+  async getAlwaysReady(): Promise<{ enabled: boolean; running: boolean; startOnBoot?: boolean }> {
     return (await CrossBeamNative?.getAlwaysReady?.()) ?? { enabled: false, running: false };
+  },
+
+  async setAlwaysReadyBoot(enabled: boolean): Promise<void> {
+    if (!CrossBeamNative?.setAlwaysReadyBoot) throw new Error("Boot startup requires the updated Android build.");
+    await CrossBeamNative.setAlwaysReadyBoot(enabled);
   },
 
   async setAlwaysReady(enabled: boolean, databasePath: string): Promise<void> {

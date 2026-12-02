@@ -217,7 +217,14 @@ class CrossBeamNativeModule : Module() {
 
     AsyncFunction("getAlwaysReady") {
       val context = runtimeContext() ?: throw IllegalStateException("App context unavailable")
-      mapOf("enabled" to (isAndroidTv(context) && AlwaysReadyService.enabled(context)), "running" to AlwaysReadyService.running)
+      mapOf("enabled" to (isAndroidTv(context) && AlwaysReadyService.enabled(context)), "running" to AlwaysReadyService.running, "startOnBoot" to AlwaysReadyService.prefs(context).getBoolean("startOnBoot", false))
+    }
+
+    AsyncFunction("setAlwaysReadyBoot") { enabled: Boolean ->
+      val context = runtimeContext() ?: throw IllegalStateException("App context unavailable")
+      require(isAndroidTv(context) && (!enabled || AlwaysReadyService.enabled(context))) { "Enable Always Ready first" }
+      check(AlwaysReadyService.prefs(context).edit().putBoolean("startOnBoot", enabled).commit()) { "Could not save boot preference" }
+      Unit
     }
 
     AsyncFunction("setAlwaysReady") { enabled: Boolean, databasePath: String ->
@@ -225,13 +232,13 @@ class CrossBeamNativeModule : Module() {
       require(isAndroidTv(context)) { "Always Ready is TV only" }
       val prefs = AlwaysReadyService.prefs(context)
       if (enabled) {
-        val file = File(databasePath).canonicalFile
+        val file = File(if (databasePath.startsWith("file:")) Uri.parse(databasePath).path ?: "" else databasePath).canonicalFile
         require(file.path.startsWith(context.applicationInfo.dataDir + File.separator) && file.name == "crossbeam.db" && file.isFile) { "Invalid trust database" }
         prefs.edit().putBoolean("enabled", true).putString("databasePath", file.path).commit()
         try { ContextCompat.startForegroundService(context, Intent(context, AlwaysReadyService::class.java)) }
         catch (error: Exception) { prefs.edit().putBoolean("enabled", false).commit(); throw error }
       } else {
-        prefs.edit().putBoolean("enabled", false).remove("databasePath").commit()
+        prefs.edit().putBoolean("enabled", false).putBoolean("startOnBoot", false).remove("databasePath").commit()
         context.stopService(Intent(context, AlwaysReadyService::class.java))
       }
       true

@@ -17,6 +17,7 @@ import Reanimated, {
 } from "react-native-reanimated";
 import {
   Radar,
+  Bookmark,
   RefreshCcw,
   ScanLine,
   Send,
@@ -227,7 +228,7 @@ const DeviceRow = ({
         : "Not ready";
   return (
     <Animated.View style={animate ? { opacity: fade } : undefined}>
-      <GlassCard padding={SPACING.md}>
+      <GlassCard padding={compact ? SPACING.sm : SPACING.md} style={compact ? { borderRadius: RADIUS.md } : undefined}>
         <View style={S.deviceRow}>
           <PlatformIcon
             platform={device.platform}
@@ -287,14 +288,12 @@ const DeviceRow = ({
               style={[
                 S.saveButton,
                 {
-                  backgroundColor: colors.surfaceHover,
-                  borderColor: colors.border,
+                  backgroundColor: compact ? "transparent" : colors.surfaceHover,
+                  borderColor: compact ? "transparent" : colors.border,
                 },
               ]}
             >
-              <Text style={[S.sendText, { color: colors.textPrimary }]}>
-                Save
-              </Text>
+              {compact ? <Bookmark size={20} color={colors.accentLight} /> : <Text style={[S.sendText, { color: colors.textPrimary }]}>Save</Text>}
             </FocusablePressable>
           )}
           {onSelectDevice && (
@@ -400,93 +399,32 @@ export function NearbyDevicesSection({
           layout={animateCompact ? DISCOVERY_LAYOUT : undefined}
           style={S.nearbySection}
         >
-          <Text
-            accessibilityRole="header"
-            style={[S.sectionTitle, { color: colors.textPrimary }]}
-          >
-            Nearby
-          </Text>
-          <GlassCard accentBorder>
-            <View style={S.discoveryActions}>
-              <View accessibilityLiveRegion="polite">
-                <Reanimated.View
-                  key={phase}
-                  entering={
-                    animateCompact && phase !== "idle" ? COPY_ENTER : undefined
-                  }
-                  exiting={animateCompact ? COPY_EXIT : undefined}
-                >
-                  <Text
-                    style={[S.discoveryHint, { color: colors.textSecondary }]}
-                  >
-                    {nearbyHint}
-                  </Text>
-                </Reanimated.View>
+          <View style={S.compactHeading}>
+            <View style={[S.beam, { backgroundColor: colors.accentLight }]} />
+            <Text accessibilityRole="header" style={[S.sectionTitle, { color: colors.textPrimary }]}>Nearby</Text>
+            <Text style={[S.compactCount, { color: colors.textMuted }]}>{devices.length} found</Text>
+          </View>
+          <View style={[S.compactBar, { borderColor: colors.borderAccent, backgroundColor: colors.surface }]}>
+            <LinearGradient pointerEvents="none" colors={[colors.accentHighlight, "transparent"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+            <View style={S.compactBarRow}>
+              <CrossBeamActivity size={34} active={isRefreshing} />
+              <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                <Text style={[S.compactKicker, { color: colors.accentLight }]}>NEARBY DISCOVERY</Text>
+                <Text accessibilityLiveRegion="polite" style={[S.discoveryHint, { color: discoveryError ? colors.error : colors.textPrimary }]}>{discoveryError && !isRefreshing ? discoveryError : nearbyHint}</Text>
               </View>
-              <FocusablePressable
-                onPress={() => {
-                  if (!isRefreshing) onRefresh();
-                }}
-                accessibilityState={{ busy: isRefreshing }}
-                style={[S.discoveryAction, { backgroundColor: colors.accent }]}
-                focusedStyle={{ borderColor: colors.textPrimary }}
-              >
-                <View style={S.discoveryActionIcon}>
-                  {isRefreshing ? (
-                    <CrossBeamActivity size={30} />
-                  ) : (
-                    <Radar size={18} color="#FFFFFF" />
-                  )}
-                </View>
-                <Reanimated.Text
-                  key={searchLabel}
-                  entering={
-                    animateCompact && phase !== "idle" ? COPY_ENTER : undefined
-                  }
-                  style={[S.discoveryActionText, { color: "#FFFFFF" }]}
-                >
-                  {searchLabel}
-                </Reanimated.Text>
+              <FocusablePressable disabled={isRefreshing} accessibilityState={{ busy: isRefreshing }} onPress={onRefresh}
+                style={[S.compactSearch, { backgroundColor: colors.accent, opacity: isRefreshing ? 0.7 : 1 }]}>
+                {!isRefreshing && <RefreshCcw size={15} color="#FFFFFF" />}
+                <Text style={[S.sendText, { color: "#FFFFFF" }]}>{isRefreshing ? "Searching…" : phase === "permission" ? "Allow access" : phase === "idle" ? "Find devices" : "Search again"}</Text>
               </FocusablePressable>
-              {onScanQr && (
-                <FocusablePressable
-                  onPress={onScanQr}
-                  style={[
-                    S.discoveryAction,
-                    {
-                      backgroundColor: colors.surfaceHover,
-                      borderColor: isDark ? colors.borderStrong : colors.border,
-                      borderWidth: isDark ? 2 : StyleSheet.hairlineWidth,
-                    },
-                  ]}
-                >
-                  <ScanLine size={18} color={colors.textPrimary} />
-                  <Text
-                    style={[
-                      S.discoveryActionText,
-                      { color: colors.textPrimary },
-                    ]}
-                  >
-                    Scan QR code
-                  </Text>
-                </FocusablePressable>
-              )}
-              {nearbyAccessMissing && (
-                <FocusablePressable
-                  onPress={() => {
-                    void Linking.openSettings().catch(() => {});
-                  }}
-                  style={S.settingsAction}
-                >
-                  <Text
-                    style={[S.discoveryHint, { color: colors.textPrimary }]}
-                  >
-                    Open Android settings
-                  </Text>
-                </FocusablePressable>
-              )}
             </View>
-          </GlassCard>
+            {nearbyAccessMissing && (
+              <FocusablePressable onPress={() => void Linking.openSettings().catch(() => {})} style={S.settingsAction}>
+                <Text style={[S.discoveryHint, { color: colors.accentLight }]}>Open device settings</Text>
+              </FocusablePressable>
+            )}
+            {onScanQr && <FocusablePressable onPress={onScanQr} style={S.settingsAction}><Text style={[S.discoveryHint, { color: colors.accentLight }]}>Scan QR code</Text></FocusablePressable>}
+          </View>
         </Reanimated.View>
       ) : (
         <GlassCard animate>
@@ -608,6 +546,13 @@ export function NearbyDevicesSection({
 }
 
 const S = StyleSheet.create({
+  compactHeading: { flexDirection: "row", alignItems: "center", gap: 8 },
+  beam: { width: 3, height: 16, borderRadius: 2 },
+  compactCount: { marginLeft: "auto", fontSize: FONT_SIZE.xs },
+  compactBar: { borderWidth: 1, borderRadius: RADIUS.md, padding: 12, overflow: "hidden", gap: 4 },
+  compactBarRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  compactKicker: { fontSize: 10, fontWeight: "800", letterSpacing: 0.8 },
+  compactSearch: { minHeight: 44, borderRadius: RADIUS.sm, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", gap: 5 },
   scroll: { gap: SPACING.md, paddingBottom: SPACING.md },
   nearbySection: { gap: SPACING.sm },
   sectionTitle: { fontSize: FONT_SIZE.lg, fontWeight: "800" },
@@ -755,7 +700,7 @@ const S = StyleSheet.create({
   },
   trustedText: { fontSize: 9, fontWeight: "900" },
   sendButton: {
-    minHeight: 38,
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     gap: 5,

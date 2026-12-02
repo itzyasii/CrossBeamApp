@@ -18,7 +18,7 @@ import {
 } from "lucide-react-native";
 
 import { GlassCard } from "@/components/GlassCard";
-import { useBrandedRefresh } from "@/components/BrandedRefresh";
+import { BrandedRefreshGesture, useBrandedRefresh } from "@/components/BrandedRefresh";
 import { CrossBeamActivity } from "@/components/CrossBeamActivity";
 import { useTheme } from "@/hooks/useTheme";
 import {
@@ -247,12 +247,12 @@ export function DevicesScreen({
 
   return (
     <View style={{ flex: 1 }}>
+    <BrandedRefreshGesture gesture={brandedRefresh.gesture}>
     <ScrollView
       ref={scrollView}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={S.container}
       {...brandedRefresh.scrollProps}
-      refreshControl={brandedRefresh.control}
     >
       <View style={S.header}>
         <View style={S.headerCopy}>
@@ -397,6 +397,7 @@ export function DevicesScreen({
         </View>
       )}
     </ScrollView>
+     </BrandedRefreshGesture>
     {brandedRefresh.indicator}
     </View>
   );

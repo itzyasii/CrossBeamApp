@@ -628,7 +628,7 @@ export default function App() {
         await refreshDevices();
       } catch (error) {
         reportDiscoveryProblem(error);
-        if (requestAccess) reportTransferError(error, "discovery");
+        // Discovery errors belong to the Devices screen, not the Home transfer banner.
       } finally {
         discoveryRequestPending.current = false;
         setIsRefreshing(false);

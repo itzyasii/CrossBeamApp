@@ -164,6 +164,7 @@ export type CrossBeamNativeModule = {
   isTransferRouteMetered?(peerId: string): Promise<boolean>;
   openTransferFile?(uri: string, mimeType?: string): Promise<void>;
   openReceivedDirectory?(savedUri: string): Promise<void>;
+  playIncomingTransferSound?(): Promise<void>;
   cancelTransfer(transferId: string): Promise<void>;
   pauseTransfer(transferId: string): Promise<void>;
   resumeTransfer(transferId: string): Promise<void>;

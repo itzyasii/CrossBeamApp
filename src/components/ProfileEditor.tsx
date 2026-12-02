@@ -10,6 +10,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
 
 type Props = {
+  compact?: boolean;
   name: string;
   photoUri: string | null;
   visible: boolean;
@@ -19,6 +20,7 @@ type Props = {
 };
 
 export const ProfileEditor = ({
+  compact = false,
   name,
   photoUri,
   visible,
@@ -56,9 +58,9 @@ export const ProfileEditor = ({
   };
 
   return (
-    <View style={S.content}>
+    <View style={[S.content, compact && S.compactContent]}>
       {!Platform.isTV && <View style={S.photoRow}>
-        <ProfileAvatar photoUri={photoUri} name={name} size={72} />
+        <ProfileAvatar photoUri={photoUri} name={name} size={compact ? 52 : 72} />
         <View style={S.photoActions}>
           <FocusablePressable
             accessibilityRole="button"
@@ -66,13 +68,14 @@ export const ProfileEditor = ({
             onPress={() => void choosePhoto()}
             style={[
               S.photoButton,
+              compact && S.compactPhotoButton,
               {
-                backgroundColor: colors.surfaceHover,
-                borderColor: colors.border,
+                backgroundColor: compact ? "transparent" : colors.surfaceHover,
+                borderColor: compact ? "transparent" : colors.border,
               },
             ]}
           >
-            <ImagePlus size={17} color={colors.accent} />
+            <ImagePlus size={17} color={compact ? colors.accentLight : colors.accent} />
             <Text style={[S.photoButtonText, { color: colors.textPrimary }]}>
               {isPickingPhoto
                 ? "Opening photos…"
@@ -122,10 +125,10 @@ export const ProfileEditor = ({
       <FocusablePressable accessibilityRole="switch" accessibilityState={{ checked: visible }} accessibilityLabel="Show profile in nearby search" onPress={() => onVisibilityChange(!visible)} style={[S.visibilityRow, { borderTopColor: colors.border }]}>
         <View style={S.visibilityCopy}>
           <Text style={[S.label, { color: colors.textPrimary }]}>
-            Show in nearby search
+            {compact ? "Share profile" : "Show in nearby search"}
           </Text>
           <Text style={[S.description, { color: colors.textSecondary }]}>
-            {Platform.isTV ? "Nearby devices can see your TV profile." : "Nearby devices on your local network can see your name and a small profile photo."}
+            {Platform.isTV ? "Nearby devices can see your TV profile." : compact ? "Show your name and photo to nearby devices." : "Nearby devices on your local network can see your name and a small profile photo."}
           </Text>
         </View>
         <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
@@ -142,6 +145,8 @@ export const ProfileEditor = ({
 
 const S = StyleSheet.create({
   content: { gap: SPACING.lg },
+  compactContent: { gap: 16 },
+  compactPhotoButton: { minHeight: 44, paddingHorizontal: 8 },
   photoRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   photoActions: { alignItems: "flex-start", gap: SPACING.xs },
   photoButton: {

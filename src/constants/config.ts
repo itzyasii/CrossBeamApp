@@ -49,6 +49,10 @@ export const DEFAULT_FEEDBACK_PREFERENCES: FeedbackPreferences = {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   ...DEFAULT_FEEDBACK_PREFERENCES,
+  tvKeepAwake: false,
+  tvReceiptTimeout: 10,
+  tvShowPairingQr: true,
+  tvIncomingSound: true,
   profileName: "",
   profilePhotoUri: null,
   profileVisible: false,

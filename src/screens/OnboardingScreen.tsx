@@ -61,6 +61,7 @@ export const OnboardingScreen = () => {
   const wide = Platform.isTV || (width > 720 && width > height);
   const steps = Platform.isTV ? tvSteps : mobileSteps;
   const profileStep = step === steps.length;
+  const compact = !Platform.isTV && !wide;
 
 
   const finish = async (skip = false) => {
@@ -120,22 +121,22 @@ export const OnboardingScreen = () => {
     const profileStep = index === steps.length;
     const page = steps[index];
     return (
-      <Animated.View entering={Platform.isTV ? FadeInDown.duration(240).reduceMotion(ReduceMotion.System) : undefined} style={[S.page, wide && S.widePage]}>
-          <View style={[S.intro, wide && S.wideColumn]}>
-            {profileStep ? <View style={[S.profileIcon, { backgroundColor: colors.accentHighlight }]}><UserRound size={34} color={colors.accentLight} /></View> : <CrossBeamActivity size={wide ? 90 : 112} repeat={index === step} mode={index === 0 ? "sending" : "waiting"} />}
+      <Animated.View entering={Platform.isTV ? FadeInDown.duration(240).reduceMotion(ReduceMotion.System) : undefined} style={[S.page, wide && S.widePage, compact && S.compactPage]}>
+          <View style={[S.intro, wide && S.wideColumn, compact && S.compactIntro]}>
+            {profileStep ? (!compact && <View style={[S.profileIcon, { backgroundColor: colors.accentHighlight }]}><UserRound size={34} color={colors.accentLight} /></View>) : <CrossBeamActivity size={wide ? 90 : 72} repeat={index === step} mode={index === 0 ? "sending" : "waiting"} />}
             <Text style={[S.eyebrow, { color: colors.accentLight }]}>{profileStep ? "OPTIONAL SETUP" : index === 0 ? "WELCOME TO CROSSBEAM" : "QUICK GUIDE"}</Text>
-            <Text accessibilityRole="header" style={[S.title, { color: colors.textPrimary }, wide && { textAlign: "left" }]}>{profileStep ? "Make this device yours." : page.title}</Text>
-            <Text style={[S.subtitle, { color: colors.textSecondary }, wide && { textAlign: "left" }]}>{profileStep ? Platform.isTV ? "Give your TV a recognizable name, or use its default name. Change it anytime in Settings." : "Add a device name or photo, or leave both blank. Change them anytime in Settings." : page.subtitle}</Text>
+            <Text accessibilityRole="header" style={[S.title, { color: colors.textPrimary }, (wide || compact) && { textAlign: "left" }, compact && S.compactTitle]}>{profileStep ? compact ? "Your device." : "Make this device yours." : page.title}</Text>
+            <Text style={[S.subtitle, { color: colors.textSecondary }, (wide || compact) && { textAlign: "left" }, compact && S.compactSubtitle]}>{profileStep ? Platform.isTV ? "Give your TV a recognizable name, or use its default name. Change it anytime in Settings." : "Add a name or photo, or skip for now." : page.subtitle}</Text>
           </View>
           {profileStep ? (
-            <GlassCard padding={SPACING.lg} style={wide ? S.wideColumn : undefined}>
+            compact ? <ProfileEditor compact name={name} photoUri={photoUri} visible={visible} onNameChange={setName} onPhotoChange={setPhotoUri} onVisibilityChange={setVisible} /> : <GlassCard padding={SPACING.lg} style={wide ? S.wideColumn : undefined}>
               <ProfileEditor name={name} photoUri={photoUri} visible={visible} onNameChange={setName} onPhotoChange={setPhotoUri} onVisibilityChange={setVisible} />
             </GlassCard>
           ) : (
             <View style={[S.features, wide && S.wideColumn]}>
               {page.features.map(({ icon: Icon, title, detail }) => (
-                <View key={title} style={[S.feature, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  <View style={[S.featureIcon, { backgroundColor: colors.accentHighlight }]}><Icon size={23} color={colors.accentLight} /></View>
+                <View key={title} style={[S.feature, { backgroundColor: compact ? "transparent" : colors.surface, borderColor: colors.border }, compact && S.compactFeature]}>
+                  <View style={[S.featureIcon, { backgroundColor: colors.accentHighlight }, compact && S.compactFeatureIcon]}><Icon size={23} color={colors.accentLight} /></View>
                   <View style={S.featureCopy}>
                     <Text style={[S.featureTitle, { color: colors.textPrimary }]}>{title}</Text>
                     <Text style={[S.featureDetail, { color: colors.textSecondary }]}>{detail}</Text>
@@ -198,7 +199,7 @@ export const OnboardingScreen = () => {
         >
           {Array.from({ length: steps.length + 1 }, (_, index) => (
             <View key={index} style={{ width, flex: 1 }} accessibilityElementsHidden={index !== step} importantForAccessibility={index === step ? "auto" : "no-hide-descendants"}>
-              <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[S.content, wide && S.wideContent]}>
+              <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[S.content, wide && S.wideContent, compact && S.compactContent]}>
                 {renderPage(index)}
               </ScrollView>
             </View>
@@ -206,11 +207,10 @@ export const OnboardingScreen = () => {
         </ScrollView>
       )}
 
-      <View style={[S.footer, wide && S.wideTop, Platform.isTV && S.tvFooter]}>
+      <View style={[S.footer, wide && S.wideTop, Platform.isTV && S.tvFooter, compact && S.mobileFooter]}>
         <View style={S.dots} accessibilityLabel={`Step ${step + 1} of ${steps.length + 1}`}>
           {Array.from({ length: steps.length + 1 }, (_, index) => <View key={index} style={[S.dot, { width: step === index ? 24 : 7, backgroundColor: step === index ? colors.accentLight : colors.borderStrong }]} />)}
         </View>
-        {!Platform.isTV && <Text style={[S.swipeHint, { color: colors.textMuted }]}>{step === 0 ? "Swipe left to continue" : profileStep ? "Swipe right to go back" : "Swipe to explore"}</Text>}
         <View style={[S.actions, !Platform.isTV && S.mobileActions]}>
           {Platform.isTV && step > 0 && <FocusablePressable accessibilityLabel="Previous step" disabled={saving} onPress={() => navigate(step - 1)} style={[S.back, { backgroundColor: colors.surfaceHover }]}><ArrowLeft size={22} color={colors.textPrimary} /></FocusablePressable>}
           <FocusablePressable hasTVPreferredFocus disabled={saving} onPress={() => profileStep ? void finish() : navigate(step + 1)} style={[S.primary, { backgroundColor: colors.accent }]}>
@@ -218,7 +218,7 @@ export const OnboardingScreen = () => {
             {!saving && <ArrowRight size={20} color="#FFFFFF" />}
           </FocusablePressable>
         </View>
-        {profileStep ? <FocusablePressable disabled={saving} onPress={() => void finish(true)} style={S.skipButton}><Text style={[S.skipText, { color: colors.textSecondary }]}>Set up later</Text></FocusablePressable> : !Platform.isTV ? <View style={{ height: 44 }} /> : null}
+        {Platform.isTV && profileStep && <FocusablePressable disabled={saving} onPress={() => void finish(true)} style={S.skipButton}><Text style={[S.skipText, { color: colors.textSecondary }]}>Set up later</Text></FocusablePressable>}
       </View>
     </SafeAreaView>
   );
@@ -247,7 +247,14 @@ const S = StyleSheet.create({
   featureDetail: { fontSize: FONT_SIZE.sm, lineHeight: 19 },
   footer: { paddingHorizontal: 24, paddingVertical: 12, gap: 12 },
   tvFooter: { paddingBottom: 32, paddingTop: 12, gap: 14 },
-  swipeHint: { fontSize: FONT_SIZE.xs, textAlign: "center" },
+  compactContent: { justifyContent: "flex-start", paddingTop: 28, paddingBottom: 16 },
+  compactPage: { gap: 20 },
+  compactIntro: { alignItems: "flex-start", gap: 6 },
+  compactTitle: { fontSize: 28, letterSpacing: -0.5 },
+  compactSubtitle: { fontSize: FONT_SIZE.sm, lineHeight: 20 },
+  compactFeature: { borderWidth: 0, paddingHorizontal: 0, paddingVertical: 8 },
+  compactFeatureIcon: { width: 38, height: 38, borderRadius: 12 },
+  mobileFooter: { paddingBottom: 32, paddingTop: 8, gap: 14 },
   mobileActions: { width: "100%", maxWidth: 480 },
   dots: { flexDirection: "row", gap: 6, justifyContent: "center", alignItems: "center" },
   dot: { height: 7, borderRadius: 4 },

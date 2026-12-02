@@ -56,9 +56,10 @@ const COPY_ENTER = FadeIn.duration(MOTION.fade).reduceMotion(
 );
 const COPY_EXIT = FadeOut.duration(100).reduceMotion(ReduceMotion.System);
 const DEVICE_ENTER = FadeInDown.duration(MOTION.reveal)
-  .withInitialValues({ opacity: 0, transform: [{ translateY: 5 }] })
+  .withInitialValues({ opacity: 0, transform: [{ translateY: 8 }, { scale: 0.98 }] })
   .reduceMotion(ReduceMotion.System);
-const DISCOVERY_LAYOUT = LinearTransition.duration(MOTION.reveal).reduceMotion(
+const DEVICE_EXIT = FadeOut.duration(MOTION.fade).reduceMotion(ReduceMotion.System);
+const DISCOVERY_LAYOUT = LinearTransition.duration(MOTION.layout).reduceMotion(
   ReduceMotion.System,
 );
 
@@ -579,6 +580,7 @@ export function NearbyDevicesSection({
               <Reanimated.View
                 key={device.id}
                 entering={animateCompact ? DEVICE_ENTER : undefined}
+                exiting={animateCompact ? DEVICE_EXIT : undefined}
                 layout={animateCompact ? DISCOVERY_LAYOUT : undefined}
               >
                 <DeviceRow

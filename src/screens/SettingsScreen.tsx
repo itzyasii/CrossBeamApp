@@ -565,17 +565,14 @@ export const SettingsScreen = ({
           TRANSFERS
         </Text>
         <GlassCard padding={0}>
-          {!Platform.isTV && <>
-          <SettingRow
-            icon={Smartphone}
-            title="Accept from saved devices"
-            description="Coming later with verified device connections."
-            value={false}
-            onValueChange={() => {}}
-            disabled
-          />
+          <View style={S.settingRow}>
+            <View style={[S.iconBox, { backgroundColor: colors.accentHighlight }]}><ShieldCheck size={18} color={colors.accentLight} /></View>
+            <View style={S.settingCopy}>
+              <Text style={[S.settingTitle, { color: colors.textPrimary }]}>Trusted senders</Text>
+              <Text style={[S.settingDescription, { color: colors.textSecondary }]}>On Android, choose Accept &amp; always allow on a verified incoming transfer. Remove the sender from Saved devices to revoke automatic receiving.</Text>
+            </View>
+          </View>
           <View style={[S.divider, { backgroundColor: colors.border }]} />
-          </>}
           <SettingRow
             icon={Wifi}
             title="Use limited networks"

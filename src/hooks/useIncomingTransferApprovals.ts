@@ -162,6 +162,9 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
         if (!nativeRequests.current.has(request.transferId)) return;
         setActiveApproval(approval);
         await haptics.warning();
+        if (Platform.isTV && useAppStore.getState().tvIncomingSound) {
+          void nativeCrossBeam.playIncomingTransferSound().catch((error) => console.warn("[Approvals] TV sound unavailable", error));
+        }
         if (enableNotifications) {
           await notificationService.showIncomingTransferRequest(approval);
         }

@@ -182,7 +182,7 @@ import { PRIVACY_SECTIONS, TERMS_SECTIONS } from "@/constants/legal";
 import { startNearbyDiscovery, stopNearbyDiscovery } from "@/services/deviceDiscovery";
 import { LauncherAction, parseLauncherAction } from "@/utils/launcherActions";
 
-const DISCOVERY_OBSERVATION_MS = 1000;
+const DISCOVERY_OBSERVATION_MS = 3600;
 
 const DOCUMENT_SECTIONS = {
   about: [
@@ -621,7 +621,9 @@ export default function App() {
           if (ANDROID_NAVIGATION) setNearbyAccessMissing(!granted);
         }
         await startNearbyDiscovery();
-        // Native discovery reports peers asynchronously after it starts.
+        // Keep listening for asynchronous NSD/BLE/Wi-Fi Direct results for
+        // two full CrossBeam activity cycles, rather than flashing the button.
+        await refreshDevices();
         await new Promise<void>((resolve) =>
           setTimeout(resolve, DISCOVERY_OBSERVATION_MS),
         );

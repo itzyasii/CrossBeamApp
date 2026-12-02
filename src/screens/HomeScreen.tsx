@@ -37,6 +37,7 @@ import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { useAppStore } from "@/store";
 import { reportTvActivity, subscribeTvActivity } from "@/utils/tvActivity";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
+import { useAlwaysReady } from "@/hooks/useAlwaysReady";
 import * as FileSystem from "expo-file-system/legacy";
 
 const TV_QR_IDLE_MS = 5 * 60 * 1000;
@@ -111,6 +112,7 @@ export function HomeScreen({
   preferTVHistoryControl,
 }: Props) {
   const { colors, isDark } = useTheme();
+  const alwaysReady = useAlwaysReady();
   const { reduceMotion } = useMotion();
   const tvReceiptTimeout = useAppStore((state) => state.tvReceiptTimeout);
   const tvShowPairingQr = useAppStore((state) => state.tvShowPairingQr);
@@ -233,7 +235,7 @@ export function HomeScreen({
             receivingStatus={
               activeTransfers.some((job) => job.toDeviceName === "This Device")
                 ? "Receiving files"
-                : "Ready to receive"
+                : alwaysReady.running ? "Always Ready · Active" : "Ready to receive"
             }
             footer={
               <View style={{ flexDirection: "row", gap: 12 }}>

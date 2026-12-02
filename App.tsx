@@ -181,6 +181,7 @@ import {
   type DocumentKind,
 } from "@/components/LegalDocumentModal";
 import { useIncomingTransferApprovals } from "@/hooks/useIncomingTransferApprovals";
+import { configureAlwaysReady } from "@/hooks/useAlwaysReady";
 import { PRIVACY_SECTIONS, TERMS_SECTIONS } from "@/constants/legal";
 import { friendlyErrorMessage } from "@/utils/userMessage";
 import { startNearbyDiscovery, stopNearbyDiscovery } from "@/services/deviceDiscovery";
@@ -669,6 +670,13 @@ export default function App() {
       requestDiscoveryPermissions,
     ],
   );
+
+  useEffect(() => {
+    if (!Platform.isTV || !settingsLoaded || !profileSetupComplete || isLocked) return;
+    void nativeCrossBeam.getAlwaysReady().then((status) => {
+      if (status.enabled && !status.running) return configureAlwaysReady(true);
+    }).catch((error) => console.warn("[AlwaysReady] Restore failed", error));
+  }, [settingsLoaded, profileSetupComplete, isLocked]);
 
   const handleStartDiscovery = useCallback(
     () => searchNearby(true),

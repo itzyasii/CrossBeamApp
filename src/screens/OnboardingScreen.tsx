@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Alert, Keyboard, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { ArrowRight, ArrowLeft, Smartphone, Download, ScanLine, Bookmark, History, Tv, ShieldCheck, UserRound } from "lucide-react-native";
+import { ArrowRight, ArrowLeft, Smartphone, Download, ScanLine, Bookmark, History, Tv, ShieldCheck, UserRound, Wifi, Bell } from "lucide-react-native";
 import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
 import { useMotion } from "@/theme/motion";
 import { LinearGradient } from "expo-linear-gradient";
@@ -12,6 +12,7 @@ import { FocusablePressable } from "@/components/FocusablePressable";
 import { GlassCard } from "@/components/GlassCard";
 import { ProfileEditor } from "@/components/ProfileEditor";
 import { useAppStore } from "@/store";
+import { configureAlwaysReady } from "@/hooks/useAlwaysReady";
 import { useTheme } from "@/hooks/useTheme";
 import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
 
@@ -37,6 +38,11 @@ const tvSteps = [
     { icon: History, title: "Your received files", detail: "Find completed transfers in History and open compatible files." },
     { icon: ShieldCheck, title: "You're in control", detail: "Manage TV receiving preferences in Settings." },
   ] },
+  { title: "Ready, even when you’re away.", subtitle: "Receive files while using other apps on this TV. Optional, and you can turn it off in Settings.", features: [
+    { icon: Wifi, title: "Stay discoverable", detail: "Keep this TV available on your local network." },
+    { icon: ShieldCheck, title: "Trusted senders", detail: "Automatically receive from devices you have authorized." },
+    { icon: Bell, title: "Transfer notifications", detail: "See requests and progress where supported by your TV." },
+  ] },
 ];
 
 export const OnboardingScreen = () => {
@@ -49,6 +55,7 @@ export const OnboardingScreen = () => {
   const [photoUri, setPhotoUri] = useState(currentPhotoUri);
   const [visible, setVisible] = useState(currentVisibility);
   const [step, setStep] = useState(0);
+  const [alwaysReady, setAlwaysReady] = useState(false);
   const { reduceMotion } = useMotion();
   const pager = useRef<ScrollView>(null);
   const pendingStep = useRef<number | null>(null);
@@ -61,6 +68,7 @@ export const OnboardingScreen = () => {
   const wide = Platform.isTV || (width > 720 && width > height);
   const steps = Platform.isTV ? tvSteps : mobileSteps;
   const profileStep = step === steps.length;
+  const readyStep = Platform.isTV && step === 2;
   const compact = !Platform.isTV && !wide;
 
 
@@ -69,6 +77,7 @@ export const OnboardingScreen = () => {
     savingRef.current = true;
     setSaving(true);
     try {
+      if (Platform.isTV && alwaysReady) await configureAlwaysReady(true);
       await saveProfile({
         profileName: skip ? currentName : name,
         profilePhotoUri: skip ? currentPhotoUri : photoUri,
@@ -130,7 +139,7 @@ export const OnboardingScreen = () => {
               <Tv size={48} color={colors.accentLight} strokeWidth={1.7} />
             </View>}
             {!welcome && (profileStep ? (!compact && <View style={[S.profileIcon, { backgroundColor: colors.accentHighlight }]}><UserRound size={34} color={colors.accentLight} /></View>) : <CrossBeamActivity size={wide ? 90 : 72} repeat={index === step} mode={index === 0 ? "sending" : "waiting"} />)}
-            <Text style={[S.eyebrow, { color: colors.accentLight }]}>{profileStep ? "OPTIONAL SETUP" : index === 0 ? "WELCOME TO CROSSBEAM" : "QUICK GUIDE"}</Text>
+            <Text style={[S.eyebrow, { color: colors.accentLight }]}>{profileStep ? "OPTIONAL SETUP" : index === 0 ? "WELCOME TO CROSSBEAM" : Platform.isTV && index === 2 ? "ALWAYS READY" : "QUICK GUIDE"}</Text>
             <Text accessibilityRole="header" style={[S.title, { color: colors.textPrimary }, (wide || compact) && { textAlign: "left" }, compact && S.compactTitle, welcome && S.welcomeTitle]}>{profileStep ? compact ? "Your device." : "Make this device yours." : page.title}</Text>
             <Text style={[S.subtitle, { color: colors.textSecondary }, (wide || compact) && { textAlign: "left" }, compact && S.compactSubtitle]}>{profileStep ? Platform.isTV ? "Give your TV a recognizable name, or use its default name. Change it anytime in Settings." : "Add a name or photo, or skip for now." : page.subtitle}</Text>
           </View>
@@ -219,11 +228,12 @@ export const OnboardingScreen = () => {
         </View>
         <View style={[S.actions, !Platform.isTV && S.mobileActions]}>
           {Platform.isTV && step > 0 && <FocusablePressable accessibilityLabel="Previous step" disabled={saving} onPress={() => navigate(step - 1)} style={[S.back, { backgroundColor: colors.surfaceHover }]}><ArrowLeft size={22} color={colors.textPrimary} /></FocusablePressable>}
-          <FocusablePressable hasTVPreferredFocus disabled={saving} onPress={() => profileStep ? void finish() : navigate(step + 1)} style={[S.primary, { backgroundColor: colors.accent }]}>
-            <Text style={S.primaryText}>{saving ? "Opening…" : profileStep ? "Get started" : "Next"}</Text>
+          <FocusablePressable hasTVPreferredFocus disabled={saving} onPress={() => { if (readyStep) setAlwaysReady(true); profileStep ? void finish() : navigate(step + 1); }} style={[S.primary, { backgroundColor: colors.accent }]}>
+            <Text style={S.primaryText}>{saving ? "Opening…" : profileStep ? "Get started" : readyStep ? "Enable Always Ready" : "Next"}</Text>
             {!saving && <ArrowRight size={20} color="#FFFFFF" />}
           </FocusablePressable>
         </View>
+        {readyStep && <FocusablePressable disabled={saving} onPress={() => { setAlwaysReady(false); navigate(step + 1); }} style={S.skipButton}><Text style={[S.skipText, { color: colors.textSecondary }]}>Maybe later</Text></FocusablePressable>}
         {Platform.isTV && profileStep && <FocusablePressable disabled={saving} onPress={() => void finish(true)} style={S.skipButton}><Text style={[S.skipText, { color: colors.textSecondary }]}>Set up later</Text></FocusablePressable>}
       </View>
     </SafeAreaView>

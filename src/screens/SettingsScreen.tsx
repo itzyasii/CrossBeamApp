@@ -45,6 +45,7 @@ import {
 import { formatBytes } from "@/utils/helpers";
 import { getDefaultDeviceName } from "@/utils/platform";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
+import { useAlwaysReady, configureAlwaysReady } from "@/hooks/useAlwaysReady";
 
 const SettingRow = ({
   icon: Icon,
@@ -108,6 +109,7 @@ export const SettingsScreen = ({
   onClearHistory: () => Promise<void>;
 }) => {
   const { colors, themePreference } = useTheme();
+  const alwaysReady = useAlwaysReady();
   const {
     setThemePreference,
     tvKeepAwake,
@@ -175,8 +177,11 @@ export const SettingsScreen = ({
           style: "destructive",
           onPress: () => {
             void haptics.error();
-            void resetLocalData();
-            void onClearHistory();
+            void (async () => {
+              if (Platform.isTV) await configureAlwaysReady(false).catch(() => {});
+              await resetLocalData();
+              await onClearHistory();
+            })();
           },
         },
       ],
@@ -241,6 +246,15 @@ export const SettingsScreen = ({
         </Text>
       </View>
 
+      {Platform.isTV && (
+        <View style={S.section}>
+          <Text style={[S.sectionLabel, { color: colors.textMuted }]}>ALWAYS READY</Text>
+          <GlassCard accentBorder padding={0}>
+            <SettingRow icon={Wifi} title="Always Ready" description="Stay available and receive files when CrossBeam is minimized." value={alwaysReady.enabled} disabled={alwaysReady.busy} onValueChange={(value) => void alwaysReady.change(value)} />
+            <Text style={[S.settingDescription, { color: alwaysReady.running ? colors.success : colors.textSecondary, paddingHorizontal: SPACING.lg, paddingBottom: SPACING.md }]}>{alwaysReady.running ? "Background receiver active" : alwaysReady.enabled ? "Receiver not running. Toggle off and on to retry." : "Background receiver off"}</Text>
+          </GlassCard>
+        </View>
+      )}
       <GlassCard animate accentBorder>
         <View style={S.nodeHeader}>
           <View

@@ -11,7 +11,7 @@ type ErrorContext =
 const fallback: Record<ErrorContext, string> = {
   transfer: "Transfer stopped. Try again.",
   pairing: "Scan the pairing code again.",
-  discovery: "Search for nearby devices again.",
+  discovery: "Could not start nearby discovery. Try again.",
   file: "Choose your files again.",
   share: "Share the item again.",
   unlock: "Try unlocking again.",
@@ -72,7 +72,15 @@ export function friendlyErrorMessage(
   ) {
     return "Allow nearby access in Settings.";
   }
-  if (context === "discovery") return fallback.discovery;
+  if (context === "discovery") {
+    if (/native.*(unavailable|not installed)|unavailable in this runtime/.test(message))
+      return "Nearby sharing is unavailable in this build. Install the latest CrossBeam APK.";
+    if (/address already in use|eaddrinuse|bind failed/.test(message))
+      return "Discovery port is busy. Restart CrossBeam and try again.";
+    if (/network.*unreachable|not connected|network is down/.test(message))
+      return "Connect to Wi-Fi or Ethernet and try again.";
+    return fallback.discovery;
+  }
   if (
     /file.*(open|read)|unable to open file|permission denial.*uri|filenotfound|eacces|source file size changed|couldn't read one of your files/.test(
       message,

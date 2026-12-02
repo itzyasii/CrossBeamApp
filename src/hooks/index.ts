@@ -8,5 +8,3 @@ export { useShareIntent } from "./useShareIntent";
 export { usePermissions } from "./usePermissions";
 export { useDeviceDiscovery } from "./useDeviceDiscovery";
 export { useBiometrics } from "./useBiometrics";
-export { useDeepLink } from "./useDeepLink";
-export { useEnhancedBiometrics } from "./useEnhancedBiometrics";

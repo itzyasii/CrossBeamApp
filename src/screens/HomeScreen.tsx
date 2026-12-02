@@ -1,5 +1,5 @@
 import React from "react";
-import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import {
   Camera,
   Download,
@@ -50,6 +50,8 @@ type Props = {
   transferError?: string | null;
   selectedFiles: SelectedFile[];
   onStartDiscovery: () => void;
+  onToggleDiscovery?: () => void;
+  discoveryToggleLocked?: boolean;
   onPickFiles: () => void;
   onStartTransfer: (deviceId?: string) => void;
   onOpenScanner: () => void;
@@ -89,6 +91,8 @@ export function HomeScreen({
   isSending,
   selectedFiles,
   onStartDiscovery,
+  onToggleDiscovery,
+  discoveryToggleLocked = false,
   onPickFiles,
   onStartTransfer,
   onOpenScanner,
@@ -422,19 +426,31 @@ export function HomeScreen({
             <Text style={[S.sectionTitle, { color: colors.textPrimary }]}>
               Nearby devices
             </Text>
-            <FocusablePressable
-              onPress={onStartDiscovery}
-              disabled={isRefreshing}
-              accessibilityState={{ busy: isRefreshing }}
-            >
-              <Text style={[S.actionLink, { color: colors.accent }]}>
-                {isRefreshing
-                  ? "Searching…"
-                  : discoveryEnabled
-                    ? "Search again"
-                    : "Find devices"}
-              </Text>
-            </FocusablePressable>
+            {!Platform.isTV && onToggleDiscovery ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: SPACING.sm }}>
+                <Text style={[S.actionLink, { color: colors.textSecondary }]}>
+                  {isRefreshing ? "Updating…" : discoveryEnabled ? "Discovery on" : "Discovery off"}
+                </Text>
+                <Switch
+                  accessibilityLabel="Nearby device discovery"
+                  value={discoveryEnabled}
+                  disabled={discoveryToggleLocked || isRefreshing}
+                  onValueChange={onToggleDiscovery}
+                  trackColor={{ false: colors.borderStrong, true: colors.accent }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+            ) : (
+              <FocusablePressable
+                onPress={onStartDiscovery}
+                disabled={isRefreshing}
+                accessibilityState={{ busy: isRefreshing }}
+              >
+                <Text style={[S.actionLink, { color: colors.accent }]}>
+                  {isRefreshing ? "Searching…" : discoveryEnabled ? "Search again" : "Find devices"}
+                </Text>
+              </FocusablePressable>
+            )}
           </View>
 
           {devices.length === 0 ? (
@@ -443,9 +459,11 @@ export function HomeScreen({
                 <Text style={[S.emptyText, { color: colors.textSecondary }]}>
                   {isRefreshing
                     ? "Keep CrossBeam open on both devices."
-                    : (discoveryStatus ?? "Find a device to start sharing.")}
+                    : !discoveryEnabled && onToggleDiscovery && !Platform.isTV
+                      ? "Discovery is off. Turn it on to find nearby devices."
+                      : (discoveryStatus ?? "Find a device to start sharing.")}
                 </Text>
-                {!discoveryEnabled && (
+                {!discoveryEnabled && (!onToggleDiscovery || Platform.isTV) && (
                   <FocusablePressable
                     onPress={onStartDiscovery}
                     style={[S.emptyButton, { backgroundColor: colors.accent }]}

@@ -98,9 +98,7 @@ export const nativeCrossBeam = {
 
   async stopDiscovery(): Promise<void> {
     if (!CrossBeamNative || !this.isRuntimeSupported()) return;
-    await CrossBeamNative.stopDiscovery().catch((error) => {
-      console.warn("[Native] Stop discovery failed:", error);
-    });
+    await CrossBeamNative.stopDiscovery();
   },
 
   async getDiscoveredDevices(): Promise<Device[]> {

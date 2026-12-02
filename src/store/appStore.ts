@@ -26,7 +26,9 @@ type BooleanSetting =
   | "enableNotifications"
   | "autoTransfer"
   | "enableMeteredNetworks"
-  | "tvKeepAwake" | "tvShowPairingQr" | "tvIncomingSound"
+  | "tvKeepAwake"
+  | "tvShowPairingQr"
+  | "tvIncomingSound"
   | keyof FeedbackPreferences;
 
 const defaultRuntimeSettings = {
@@ -218,9 +220,16 @@ export const useAppStore = create<AppState>((set) => ({
       notificationSound: settings.notificationSound,
       touchSounds: settings.touchSounds,
       tvKeepAwake: settings.tvKeepAwake ?? defaultRuntimeSettings.tvKeepAwake,
-      tvReceiptTimeout: settings.tvReceiptTimeout === 5 || settings.tvReceiptTimeout === 15 || settings.tvReceiptTimeout === 30 ? settings.tvReceiptTimeout : 10,
-      tvShowPairingQr: settings.tvShowPairingQr ?? defaultRuntimeSettings.tvShowPairingQr,
-      tvIncomingSound: settings.tvIncomingSound ?? defaultRuntimeSettings.tvIncomingSound,
+      tvReceiptTimeout:
+        settings.tvReceiptTimeout === 5 ||
+        settings.tvReceiptTimeout === 15 ||
+        settings.tvReceiptTimeout === 30
+          ? settings.tvReceiptTimeout
+          : 10,
+      tvShowPairingQr:
+        settings.tvShowPairingQr ?? defaultRuntimeSettings.tvShowPairingQr,
+      tvIncomingSound:
+        settings.tvIncomingSound ?? defaultRuntimeSettings.tvIncomingSound,
       settingsLoaded: true,
     });
   } catch (error) {

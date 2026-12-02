@@ -48,12 +48,16 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
   const focusScale = useRef(new Animated.Value(1)).current;
   const pressableRef = useRef<React.ElementRef<typeof Pressable>>(null);
 
-  const baseStyle = typeof style === "function" ? style({ pressed: isPressed }) : style;
+  const baseStyle =
+    typeof style === "function" ? style({ pressed: isPressed }) : style;
   const flatBase = StyleSheet.flatten(baseStyle) ?? {};
   const focusBorderWidth = focusedStyle?.borderWidth ?? 2;
   const combinedStyle = [
     baseStyle,
-    Platform.isTV && { borderWidth: Math.max(flatBase.borderWidth ?? 0, focusBorderWidth), borderColor: flatBase.borderColor ?? "transparent" },
+    Platform.isTV && {
+      borderWidth: Math.max(flatBase.borderWidth ?? 0, focusBorderWidth),
+      borderColor: flatBase.borderColor ?? "transparent",
+    },
     isFocused &&
       (focusedStyle || {
         borderColor: colors.accent,
@@ -66,11 +70,28 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
       }),
   ];
   const baseOpacity = StyleSheet.flatten(combinedStyle)?.opacity ?? 1;
-  const scale = useMemo(() => Animated.multiply(feedback.interpolate({ inputRange: [0.84, 1], outputRange: [0.97, 1] }), focusScale), [feedback, focusScale]);
+  const scale = useMemo(
+    () =>
+      Animated.multiply(
+        feedback.interpolate({ inputRange: [0.84, 1], outputRange: [0.97, 1] }),
+        focusScale,
+      ),
+    [feedback, focusScale],
+  );
   useEffect(() => {
-    const target = Platform.isTV && isFocused && !disabled && !reduceMotion ? 1.025 : 1;
-    if (reduceMotion) { focusScale.setValue(target); return; }
-    const animation = Animated.timing(focusScale, { toValue: target, duration: MOTION.focus, easing: easeOut, useNativeDriver: true, isInteraction: false });
+    const target =
+      Platform.isTV && isFocused && !disabled && !reduceMotion ? 1.025 : 1;
+    if (reduceMotion) {
+      focusScale.setValue(target);
+      return;
+    }
+    const animation = Animated.timing(focusScale, {
+      toValue: target,
+      duration: MOTION.focus,
+      easing: easeOut,
+      useNativeDriver: true,
+      isInteraction: false,
+    });
     animation.start();
     return () => animation.stop();
   }, [isFocused, disabled, reduceMotion, focusScale]);
@@ -133,7 +154,16 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
         setIsFocused(false);
         onBlur?.(event);
       }}
-      style={[combinedStyle, { opacity, transform: [...(flatBase.transform ?? []), ...(reduceMotion ? [] : [{ scale }])] }]}
+      style={[
+        combinedStyle,
+        {
+          opacity,
+          transform: [
+            ...(flatBase.transform ?? []),
+            ...(reduceMotion ? [] : [{ scale }]),
+          ],
+        },
+      ]}
     >
       {children}
     </AnimatedPressable>

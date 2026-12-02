@@ -21,18 +21,37 @@ type Props = {
   onClose: () => void;
 };
 
-export const LegalDocumentModal = ({ kind, visible, sections, version, onClose }: Props) => {
+export const LegalDocumentModal = ({
+  kind,
+  visible,
+  sections,
+  version,
+  onClose,
+}: Props) => {
   const { colors } = useTheme();
   const { title, Icon } = DOCUMENT_HEADERS[kind];
 
   return (
-    <AppModal visible={visible} onClose={onClose} title={title} icon={Icon}
-      subtitle={kind === "about" ? `Version ${version}` : `Last updated ${LEGAL_LAST_UPDATED}`}
-      contentKey={kind}>
+    <AppModal
+      visible={visible}
+      onClose={onClose}
+      title={title}
+      icon={Icon}
+      subtitle={
+        kind === "about"
+          ? `Version ${version}`
+          : `Last updated ${LEGAL_LAST_UPDATED}`
+      }
+      contentKey={kind}
+    >
       {sections.map((section) => (
         <View key={section.title} style={S.section}>
-          <Text style={[S.sectionTitle, { color: colors.textPrimary }]}>{section.title}</Text>
-          <Text style={[S.body, { color: colors.textSecondary }]}>{section.body}</Text>
+          <Text style={[S.sectionTitle, { color: colors.textPrimary }]}>
+            {section.title}
+          </Text>
+          <Text style={[S.body, { color: colors.textSecondary }]}>
+            {section.body}
+          </Text>
         </View>
       ))}
     </AppModal>

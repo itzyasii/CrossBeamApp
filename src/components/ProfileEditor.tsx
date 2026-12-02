@@ -1,5 +1,13 @@
 import React, { useState } from "react";
-import { Alert, Platform, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import {
+  Alert,
+  Platform,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import { ImagePlus } from "lucide-react-native";
@@ -59,44 +67,55 @@ export const ProfileEditor = ({
 
   return (
     <View style={[S.content, compact && S.compactContent]}>
-      {!Platform.isTV && <View style={S.photoRow}>
-        <ProfileAvatar photoUri={photoUri} name={name} size={compact ? 52 : 72} />
-        <View style={S.photoActions}>
-          <FocusablePressable
-            accessibilityRole="button"
-            disabled={isPickingPhoto}
-            onPress={() => void choosePhoto()}
-            style={[
-              S.photoButton,
-              compact && S.compactPhotoButton,
-              {
-                backgroundColor: compact ? "transparent" : colors.surfaceHover,
-                borderColor: compact ? "transparent" : colors.border,
-              },
-            ]}
-          >
-            <ImagePlus size={17} color={compact ? colors.accentLight : colors.accent} />
-            <Text style={[S.photoButtonText, { color: colors.textPrimary }]}>
-              {isPickingPhoto
-                ? "Opening photos…"
-                : photoUri
-                  ? "Change photo"
-                  : "Add photo"}
-            </Text>
-          </FocusablePressable>
-          {photoUri && (
+      {!Platform.isTV && (
+        <View style={S.photoRow}>
+          <ProfileAvatar
+            photoUri={photoUri}
+            name={name}
+            size={compact ? 52 : 72}
+          />
+          <View style={S.photoActions}>
             <FocusablePressable
               accessibilityRole="button"
-              onPress={() => onPhotoChange(null)}
-              style={S.removeButton}
+              disabled={isPickingPhoto}
+              onPress={() => void choosePhoto()}
+              style={[
+                S.photoButton,
+                compact && S.compactPhotoButton,
+                {
+                  backgroundColor: compact
+                    ? "transparent"
+                    : colors.surfaceHover,
+                  borderColor: compact ? "transparent" : colors.border,
+                },
+              ]}
             >
-              <Text style={[S.removeText, { color: colors.textSecondary }]}>
-                Remove photo
+              <ImagePlus
+                size={17}
+                color={compact ? colors.accentLight : colors.accent}
+              />
+              <Text style={[S.photoButtonText, { color: colors.textPrimary }]}>
+                {isPickingPhoto
+                  ? "Opening photos…"
+                  : photoUri
+                    ? "Change photo"
+                    : "Add photo"}
               </Text>
             </FocusablePressable>
-          )}
+            {photoUri && (
+              <FocusablePressable
+                accessibilityRole="button"
+                onPress={() => onPhotoChange(null)}
+                style={S.removeButton}
+              >
+                <Text style={[S.removeText, { color: colors.textSecondary }]}>
+                  Remove photo
+                </Text>
+              </FocusablePressable>
+            )}
+          </View>
         </View>
-      </View>}
+      )}
 
       <View style={S.field}>
         <Text style={[S.label, { color: colors.textPrimary }]}>
@@ -122,21 +141,35 @@ export const ProfileEditor = ({
         />
       </View>
 
-      <FocusablePressable accessibilityRole="switch" accessibilityState={{ checked: visible }} accessibilityLabel="Show profile in nearby search" onPress={() => onVisibilityChange(!visible)} style={[S.visibilityRow, { borderTopColor: colors.border }]}>
+      <FocusablePressable
+        accessibilityRole="switch"
+        accessibilityState={{ checked: visible }}
+        accessibilityLabel="Show profile in nearby search"
+        onPress={() => onVisibilityChange(!visible)}
+        style={[S.visibilityRow, { borderTopColor: colors.border }]}
+      >
         <View style={S.visibilityCopy}>
           <Text style={[S.label, { color: colors.textPrimary }]}>
             {compact ? "Share profile" : "Show in nearby search"}
           </Text>
           <Text style={[S.description, { color: colors.textSecondary }]}>
-            {Platform.isTV ? "Nearby devices can see your TV profile." : compact ? "Show your name and photo to nearby devices." : "Nearby devices on your local network can see your name and a small profile photo."}
+            {Platform.isTV
+              ? "Nearby devices can see your TV profile."
+              : compact
+                ? "Show your name and photo to nearby devices."
+                : "Nearby devices on your local network can see your name and a small profile photo."}
           </Text>
         </View>
-        <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <Switch
-          value={visible}
-          trackColor={{ false: colors.borderStrong, true: colors.accent }}
-          thumbColor="#FFFFFF"
-        />
+        <View
+          pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+        >
+          <Switch
+            value={visible}
+            trackColor={{ false: colors.borderStrong, true: colors.accent }}
+            thumbColor="#FFFFFF"
+          />
         </View>
       </FocusablePressable>
     </View>

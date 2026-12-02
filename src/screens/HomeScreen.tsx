@@ -1,7 +1,21 @@
 import React from "react";
-import Animated, { FadeInDown, FadeOutUp, LinearTransition, ReduceMotion } from "react-native-reanimated";
+import Animated, {
+  FadeInDown,
+  FadeOutUp,
+  LinearTransition,
+  ReduceMotion,
+} from "react-native-reanimated";
 import { MOTION, useMotion } from "@/theme/motion";
-import { Alert, AppState, Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import {
+  Alert,
+  AppState,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from "react-native";
 import {
   Camera,
   FolderOpen,
@@ -136,7 +150,8 @@ export function HomeScreen({
   const activeTransfers = transfers.filter((job) =>
     isActiveTransfer(job.status),
   );
-  const receiving = activeTransfers.some((job) => job.toDeviceName === "This Device") ||
+  const receiving =
+    activeTransfers.some((job) => job.toDeviceName === "This Device") ||
     incomingApprovalPending;
   React.useEffect(() => {
     if (!Platform.isTV || !qrVisible || receiving) return;
@@ -172,39 +187,70 @@ export function HomeScreen({
   React.useEffect(() => {
     if (!Platform.isTV) return;
     let mounted = true;
-    void getTransferHistory(3).then((jobs) => {
-      if (mounted) setStoredRecent(jobs);
-    }).catch(() => {});
-    return () => { mounted = false; };
+    void getTransferHistory(3)
+      .then((jobs) => {
+        if (mounted) setStoredRecent(jobs);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
   }, []);
-  const recentReceived = Platform.isTV ? [
-    ...transfers,
-    ...storedRecent.filter((job) => !transfers.some((live) => live.id === job.id)),
-  ].filter((job) => job.toDeviceName === "This Device" &&
-    job.status === "completed" &&
-    job.fileResults?.some((file) => file.status === "completed" && file.savedUri) &&
-    job.updatedAt + tvReceiptTimeout * 1000 > Math.max(recentNow, Date.now())
-  ).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3) : [];
-  const nextExpiry = recentReceived.length ? Math.min(...recentReceived.map((job) => job.updatedAt + tvReceiptTimeout * 1000)) : null;
+  const recentReceived = Platform.isTV
+    ? [
+        ...transfers,
+        ...storedRecent.filter(
+          (job) => !transfers.some((live) => live.id === job.id),
+        ),
+      ]
+        .filter(
+          (job) =>
+            job.toDeviceName === "This Device" &&
+            job.status === "completed" &&
+            job.fileResults?.some(
+              (file) => file.status === "completed" && file.savedUri,
+            ) &&
+            job.updatedAt + tvReceiptTimeout * 1000 >
+              Math.max(recentNow, Date.now()),
+        )
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .slice(0, 3)
+    : [];
+  const nextExpiry = recentReceived.length
+    ? Math.min(
+        ...recentReceived.map((job) => job.updatedAt + tvReceiptTimeout * 1000),
+      )
+    : null;
   React.useEffect(() => {
     if (nextExpiry === null) return;
-    const timer = setTimeout(() => setRecentNow(Date.now()), Math.max(0, nextExpiry - Date.now()) + 20);
+    const timer = setTimeout(
+      () => setRecentNow(Date.now()),
+      Math.max(0, nextExpiry - Date.now()) + 20,
+    );
     return () => clearTimeout(timer);
   }, [nextExpiry]);
   const openRecentFile = async (uri: string, mimeType?: string) => {
     try {
       const fileUri = uri.startsWith("/") ? `file://${uri}` : uri;
-      const contentUri = fileUri.startsWith("content://") ? fileUri : await FileSystem.getContentUriAsync(fileUri);
+      const contentUri = fileUri.startsWith("content://")
+        ? fileUri
+        : await FileSystem.getContentUriAsync(fileUri);
       await nativeCrossBeam.openTransferFile(contentUri, mimeType);
     } catch {
-      Alert.alert("Couldn't open file", "Use History or a compatible file viewer.");
+      Alert.alert(
+        "Couldn't open file",
+        "Use History or a compatible file viewer.",
+      );
     }
   };
   const openRecentFolder = async (uri: string) => {
     try {
       await nativeCrossBeam.openReceivedDirectory(uri);
     } catch {
-      Alert.alert("Couldn't open folder", "Open a file manager and browse Download/CrossBeam. Some TVs do not include a file manager.");
+      Alert.alert(
+        "Couldn't open folder",
+        "Open a file manager and browse Download/CrossBeam. Some TVs do not include a file manager.",
+      );
     }
   };
   const totalSelectedBytes = selectedFiles.reduce(
@@ -221,10 +267,28 @@ export function HomeScreen({
       {Platform.isTV && (
         <React.Suspense
           fallback={
-            <View style={{ minHeight: 280, alignItems: "center", justifyContent: "center", gap: 14, paddingVertical: SPACING.xl }} accessibilityRole="progressbar" accessibilityLabel="Loading pairing code" accessibilityState={{ busy: true }}>
+            <View
+              style={{
+                minHeight: 280,
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 14,
+                paddingVertical: SPACING.xl,
+              }}
+              accessibilityRole="progressbar"
+              accessibilityLabel="Loading pairing code"
+              accessibilityState={{ busy: true }}
+            >
               <CrossBeamActivity size={96} />
               <CrossBeamWordmark width={180} />
-              <Text accessibilityLiveRegion="polite" style={{ color: colors.textSecondary, textAlign: "center", fontSize: 14 }}>
+              <Text
+                accessibilityLiveRegion="polite"
+                style={{
+                  color: colors.textSecondary,
+                  textAlign: "center",
+                  fontSize: 14,
+                }}
+              >
                 Preparing pairing code…
               </Text>
             </View>
@@ -235,40 +299,115 @@ export function HomeScreen({
             receivingStatus={
               activeTransfers.some((job) => job.toDeviceName === "This Device")
                 ? "Receiving files"
-                : alwaysReady.running ? "Always Ready · Active" : "Ready to receive"
+                : alwaysReady.running
+                  ? "Always Ready · Active"
+                  : "Ready to receive"
             }
             footer={
               <View style={{ flexDirection: "row", gap: 12 }}>
-              <FocusablePressable
-                hasTVPreferredFocus={preferTVHistoryControl}
-                onPress={() => onGoToTab("history")}
-                style={[S.approvalBtn, { backgroundColor: colors.accent }]}
-              >
-                <Text style={S.approvalBtnText}>Recent files</Text>
-              </FocusablePressable>
-              <FocusablePressable accessibilityLabel={qrVisible ? "Hide pairing code" : "Show pairing code"} onPress={qrVisible ? hideQr : revealQr} style={[S.approvalBtn, { backgroundColor: colors.surfaceHover, minWidth: 110, alignItems: "center" }]}><Text style={{ color: colors.textPrimary }}>{qrVisible ? "Hide code" : "Show code"}</Text></FocusablePressable>
+                <FocusablePressable
+                  hasTVPreferredFocus={preferTVHistoryControl}
+                  onPress={() => onGoToTab("history")}
+                  style={[S.approvalBtn, { backgroundColor: colors.accent }]}
+                >
+                  <Text style={S.approvalBtnText}>Recent files</Text>
+                </FocusablePressable>
+                <FocusablePressable
+                  accessibilityLabel={
+                    qrVisible ? "Hide pairing code" : "Show pairing code"
+                  }
+                  onPress={qrVisible ? hideQr : revealQr}
+                  style={[
+                    S.approvalBtn,
+                    {
+                      backgroundColor: colors.surfaceHover,
+                      minWidth: 110,
+                      alignItems: "center",
+                    },
+                  ]}
+                >
+                  <Text style={{ color: colors.textPrimary }}>
+                    {qrVisible ? "Hide code" : "Show code"}
+                  </Text>
+                </FocusablePressable>
               </View>
             }
           />
         </React.Suspense>
       )}
       {Platform.isTV && recentReceived.length > 0 && (
-        <Animated.View exiting={reduceMotion ? undefined : FadeOutUp.duration(MOTION.fade)} layout={reduceMotion ? undefined : LinearTransition.duration(MOTION.layout)}>
+        <Animated.View
+          exiting={reduceMotion ? undefined : FadeOutUp.duration(MOTION.fade)}
+          layout={
+            reduceMotion ? undefined : LinearTransition.duration(MOTION.layout)
+          }
+        >
           <GlassCard style={S.tvStatusCard} accentBorder>
-            <Text style={[S.tvStatusTitle, { color: colors.textPrimary }]}>Recently received on {receiverDeviceName}</Text>
-            {recentReceived.flatMap((job) => (job.fileResults ?? []).filter((file) => file.status === "completed" && file.savedUri).map((file, index) => (
-              <View key={job.id + ":" + index} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                <Text style={[S.tvStatusSub, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>{file.name}</Text>
-                <FocusablePressable accessibilityLabel={`Open ${file.name}`} onPress={() => openRecentFile(file.savedUri!, file.mimeType)}
-                  style={[S.approvalBtn, { backgroundColor: colors.accent, flexDirection: "row", alignItems: "center", gap: 6 }]}>
-                  <FileText size={16} color="#FFFFFF" /><Text style={S.approvalBtnText}>Open</Text>
-                </FocusablePressable>
-                <FocusablePressable accessibilityLabel={`Open folder for ${file.name}`} onPress={() => openRecentFolder(file.savedUri!)}
-                  style={[S.approvalBtn, { backgroundColor: colors.surfaceHover, flexDirection: "row", alignItems: "center", gap: 6 }]}>
-                  <FolderOpen size={16} color={colors.accentLight} /><Text style={{ color: colors.textPrimary, fontWeight: "700" }}>Open folder</Text>
-                </FocusablePressable>
-              </View>
-            )))}
+            <Text style={[S.tvStatusTitle, { color: colors.textPrimary }]}>
+              Recently received on {receiverDeviceName}
+            </Text>
+            {recentReceived.flatMap((job) =>
+              (job.fileResults ?? [])
+                .filter((file) => file.status === "completed" && file.savedUri)
+                .map((file, index) => (
+                  <View
+                    key={job.id + ":" + index}
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 12,
+                    }}
+                  >
+                    <Text
+                      style={[
+                        S.tvStatusSub,
+                        { color: colors.textSecondary, flex: 1 },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {file.name}
+                    </Text>
+                    <FocusablePressable
+                      accessibilityLabel={`Open ${file.name}`}
+                      onPress={() =>
+                        openRecentFile(file.savedUri!, file.mimeType)
+                      }
+                      style={[
+                        S.approvalBtn,
+                        {
+                          backgroundColor: colors.accent,
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 6,
+                        },
+                      ]}
+                    >
+                      <FileText size={16} color="#FFFFFF" />
+                      <Text style={S.approvalBtnText}>Open</Text>
+                    </FocusablePressable>
+                    <FocusablePressable
+                      accessibilityLabel={`Open folder for ${file.name}`}
+                      onPress={() => openRecentFolder(file.savedUri!)}
+                      style={[
+                        S.approvalBtn,
+                        {
+                          backgroundColor: colors.surfaceHover,
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 6,
+                        },
+                      ]}
+                    >
+                      <FolderOpen size={16} color={colors.accentLight} />
+                      <Text
+                        style={{ color: colors.textPrimary, fontWeight: "700" }}
+                      >
+                        Open folder
+                      </Text>
+                    </FocusablePressable>
+                  </View>
+                )),
+            )}
           </GlassCard>
         </Animated.View>
       )}
@@ -347,42 +486,62 @@ export function HomeScreen({
           )}
 
         {hasFiles && (
-          <Animated.View entering={reduceMotion ? undefined : FadeInDown.duration(MOTION.reveal).reduceMotion(ReduceMotion.System)} exiting={reduceMotion ? undefined : FadeOutUp.duration(MOTION.fade).reduceMotion(ReduceMotion.System)} layout={reduceMotion ? undefined : LinearTransition.duration(MOTION.layout)}>
-          <GlassCard style={S.selectionCard} accentBorder>
-            <View style={S.selectionHeader}>
-              <Text style={[S.selectionTitle, { color: colors.textPrimary }]}>
-                {selectedFiles.length} item{selectedFiles.length > 1 ? "s" : ""}{" "}
-                ready
+          <Animated.View
+            entering={
+              reduceMotion
+                ? undefined
+                : FadeInDown.duration(MOTION.reveal).reduceMotion(
+                    ReduceMotion.System,
+                  )
+            }
+            exiting={
+              reduceMotion
+                ? undefined
+                : FadeOutUp.duration(MOTION.fade).reduceMotion(
+                    ReduceMotion.System,
+                  )
+            }
+            layout={
+              reduceMotion
+                ? undefined
+                : LinearTransition.duration(MOTION.layout)
+            }
+          >
+            <GlassCard style={S.selectionCard} accentBorder>
+              <View style={S.selectionHeader}>
+                <Text style={[S.selectionTitle, { color: colors.textPrimary }]}>
+                  {selectedFiles.length} item
+                  {selectedFiles.length > 1 ? "s" : ""} ready
+                </Text>
+                <FocusablePressable
+                  accessibilityLabel="Clear selected files"
+                  onPress={onClearFiles}
+                >
+                  <X size={18} color={colors.error} />
+                </FocusablePressable>
+              </View>
+              <Text style={[S.selectionSub, { color: colors.textSecondary }]}>
+                {formatSize(totalSelectedBytes)} total
               </Text>
               <FocusablePressable
-                accessibilityLabel="Clear selected files"
-                onPress={onClearFiles}
+                onPress={() => onStartTransfer()}
+                disabled={isSending}
+                style={[
+                  S.sendNowBtn,
+                  { backgroundColor: colors.success },
+                  isSending && { opacity: 0.75 },
+                ]}
               >
-                <X size={18} color={colors.error} />
+                {isSending ? (
+                  <CrossBeamActivity size={22} />
+                ) : (
+                  <Send size={18} color="#FFF" />
+                )}
+                <Text style={S.sendNowText}>
+                  {isSending ? "Sending..." : "Send Now"}
+                </Text>
               </FocusablePressable>
-            </View>
-            <Text style={[S.selectionSub, { color: colors.textSecondary }]}>
-              {formatSize(totalSelectedBytes)} total
-            </Text>
-            <FocusablePressable
-              onPress={() => onStartTransfer()}
-              disabled={isSending}
-              style={[
-                S.sendNowBtn,
-                { backgroundColor: colors.success },
-                isSending && { opacity: 0.75 },
-              ]}
-            >
-              {isSending ? (
-                <CrossBeamActivity size={22} />
-              ) : (
-                <Send size={18} color="#FFF" />
-              )}
-              <Text style={S.sendNowText}>
-                {isSending ? "Sending..." : "Send Now"}
-              </Text>
-            </FocusablePressable>
-          </GlassCard>
+            </GlassCard>
           </Animated.View>
         )}
 
@@ -408,8 +567,6 @@ export function HomeScreen({
         )}
       </View>
 
-
-
       {(!Platform.isTV || hasFiles) && (
         <View style={S.section}>
           <View style={S.sectionHeader}>
@@ -417,16 +574,31 @@ export function HomeScreen({
               Nearby devices
             </Text>
             {!Platform.isTV && onToggleDiscovery ? (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: SPACING.sm }}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: SPACING.sm,
+                }}
+              >
                 <Text style={[S.actionLink, { color: colors.textSecondary }]}>
-                  {isRefreshing ? "Updating…" : discoveryEnabled ? "Discovery on" : discoveryError ? "Discovery failed" : "Discovery off"}
+                  {isRefreshing
+                    ? "Updating…"
+                    : discoveryEnabled
+                      ? "Discovery on"
+                      : discoveryError
+                        ? "Discovery failed"
+                        : "Discovery off"}
                 </Text>
                 <Switch
                   accessibilityLabel="Nearby device discovery"
                   value={discoveryEnabled}
                   disabled={discoveryToggleLocked || isRefreshing}
                   onValueChange={onToggleDiscovery}
-                  trackColor={{ false: colors.borderStrong, true: colors.accent }}
+                  trackColor={{
+                    false: colors.borderStrong,
+                    true: colors.accent,
+                  }}
                   thumbColor="#FFFFFF"
                 />
               </View>
@@ -437,22 +609,41 @@ export function HomeScreen({
                 accessibilityState={{ busy: isRefreshing }}
               >
                 <Text style={[S.actionLink, { color: colors.accent }]}>
-                  {isRefreshing ? "Searching…" : discoveryEnabled ? "Search again" : "Find devices"}
+                  {isRefreshing
+                    ? "Searching…"
+                    : discoveryEnabled
+                      ? "Search again"
+                      : "Find devices"}
                 </Text>
               </FocusablePressable>
             )}
           </View>
 
-          {!Platform.isTV && !isRefreshing && (discoveryError || (discoveryEnabled && nearbyAccessMissing)) && (
-            <View accessibilityLiveRegion="polite" style={{ gap: 8, paddingVertical: 4 }}>
-              <Text style={{ color: discoveryError ? colors.error : colors.textSecondary, fontSize: 13 }}>
-                {discoveryError ?? "Nearby access is limited. Allow permissions for full discovery."}
-              </Text>
-              <FocusablePressable onPress={onStartDiscovery}>
-                <Text style={[S.actionLink, { color: colors.accent }]}>{nearbyAccessMissing ? "Allow nearby access / retry" : "Retry discovery"}</Text>
-              </FocusablePressable>
-            </View>
-          )}
+          {!Platform.isTV &&
+            !isRefreshing &&
+            (discoveryError || (discoveryEnabled && nearbyAccessMissing)) && (
+              <View
+                accessibilityLiveRegion="polite"
+                style={{ gap: 8, paddingVertical: 4 }}
+              >
+                <Text
+                  style={{
+                    color: discoveryError ? colors.error : colors.textSecondary,
+                    fontSize: 13,
+                  }}
+                >
+                  {discoveryError ??
+                    "Nearby access is limited. Allow permissions for full discovery."}
+                </Text>
+                <FocusablePressable onPress={onStartDiscovery}>
+                  <Text style={[S.actionLink, { color: colors.accent }]}>
+                    {nearbyAccessMissing
+                      ? "Allow nearby access / retry"
+                      : "Retry discovery"}
+                  </Text>
+                </FocusablePressable>
+              </View>
+            )}
           {devices.length === 0 ? (
             <GlassCard style={S.emptyCard}>
               <View style={S.emptyContent}>
@@ -460,7 +651,9 @@ export function HomeScreen({
                   {isRefreshing
                     ? "Keep CrossBeam open on both devices."
                     : !discoveryEnabled && onToggleDiscovery && !Platform.isTV
-                      ? discoveryError ? "Nearby discovery could not start." : "Discovery is off. Turn it on to find nearby devices."
+                      ? discoveryError
+                        ? "Nearby discovery could not start."
+                        : "Discovery is off. Turn it on to find nearby devices."
                       : (discoveryStatus ?? "Find a device to start sharing.")}
                 </Text>
                 {!discoveryEnabled && (!onToggleDiscovery || Platform.isTV) && (
@@ -481,44 +674,62 @@ export function HomeScreen({
               style={S.deviceList}
             >
               {devices.map((device) => (
-                <Animated.View key={device.id} entering={reduceMotion ? undefined : FadeInDown.duration(MOTION.reveal)} exiting={reduceMotion ? undefined : FadeOutUp.duration(MOTION.fade)} layout={reduceMotion ? undefined : LinearTransition.duration(MOTION.layout)}>
-                <FocusablePressable
-                  disabled={Platform.isTV && !hasFiles}
-                  onPress={() => onStartTransfer(device.id)}
-                  style={S.deviceCard}
+                <Animated.View
+                  key={device.id}
+                  entering={
+                    reduceMotion
+                      ? undefined
+                      : FadeInDown.duration(MOTION.reveal)
+                  }
+                  exiting={
+                    reduceMotion ? undefined : FadeOutUp.duration(MOTION.fade)
+                  }
+                  layout={
+                    reduceMotion
+                      ? undefined
+                      : LinearTransition.duration(MOTION.layout)
+                  }
                 >
-                  <View
-                    style={[S.deviceAvatar, { backgroundColor: colors.accent }]}
+                  <FocusablePressable
+                    disabled={Platform.isTV && !hasFiles}
+                    onPress={() => onStartTransfer(device.id)}
+                    style={S.deviceCard}
                   >
-                    {device.profilePhoto ? (
-                      <ProfileAvatar
-                        photoBase64={device.profilePhoto}
-                        name={device.name}
-                        size={48}
-                      />
-                    ) : (
-                      <DeviceIcon platform={device.platform} />
-                    )}
-                  </View>
-                  <Text
-                    style={[S.deviceName, { color: colors.textPrimary }]}
-                    numberOfLines={1}
-                  >
-                    {device.name}
-                  </Text>
-                  <Text style={[S.deviceStatus, { color: colors.textMuted }]}>
-                    {isAndroid
-                      ? deviceReadinessLabel(device)
-                      : (device.statusMessage ??
-                        (device.isTransferReady
-                          ? "Ready"
-                          : device.availability === "connecting"
-                            ? "Connecting"
-                            : device.connection === "wifi-direct"
-                              ? "Tap to connect"
-                              : "Discovery only"))}
-                  </Text>
-                </FocusablePressable>
+                    <View
+                      style={[
+                        S.deviceAvatar,
+                        { backgroundColor: colors.accent },
+                      ]}
+                    >
+                      {device.profilePhoto ? (
+                        <ProfileAvatar
+                          photoBase64={device.profilePhoto}
+                          name={device.name}
+                          size={48}
+                        />
+                      ) : (
+                        <DeviceIcon platform={device.platform} />
+                      )}
+                    </View>
+                    <Text
+                      style={[S.deviceName, { color: colors.textPrimary }]}
+                      numberOfLines={1}
+                    >
+                      {device.name}
+                    </Text>
+                    <Text style={[S.deviceStatus, { color: colors.textMuted }]}>
+                      {isAndroid
+                        ? deviceReadinessLabel(device)
+                        : (device.statusMessage ??
+                          (device.isTransferReady
+                            ? "Ready"
+                            : device.availability === "connecting"
+                              ? "Connecting"
+                              : device.connection === "wifi-direct"
+                                ? "Tap to connect"
+                                : "Discovery only"))}
+                    </Text>
+                  </FocusablePressable>
                 </Animated.View>
               ))}
             </ScrollView>

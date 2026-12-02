@@ -1,5 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, Modal, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Animated,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { BlurView } from "expo-blur";
 import { Info, X } from "lucide-react-native";
 import { useTheme } from "@/hooks/useTheme";
@@ -20,8 +28,15 @@ type Props = {
 
 /** Shared presentation for informational and form dialogs. */
 export function AppModal({
-  visible, onClose, title, subtitle, icon: Icon, children, footer,
-  contentKey, preferCloseFocus = true,
+  visible,
+  onClose,
+  title,
+  subtitle,
+  icon: Icon,
+  children,
+  footer,
+  contentKey,
+  preferCloseFocus = true,
 }: Props) {
   const { colors } = useTheme();
   const { reduceMotion } = useMotion();
@@ -41,42 +56,79 @@ export function AppModal({
       easing: visible ? easeOut : easeIn,
       useNativeDriver: true,
     });
-    animation.start(({ finished }) => { if (finished && !visible) setMounted(false); });
+    animation.start(({ finished }) => {
+      if (finished && !visible) setMounted(false);
+    });
     return () => animation.stop();
   }, [visible, reduceMotion, progress]);
 
   return (
-    <Modal visible={mounted || visible} transparent
+    <Modal
+      visible={mounted || visible}
+      transparent
       animationType="none"
-      onRequestClose={onClose}>
-      <Animated.View style={[S.scrim, { opacity: progress }]} pointerEvents={visible ? "auto" : "none"}>
+      onRequestClose={onClose}
+    >
+      <Animated.View
+        style={[S.scrim, { opacity: progress }]}
+        pointerEvents={visible ? "auto" : "none"}
+      >
         <BlurView intensity={80} tint="dark" style={S.overlay}>
           {(mounted || visible) && (
-            <Animated.View accessibilityViewIsModal
-              style={[S.card, Platform.isTV && S.tvCard, {
-                backgroundColor: colors.backgroundElevated,
-                borderColor: colors.borderStrong,
-                transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
-              }]}>
+            <Animated.View
+              accessibilityViewIsModal
+              style={[
+                S.card,
+                Platform.isTV && S.tvCard,
+                {
+                  backgroundColor: colors.backgroundElevated,
+                  borderColor: colors.borderStrong,
+                  transform: [
+                    {
+                      translateY: progress.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [12, 0],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            >
               <View style={S.header}>
                 <Icon size={24} color={colors.accent} />
                 <View style={S.headerText}>
-                  <Text accessibilityRole="header" style={[S.title, { color: colors.textPrimary }]}>{title}</Text>
-                  {subtitle != null && <Text style={[S.subtitle, { color: colors.textMuted }]}>{subtitle}</Text>}
+                  <Text
+                    accessibilityRole="header"
+                    style={[S.title, { color: colors.textPrimary }]}
+                  >
+                    {title}
+                  </Text>
+                  {subtitle != null && (
+                    <Text style={[S.subtitle, { color: colors.textMuted }]}>
+                      {subtitle}
+                    </Text>
+                  )}
                 </View>
                 <FocusablePressable
                   accessibilityLabel={`Close ${title}`}
                   hasTVPreferredFocus={Platform.isTV && preferCloseFocus}
                   onPress={onClose}
                   style={S.close}
-                  focusedStyle={{ borderColor: colors.accentLight, backgroundColor: colors.accentHighlight }}>
+                  focusedStyle={{
+                    borderColor: colors.accentLight,
+                    backgroundColor: colors.accentHighlight,
+                  }}
+                >
                   <X size={24} color={colors.textSecondary} />
                 </FocusablePressable>
               </View>
-              <ScrollView key={contentKey} style={S.scroll}
+              <ScrollView
+                key={contentKey}
+                style={S.scroll}
                 contentContainerStyle={S.content}
                 keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator>
+                showsVerticalScrollIndicator
+              >
                 {children}
               </ScrollView>
               {footer != null && <View style={S.footer}>{footer}</View>}
@@ -90,16 +142,35 @@ export function AppModal({
 
 const S = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)" },
-  overlay: { flex: 1, justifyContent: "center", alignItems: "center", padding: 20 },
-  card: { width: "100%", maxWidth: 720, maxHeight: "88%", borderRadius: 24,
-    borderWidth: 1, padding: 24, gap: 20 },
+  overlay: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+  },
+  card: {
+    width: "100%",
+    maxWidth: 720,
+    maxHeight: "88%",
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 24,
+    gap: 20,
+  },
   tvCard: { maxWidth: 980, maxHeight: "82%", padding: 32 },
   header: { flexDirection: "row", alignItems: "center", gap: 12 },
   headerText: { flex: 1, minWidth: 0, gap: 4 },
   title: { fontSize: 20, fontWeight: "900", letterSpacing: 0.5 },
   subtitle: { fontSize: 11, fontWeight: "700", letterSpacing: 0.5 },
-  close: { width: 44, height: 44, borderRadius: 12, borderWidth: 2,
-    borderColor: "transparent", alignItems: "center", justifyContent: "center" },
+  close: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: "transparent",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   scroll: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
   content: { paddingBottom: 8, gap: 22 },
   footer: { flexShrink: 0 },

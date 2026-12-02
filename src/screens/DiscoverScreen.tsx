@@ -57,9 +57,14 @@ const COPY_ENTER = FadeIn.duration(MOTION.fade).reduceMotion(
 );
 const COPY_EXIT = FadeOut.duration(100).reduceMotion(ReduceMotion.System);
 const DEVICE_ENTER = FadeInDown.duration(MOTION.reveal)
-  .withInitialValues({ opacity: 0, transform: [{ translateY: 8 }, { scale: 0.98 }] })
+  .withInitialValues({
+    opacity: 0,
+    transform: [{ translateY: 8 }, { scale: 0.98 }],
+  })
   .reduceMotion(ReduceMotion.System);
-const DEVICE_EXIT = FadeOut.duration(MOTION.fade).reduceMotion(ReduceMotion.System);
+const DEVICE_EXIT = FadeOut.duration(MOTION.fade).reduceMotion(
+  ReduceMotion.System,
+);
 const DISCOVERY_LAYOUT = LinearTransition.duration(MOTION.layout).reduceMotion(
   ReduceMotion.System,
 );
@@ -228,7 +233,10 @@ const DeviceRow = ({
         : "Not ready";
   return (
     <Animated.View style={animate ? { opacity: fade } : undefined}>
-      <GlassCard padding={compact ? SPACING.sm : SPACING.md} style={compact ? { borderRadius: RADIUS.md } : undefined}>
+      <GlassCard
+        padding={compact ? SPACING.sm : SPACING.md}
+        style={compact ? { borderRadius: RADIUS.md } : undefined}
+      >
         <View style={S.deviceRow}>
           <PlatformIcon
             platform={device.platform}
@@ -288,12 +296,20 @@ const DeviceRow = ({
               style={[
                 S.saveButton,
                 {
-                  backgroundColor: compact ? "transparent" : colors.surfaceHover,
+                  backgroundColor: compact
+                    ? "transparent"
+                    : colors.surfaceHover,
                   borderColor: compact ? "transparent" : colors.border,
                 },
               ]}
             >
-              {compact ? <Bookmark size={20} color={colors.accentLight} /> : <Text style={[S.sendText, { color: colors.textPrimary }]}>Save</Text>}
+              {compact ? (
+                <Bookmark size={20} color={colors.accentLight} />
+              ) : (
+                <Text style={[S.sendText, { color: colors.textPrimary }]}>
+                  Save
+                </Text>
+              )}
             </FocusablePressable>
           )}
           {onSelectDevice && (
@@ -401,29 +417,93 @@ export function NearbyDevicesSection({
         >
           <View style={S.compactHeading}>
             <View style={[S.beam, { backgroundColor: colors.accentLight }]} />
-            <Text accessibilityRole="header" style={[S.sectionTitle, { color: colors.textPrimary }]}>Nearby</Text>
-            <Text style={[S.compactCount, { color: colors.textMuted }]}>{devices.length} found</Text>
+            <Text
+              accessibilityRole="header"
+              style={[S.sectionTitle, { color: colors.textPrimary }]}
+            >
+              Nearby
+            </Text>
+            <Text style={[S.compactCount, { color: colors.textMuted }]}>
+              {devices.length} found
+            </Text>
           </View>
-          <View style={[S.compactBar, { borderColor: colors.borderAccent, backgroundColor: colors.surface }]}>
-            <LinearGradient pointerEvents="none" colors={[colors.accentHighlight, "transparent"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          <View
+            style={[
+              S.compactBar,
+              {
+                borderColor: colors.borderAccent,
+                backgroundColor: colors.surface,
+              },
+            ]}
+          >
+            <LinearGradient
+              pointerEvents="none"
+              colors={[colors.accentHighlight, "transparent"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
             <View style={S.compactBarRow}>
               <CrossBeamActivity size={34} active={isRefreshing} />
               <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                <Text style={[S.compactKicker, { color: colors.accentLight }]}>NEARBY DISCOVERY</Text>
-                <Text accessibilityLiveRegion="polite" style={[S.discoveryHint, { color: discoveryError ? colors.error : colors.textPrimary }]}>{discoveryError && !isRefreshing ? discoveryError : nearbyHint}</Text>
+                <Text style={[S.compactKicker, { color: colors.accentLight }]}>
+                  NEARBY DISCOVERY
+                </Text>
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={[
+                    S.discoveryHint,
+                    {
+                      color: discoveryError ? colors.error : colors.textPrimary,
+                    },
+                  ]}
+                >
+                  {discoveryError && !isRefreshing
+                    ? discoveryError
+                    : nearbyHint}
+                </Text>
               </View>
-              <FocusablePressable disabled={isRefreshing} accessibilityState={{ busy: isRefreshing }} onPress={onRefresh}
-                style={[S.compactSearch, { backgroundColor: colors.accent, opacity: isRefreshing ? 0.7 : 1 }]}>
+              <FocusablePressable
+                disabled={isRefreshing}
+                accessibilityState={{ busy: isRefreshing }}
+                onPress={onRefresh}
+                style={[
+                  S.compactSearch,
+                  {
+                    backgroundColor: colors.accent,
+                    opacity: isRefreshing ? 0.7 : 1,
+                  },
+                ]}
+              >
                 {!isRefreshing && <RefreshCcw size={15} color="#FFFFFF" />}
-                <Text style={[S.sendText, { color: "#FFFFFF" }]}>{isRefreshing ? "Searching…" : phase === "permission" ? "Allow access" : phase === "idle" ? "Find devices" : "Search again"}</Text>
+                <Text style={[S.sendText, { color: "#FFFFFF" }]}>
+                  {isRefreshing
+                    ? "Searching…"
+                    : phase === "permission"
+                      ? "Allow access"
+                      : phase === "idle"
+                        ? "Find devices"
+                        : "Search again"}
+                </Text>
               </FocusablePressable>
             </View>
             {nearbyAccessMissing && (
-              <FocusablePressable onPress={() => void Linking.openSettings().catch(() => {})} style={S.settingsAction}>
-                <Text style={[S.discoveryHint, { color: colors.accentLight }]}>Open device settings</Text>
+              <FocusablePressable
+                onPress={() => void Linking.openSettings().catch(() => {})}
+                style={S.settingsAction}
+              >
+                <Text style={[S.discoveryHint, { color: colors.accentLight }]}>
+                  Open device settings
+                </Text>
               </FocusablePressable>
             )}
-            {onScanQr && <FocusablePressable onPress={onScanQr} style={S.settingsAction}><Text style={[S.discoveryHint, { color: colors.accentLight }]}>Scan QR code</Text></FocusablePressable>}
+            {onScanQr && (
+              <FocusablePressable onPress={onScanQr} style={S.settingsAction}>
+                <Text style={[S.discoveryHint, { color: colors.accentLight }]}>
+                  Scan QR code
+                </Text>
+              </FocusablePressable>
+            )}
           </View>
         </Reanimated.View>
       ) : (
@@ -440,14 +520,23 @@ export function NearbyDevicesSection({
             <Text style={[S.scanSub, { color: colors.textSecondary }]}>
               {statusMessage}
             </Text>
-            <FocusablePressable onPress={() => { if (!isRefreshing) onRefresh(); }} accessibilityState={{ busy: isRefreshing }}>
+            <FocusablePressable
+              onPress={() => {
+                if (!isRefreshing) onRefresh();
+              }}
+              accessibilityState={{ busy: isRefreshing }}
+            >
               <LinearGradient
                 colors={gradients.primary}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={S.scanBtn}
               >
-                {isRefreshing ? <CrossBeamActivity size={28} /> : <RefreshCcw size={16} color="#FFFFFF" strokeWidth={2.5} />}
+                {isRefreshing ? (
+                  <CrossBeamActivity size={28} />
+                ) : (
+                  <RefreshCcw size={16} color="#FFFFFF" strokeWidth={2.5} />
+                )}
                 <Text style={S.scanBtnText}>
                   {nearbyAccessMissing
                     ? "Allow nearby access"
@@ -480,7 +569,11 @@ export function NearbyDevicesSection({
             <View style={S.empty}>
               <Wifi size={42} color={colors.accentLight} strokeWidth={2.1} />
               <Text style={[S.emptyTitle, { color: colors.textPrimary }]}>
-                {isRefreshing ? "Searching for devices…" : discoveryEnabled ? "No devices found" : "Ready when you are"}
+                {isRefreshing
+                  ? "Searching for devices…"
+                  : discoveryEnabled
+                    ? "No devices found"
+                    : "Ready when you are"}
               </Text>
               <Text style={[S.emptySub, { color: colors.textSecondary }]}>
                 {discoveryEnabled
@@ -549,10 +642,23 @@ const S = StyleSheet.create({
   compactHeading: { flexDirection: "row", alignItems: "center", gap: 8 },
   beam: { width: 3, height: 16, borderRadius: 2 },
   compactCount: { marginLeft: "auto", fontSize: FONT_SIZE.xs },
-  compactBar: { borderWidth: 1, borderRadius: RADIUS.md, padding: 12, overflow: "hidden", gap: 4 },
+  compactBar: {
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+    padding: 12,
+    overflow: "hidden",
+    gap: 4,
+  },
   compactBarRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   compactKicker: { fontSize: 10, fontWeight: "800", letterSpacing: 0.8 },
-  compactSearch: { minHeight: 44, borderRadius: RADIUS.sm, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", gap: 5 },
+  compactSearch: {
+    minHeight: 44,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
   scroll: { gap: SPACING.md, paddingBottom: SPACING.md },
   nearbySection: { gap: SPACING.sm },
   sectionTitle: { fontSize: FONT_SIZE.lg, fontWeight: "800" },
@@ -575,7 +681,12 @@ const S = StyleSheet.create({
     fontWeight: "800",
     flexShrink: 1,
   },
-  discoveryActionIcon: { width: 30, height: 30, justifyContent: "center", alignItems: "center" },
+  discoveryActionIcon: {
+    width: 30,
+    height: 30,
+    justifyContent: "center",
+    alignItems: "center",
+  },
   settingsAction: {
     minHeight: 44,
     justifyContent: "center",

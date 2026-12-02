@@ -2,7 +2,10 @@ import { Alert, AppState, Platform } from "react-native";
 import { isActiveTransfer } from "@/utils/transferProgress";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { nativeCrossBeam, type NativeIncomingTransferRequest } from "@/native/crossbeamNative";
+import {
+  nativeCrossBeam,
+  type NativeIncomingTransferRequest,
+} from "@/native/crossbeamNative";
 import { notificationService } from "@/services/notificationService";
 import {
   IncomingApprovalRequest,
@@ -21,10 +24,16 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
   const [manualQueue, setManualQueue] = useState<IncomingApprovalRequest[]>([]);
   const activeApproval = manualQueue[0] ?? null;
   const dismissApproval = useCallback((transferId: string) => {
-    setManualQueue((current) => current.filter((item) => item.transferId !== transferId));
+    setManualQueue((current) =>
+      current.filter((item) => item.transferId !== transferId),
+    );
   }, []);
   const enqueueApproval = useCallback((approval: IncomingApprovalRequest) => {
-    setManualQueue((current) => current.some((item) => item.transferId === approval.transferId) ? current : [...current, approval]);
+    setManualQueue((current) =>
+      current.some((item) => item.transferId === approval.transferId)
+        ? current
+        : [...current, approval],
+    );
   }, []);
   const knownDevicesRef = useRef(knownDevices);
   knownDevicesRef.current = knownDevices;
@@ -68,14 +77,23 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
       action: ApprovalAction,
       options?: { silent?: boolean },
     ) => {
-      if (respondingRef.current.has(approval.transferId) || !nativeRequests.current.has(approval.transferId)) return;
-      if (action === "trusted" && !approval.fromDevice.trustedFingerprint) return;
+      if (
+        respondingRef.current.has(approval.transferId) ||
+        !nativeRequests.current.has(approval.transferId)
+      )
+        return;
+      if (action === "trusted" && !approval.fromDevice.trustedFingerprint)
+        return;
       respondingRef.current.add(approval.transferId);
 
       try {
         const persistence = nativeRequests.current.get(approval.transferId);
         const accepted = action !== "rejected";
-        if (action === "trusted") trustOnCompletion.current.set(approval.transferId, approval.fromDevice);
+        if (action === "trusted")
+          trustOnCompletion.current.set(
+            approval.transferId,
+            approval.fromDevice,
+          );
         await nativeCrossBeam.respondToIncomingTransfer(
           approval.transferId,
           accepted,
@@ -109,7 +127,11 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
       } catch (error) {
         trustOnCompletion.current.delete(approval.transferId);
         console.warn("[Approvals] Could not respond", error);
-        if (!options?.silent) Alert.alert("Could not respond", "Try again if the sender is still waiting.");
+        if (!options?.silent)
+          Alert.alert(
+            "Could not respond",
+            "Try again if the sender is still waiting.",
+          );
       } finally {
         respondingRef.current.delete(approval.transferId);
       }
@@ -119,8 +141,7 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
 
   const handleApprovalAction = useCallback(
     async (id: string, action: ApprovalAction) => {
-      const approval =
-        manualQueue.find((item) => item.id === id);
+      const approval = manualQueue.find((item) => item.id === id);
       if (!approval) return;
       await respondToTransfer(approval, action);
     },
@@ -135,78 +156,130 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
 
   useEffect(() => {
     const receiveRequest = async (request: NativeIncomingTransferRequest) => {
-        if (nativeRequests.current.has(request.transferId)) return;
-        console.info("[Approvals] Incoming request", request.transferId);
-        // Only native challenge-response verified identities are eligible.
-        const verified = !!request.verifiedDeviceKey &&
-          /^[a-f0-9]{64}$/.test(request.verifiedFingerprint ?? "");
-        const fromDevice: Device = verified ? {
-          id: `peer-${request.verifiedDeviceKey}`,
-          deviceKey: request.verifiedDeviceKey,
-          trustedFingerprint: request.verifiedFingerprint,
-          name: request.peerName,
-          platform: request.verifiedPlatform ?? "android",
-          connection: "local-network",
-          lastSeenAt: Date.now(),
-        } : resolveDevice(request.peerId, request.peerName);
-        const approval: IncomingApprovalRequest = {
-          id: generateId(),
-          transferId: request.transferId,
-          fromDevice,
-          fileNames: request.fileNames,
-          sizeBytes: request.sizeBytes,
-          requestedAt: request.requestedAt,
-          status: "pending",
-        };
-        const pending = platformFeatureService.queueApproval({
-          transferId: approval.transferId,
-          fromDevice,
-          fileNames: approval.fileNames,
-          sizeBytes: approval.sizeBytes,
-        }, approval.id).catch((error) => {
+      if (nativeRequests.current.has(request.transferId)) return;
+      console.info("[Approvals] Incoming request", request.transferId);
+      // Only native challenge-response verified identities are eligible.
+      const verified =
+        !!request.verifiedDeviceKey &&
+        /^[a-f0-9]{64}$/.test(request.verifiedFingerprint ?? "");
+      const fromDevice: Device = verified
+        ? {
+            id: `peer-${request.verifiedDeviceKey}`,
+            deviceKey: request.verifiedDeviceKey,
+            trustedFingerprint: request.verifiedFingerprint,
+            name: request.peerName,
+            platform: request.verifiedPlatform ?? "android",
+            connection: "local-network",
+            lastSeenAt: Date.now(),
+          }
+        : resolveDevice(request.peerId, request.peerName);
+      const approval: IncomingApprovalRequest = {
+        id: generateId(),
+        transferId: request.transferId,
+        fromDevice,
+        fileNames: request.fileNames,
+        sizeBytes: request.sizeBytes,
+        requestedAt: request.requestedAt,
+        status: "pending",
+      };
+      const pending = platformFeatureService
+        .queueApproval(
+          {
+            transferId: approval.transferId,
+            fromDevice,
+            fileNames: approval.fileNames,
+            sizeBytes: approval.sizeBytes,
+          },
+          approval.id,
+        )
+        .catch((error) => {
           console.warn("[Approvals] Could not persist request", error);
           return approval;
         });
-        nativeRequests.current.set(request.transferId, pending);
-        setApprovals((current) => [approval, ...current.filter((item) => item.transferId !== request.transferId)]);
-        if (verified) {
-          const saved = await getTrustedDevices().catch(() => []);
-          if (!nativeRequests.current.has(request.transferId) || respondingRef.current.has(request.transferId)) return;
-          if (saved.some((device) => device.id === fromDevice.id && device.trustedFingerprint === fromDevice.trustedFingerprint)) {
-            await respondToTransfer(approval, "accepted", { silent: true });
+      nativeRequests.current.set(request.transferId, pending);
+      setApprovals((current) => [
+        approval,
+        ...current.filter((item) => item.transferId !== request.transferId),
+      ]);
+      if (verified) {
+        const saved = await getTrustedDevices().catch(() => []);
+        if (
+          !nativeRequests.current.has(request.transferId) ||
+          respondingRef.current.has(request.transferId)
+        )
+          return;
+        if (
+          saved.some(
+            (device) =>
+              device.id === fromDevice.id &&
+              device.trustedFingerprint === fromDevice.trustedFingerprint,
+          )
+        ) {
+          await respondToTransfer(approval, "accepted", { silent: true });
+          return;
+        }
+      }
+      if (!nativeRequests.current.has(request.transferId)) return;
+      enqueueApproval(approval);
+      void haptics.warning();
+      if (Platform.isTV && useAppStore.getState().tvIncomingSound) {
+        void nativeCrossBeam
+          .playIncomingTransferSound()
+          .catch((error) =>
+            console.warn("[Approvals] TV sound unavailable", error),
+          );
+      }
+      // Storage and notifications must never gate the receiver dialog.
+      void platformFeatureService
+        .getFreeDiskBytes()
+        .then((freeDiskBytes) => {
+          const storageOk =
+            freeDiskBytes <= 0 || freeDiskBytes > request.sizeBytes;
+          setManualQueue((current) =>
+            current.map((item) =>
+              item.transferId === request.transferId
+                ? { ...item, storageOk }
+                : item,
+            ),
+          );
+        })
+        .catch(() => {});
+      void pending
+        .then(async (stored) => {
+          if (
+            !nativeRequests.current.has(request.transferId) ||
+            respondingRef.current.has(request.transferId)
+          )
             return;
-          }
-        }
-        if (!nativeRequests.current.has(request.transferId)) return;
-        enqueueApproval(approval);
-        void haptics.warning();
-        if (Platform.isTV && useAppStore.getState().tvIncomingSound) {
-          void nativeCrossBeam.playIncomingTransferSound().catch((error) => console.warn("[Approvals] TV sound unavailable", error));
-        }
-        // Storage and notifications must never gate the receiver dialog.
-        void platformFeatureService.getFreeDiskBytes().then((freeDiskBytes) => {
-          const storageOk = freeDiskBytes <= 0 || freeDiskBytes > request.sizeBytes;
-          setManualQueue((current) => current.map((item) => item.transferId === request.transferId ? { ...item, storageOk } : item));
-        }).catch(() => {});
-        void pending.then(async (stored) => {
-          if (!nativeRequests.current.has(request.transferId) || respondingRef.current.has(request.transferId)) return;
-          if (useAppStore.getState().enableNotifications && !Platform.isTV && AppState.currentState !== "active") {
+          if (
+            useAppStore.getState().enableNotifications &&
+            !Platform.isTV &&
+            AppState.currentState !== "active"
+          ) {
             await notificationService.showIncomingTransferRequest(stored);
           }
-        }).catch((error) => console.warn("[Approvals] Notification unavailable", error));
-      };
-    const removeRequestListener = nativeCrossBeam.addIncomingTransferRequestListener(receiveRequest);
+        })
+        .catch((error) =>
+          console.warn("[Approvals] Notification unavailable", error),
+        );
+    };
+    const removeRequestListener =
+      nativeCrossBeam.addIncomingTransferRequestListener(receiveRequest);
     const recoverRequests = async () => {
       if (!Platform.isTV) return;
       const requests = await nativeCrossBeam.getPendingIncomingRequests();
       for (const request of requests) {
-        if (await nativeCrossBeam.isIncomingPending(request.transferId)) await receiveRequest(request);
+        if (await nativeCrossBeam.isIncomingPending(request.transferId))
+          await receiveRequest(request);
       }
     };
     void recoverRequests().catch(console.warn);
-    const appStateSubscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") void recoverRequests().catch(console.warn);
-    });
+    const appStateSubscription = AppState.addEventListener(
+      "change",
+      (state) => {
+        if (state === "active") void recoverRequests().catch(console.warn);
+      },
+    );
 
     const removeProgressListener = nativeCrossBeam.addTransferProgressListener(
       (event) => {
@@ -214,8 +287,16 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
         if (trusted && !isActiveTransfer(event.status)) {
           trustOnCompletion.current.delete(event.transferId);
           if (event.status === "completed") {
-            void saveDevice({ ...trusted, isTrusted: true, lastSeenAt: Date.now() }).then((saved) => {
-              if (!saved) Alert.alert("Device not saved", "The files were received, but future transfers will still require approval.");
+            void saveDevice({
+              ...trusted,
+              isTrusted: true,
+              lastSeenAt: Date.now(),
+            }).then((saved) => {
+              if (!saved)
+                Alert.alert(
+                  "Device not saved",
+                  "The files were received, but future transfers will still require approval.",
+                );
             });
           }
         }
@@ -228,7 +309,6 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
         if (respondingRef.current.has(event.transferId)) return;
         void pending
           .then(async (approval) => {
-
             await platformFeatureService.updateApproval(
               approval.id,
               accepted ? "accepted" : "rejected",
@@ -287,7 +367,9 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
   return {
     approvals,
     activeApproval,
-    hasPendingApproval: approvals.some((item) => item.status === "pending") || manualQueue.length > 0,
+    hasPendingApproval:
+      approvals.some((item) => item.status === "pending") ||
+      manualQueue.length > 0,
     handleApprovalAction,
     refreshApprovals,
   };

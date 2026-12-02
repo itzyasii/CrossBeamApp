@@ -178,7 +178,8 @@ export const SettingsScreen = ({
           onPress: () => {
             void haptics.error();
             void (async () => {
-              if (Platform.isTV) await configureAlwaysReady(false).catch(() => {});
+              if (Platform.isTV)
+                await configureAlwaysReady(false).catch(() => {});
               await resetLocalData();
               await onClearHistory();
             })();
@@ -242,18 +243,53 @@ export const SettingsScreen = ({
       <View style={S.header}>
         <Text style={[S.title, { color: colors.textPrimary }]}>Settings</Text>
         <Text style={[S.subtitle, { color: colors.textSecondary }]}>
-          {Platform.isTV ? "Manage sharing and preferences on this TV." : "Make CrossBeam work your way."}
+          {Platform.isTV
+            ? "Manage sharing and preferences on this TV."
+            : "Make CrossBeam work your way."}
         </Text>
       </View>
 
       {Platform.isTV && (
         <View style={S.section}>
-          <Text style={[S.sectionLabel, { color: colors.textMuted }]}>ALWAYS READY</Text>
+          <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
+            ALWAYS READY
+          </Text>
           <GlassCard accentBorder padding={0}>
-            <SettingRow icon={Wifi} title="Always Ready" description="Stay available and receive files when CrossBeam is minimized." value={alwaysReady.enabled} disabled={alwaysReady.busy} onValueChange={(value) => void alwaysReady.change(value)} />
-            <Text style={[S.settingDescription, { color: alwaysReady.running ? colors.success : colors.textSecondary, paddingHorizontal: SPACING.lg, paddingBottom: SPACING.md }]}>{alwaysReady.running ? "Background receiver active" : alwaysReady.enabled ? "Receiver not running. Toggle off and on to retry." : "Background receiver off"}</Text>
+            <SettingRow
+              icon={Wifi}
+              title="Always Ready"
+              description="Stay available and receive files when CrossBeam is minimized."
+              value={alwaysReady.enabled}
+              disabled={alwaysReady.busy}
+              onValueChange={(value) => void alwaysReady.change(value)}
+            />
+            <Text
+              style={[
+                S.settingDescription,
+                {
+                  color: alwaysReady.running
+                    ? colors.success
+                    : colors.textSecondary,
+                  paddingHorizontal: SPACING.lg,
+                  paddingBottom: SPACING.md,
+                },
+              ]}
+            >
+              {alwaysReady.running
+                ? "Background receiver active"
+                : alwaysReady.enabled
+                  ? "Receiver not running. Toggle off and on to retry."
+                  : "Background receiver off"}
+            </Text>
             <View style={[S.divider, { backgroundColor: colors.border }]} />
-            <SettingRow icon={Monitor} title="Start after TV reboot" description="Restore Always Ready automatically after Android finishes starting." value={Boolean(alwaysReady.startOnBoot)} disabled={!alwaysReady.enabled || alwaysReady.busy} onValueChange={(value) => void alwaysReady.changeBoot(value)} />
+            <SettingRow
+              icon={Monitor}
+              title="Start after TV reboot"
+              description="Restore Always Ready automatically after Android finishes starting."
+              value={Boolean(alwaysReady.startOnBoot)}
+              disabled={!alwaysReady.enabled || alwaysReady.busy}
+              onValueChange={(value) => void alwaysReady.changeBoot(value)}
+            />
           </GlassCard>
         </View>
       )}
@@ -288,37 +324,122 @@ export const SettingsScreen = ({
 
       {Platform.isTV && (
         <View style={S.section}>
-          <Text style={[S.sectionLabel, { color: colors.textMuted }]}>TV RECEIVING</Text>
+          <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
+            TV RECEIVING
+          </Text>
           <GlassCard padding={0}>
-            <SettingRow icon={Monitor} title="Keep screen awake" description="Keep this TV awake while CrossBeam is open." value={tvKeepAwake} onValueChange={(value) => void updateSettings("tvKeepAwake", value)} />
+            <SettingRow
+              icon={Monitor}
+              title="Keep screen awake"
+              description="Keep this TV awake while CrossBeam is open."
+              value={tvKeepAwake}
+              onValueChange={(value) =>
+                void updateSettings("tvKeepAwake", value)
+              }
+            />
             <View style={[S.divider, { backgroundColor: colors.border }]} />
-            <SettingRow icon={QrCode} title="Show pairing QR on Home" description="Display the pairing code automatically. You can still reveal it manually." value={tvShowPairingQr} onValueChange={(value) => void updateSettings("tvShowPairingQr", value)} />
+            <SettingRow
+              icon={QrCode}
+              title="Show pairing QR on Home"
+              description="Display the pairing code automatically. You can still reveal it manually."
+              value={tvShowPairingQr}
+              onValueChange={(value) =>
+                void updateSettings("tvShowPairingQr", value)
+              }
+            />
             <View style={[S.divider, { backgroundColor: colors.border }]} />
-            <SettingRow icon={Bell} title="Incoming transfer sounds" description="Play a short notification sound when a transfer requests approval." value={tvIncomingSound} onValueChange={(value) => void updateSettings("tvIncomingSound", value)} />
+            <SettingRow
+              icon={Bell}
+              title="Incoming transfer sounds"
+              description="Play a short notification sound when a transfer requests approval."
+              value={tvIncomingSound}
+              onValueChange={(value) =>
+                void updateSettings("tvIncomingSound", value)
+              }
+            />
             <View style={[S.divider, { backgroundColor: colors.border }]} />
             <View style={{ padding: SPACING.lg, gap: SPACING.sm }}>
-              <Text style={[S.settingTitle, { color: colors.textPrimary }]}>Recent receipt timeout</Text>
-              <Text style={[S.settingDescription, { color: colors.textSecondary }]}>How long newly received files stay visible on Home.</Text>
+              <Text style={[S.settingTitle, { color: colors.textPrimary }]}>
+                Recent receipt timeout
+              </Text>
+              <Text
+                style={[S.settingDescription, { color: colors.textSecondary }]}
+              >
+                How long newly received files stay visible on Home.
+              </Text>
               <View style={S.themeToggleContainer}>
                 {([5, 10, 15, 30] as const).map((seconds) => {
                   const selected = tvReceiptTimeout === seconds;
-                  return <FocusablePressable key={seconds} accessibilityRole="button" accessibilityState={{ selected }}
-                    onPress={() => void setTvReceiptTimeout(seconds).catch(() => Alert.alert("Couldn't save preference", "Try again."))}
-                    style={[S.themeOption, { minHeight: 44, backgroundColor: selected ? colors.accent : colors.surfaceHover }]}>
-                    <Text style={[S.themeOptionText, { color: selected ? "#FFFFFF" : colors.textPrimary }]}>{seconds} sec</Text>
-                  </FocusablePressable>;
+                  return (
+                    <FocusablePressable
+                      key={seconds}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() =>
+                        void setTvReceiptTimeout(seconds).catch(() =>
+                          Alert.alert("Couldn't save preference", "Try again."),
+                        )
+                      }
+                      style={[
+                        S.themeOption,
+                        {
+                          minHeight: 44,
+                          backgroundColor: selected
+                            ? colors.accent
+                            : colors.surfaceHover,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          S.themeOptionText,
+                          { color: selected ? "#FFFFFF" : colors.textPrimary },
+                        ]}
+                      >
+                        {seconds} sec
+                      </Text>
+                    </FocusablePressable>
+                  );
                 })}
               </View>
             </View>
             <View style={[S.divider, { backgroundColor: colors.border }]} />
-            <FocusablePressable accessibilityRole="button" accessibilityLabel="Open received files folder" style={S.settingRow}
-              onPress={() => void nativeCrossBeam.openReceivedDirectory("").catch(() => Alert.alert("Folder unavailable", "Use a file manager to open Download/CrossBeam, or open individual files from History."))}>
-              <View style={[S.iconBox, { backgroundColor: colors.accentHighlight }]}><FolderOpen size={18} color={colors.accent} /></View>
-              <View style={S.settingCopy}>
-                <Text style={[S.settingTitle, { color: colors.textPrimary }]}>Received files folder</Text>
-                <Text style={[S.settingDescription, { color: colors.textSecondary }]}>Download/CrossBeam</Text>
+            <FocusablePressable
+              accessibilityRole="button"
+              accessibilityLabel="Open received files folder"
+              style={S.settingRow}
+              onPress={() =>
+                void nativeCrossBeam
+                  .openReceivedDirectory("")
+                  .catch(() =>
+                    Alert.alert(
+                      "Folder unavailable",
+                      "Use a file manager to open Download/CrossBeam, or open individual files from History.",
+                    ),
+                  )
+              }
+            >
+              <View
+                style={[S.iconBox, { backgroundColor: colors.accentHighlight }]}
+              >
+                <FolderOpen size={18} color={colors.accent} />
               </View>
-              <Text style={{ color: colors.accent, fontWeight: "800" }}>Open</Text>
+              <View style={S.settingCopy}>
+                <Text style={[S.settingTitle, { color: colors.textPrimary }]}>
+                  Received files folder
+                </Text>
+                <Text
+                  style={[
+                    S.settingDescription,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  Download/CrossBeam
+                </Text>
+              </View>
+              <Text style={{ color: colors.accent, fontWeight: "800" }}>
+                Open
+              </Text>
             </FocusablePressable>
           </GlassCard>
         </View>
@@ -344,7 +465,11 @@ export const SettingsScreen = ({
             style={[S.saveProfileButton, { backgroundColor: colors.accent }]}
           >
             <Text style={S.saveProfileText}>
-              {savingProfile ? "Saving…" : Platform.isTV ? "Save TV profile" : "Save profile"}
+              {savingProfile
+                ? "Saving…"
+                : Platform.isTV
+                  ? "Save TV profile"
+                  : "Save profile"}
             </Text>
           </FocusablePressable>
         </GlassCard>
@@ -521,9 +646,11 @@ export const SettingsScreen = ({
             icon={Bell}
             title="Sharing alerts"
             description={
-              Platform.isTV ? "Show alerts for incoming file transfers." : Platform.OS === "android"
-                ? "Show sharing alerts. Manage alert sounds and vibration in Android notification settings."
-                : "Show a notification for incoming transfer requests."
+              Platform.isTV
+                ? "Show alerts for incoming file transfers."
+                : Platform.OS === "android"
+                  ? "Show sharing alerts. Manage alert sounds and vibration in Android notification settings."
+                  : "Show a notification for incoming transfer requests."
             }
             value={enableNotifications}
             onValueChange={(value) =>
@@ -564,8 +691,16 @@ export const SettingsScreen = ({
               <View style={[S.divider, { backgroundColor: colors.border }]} />
               <SettingRow
                 icon={Volume2}
-                title={Platform.isTV ? "Remote navigation sounds" : "In-app touch sounds"}
-                description={Platform.isTV ? "Play Android navigation sounds when using the remote." : "Play Android's touch sound for buttons and navigation."}
+                title={
+                  Platform.isTV
+                    ? "Remote navigation sounds"
+                    : "In-app touch sounds"
+                }
+                description={
+                  Platform.isTV
+                    ? "Play Android navigation sounds when using the remote."
+                    : "Play Android's touch sound for buttons and navigation."
+                }
                 value={touchSounds}
                 onValueChange={(value) =>
                   void updateSettings("touchSounds", value)
@@ -582,10 +717,22 @@ export const SettingsScreen = ({
         </Text>
         <GlassCard padding={0}>
           <View style={S.settingRow}>
-            <View style={[S.iconBox, { backgroundColor: colors.accentHighlight }]}><ShieldCheck size={18} color={colors.accentLight} /></View>
+            <View
+              style={[S.iconBox, { backgroundColor: colors.accentHighlight }]}
+            >
+              <ShieldCheck size={18} color={colors.accentLight} />
+            </View>
             <View style={S.settingCopy}>
-              <Text style={[S.settingTitle, { color: colors.textPrimary }]}>Trusted senders</Text>
-              <Text style={[S.settingDescription, { color: colors.textSecondary }]}>On Android, choose Accept &amp; always allow on a verified incoming transfer. Remove the sender from Saved devices to revoke automatic receiving.</Text>
+              <Text style={[S.settingTitle, { color: colors.textPrimary }]}>
+                Trusted senders
+              </Text>
+              <Text
+                style={[S.settingDescription, { color: colors.textSecondary }]}
+              >
+                On Android, choose Accept &amp; always allow on a verified
+                incoming transfer. Remove the sender from Saved devices to
+                revoke automatic receiving.
+              </Text>
             </View>
           </View>
           <View style={[S.divider, { backgroundColor: colors.border }]} />
@@ -606,42 +753,59 @@ export const SettingsScreen = ({
           PRIVACY & SECURITY
         </Text>
         <GlassCard padding={0}>
-          {!Platform.isTV && <>
-          <SettingRow
-            icon={ShieldCheck}
-            title="App lock"
-            description="Require your device screen lock to open the app."
-            value={biometricLockEnabled}
-            onValueChange={(enabled) => void changeAppLock(enabled)}
-            disabled={isAuthenticating}
-          />
-          <View style={[S.divider, { backgroundColor: colors.border }]} />
-          <SettingRow
-            icon={LockKeyhole}
-            title="Encrypted sharing"
-            description="Coming in a future update. For now, share only with people you trust."
-            value={false}
-            onValueChange={() => {}}
-            disabled
-          />
-          <View style={[S.divider, { backgroundColor: colors.border }]} />
-          </>}
+          {!Platform.isTV && (
+            <>
+              <SettingRow
+                icon={ShieldCheck}
+                title="App lock"
+                description="Require your device screen lock to open the app."
+                value={biometricLockEnabled}
+                onValueChange={(enabled) => void changeAppLock(enabled)}
+                disabled={isAuthenticating}
+              />
+              <View style={[S.divider, { backgroundColor: colors.border }]} />
+              <SettingRow
+                icon={LockKeyhole}
+                title="Encrypted sharing"
+                description="Coming in a future update. For now, share only with people you trust."
+                value={false}
+                onValueChange={() => {}}
+                disabled
+              />
+              <View style={[S.divider, { backgroundColor: colors.border }]} />
+            </>
+          )}
           {Platform.isTV ? (
             <View style={S.settingRow}>
-              <View style={[S.iconBox, { backgroundColor: colors.successMuted }]}><ShieldCheck size={18} color={colors.success} /></View>
+              <View
+                style={[S.iconBox, { backgroundColor: colors.successMuted }]}
+              >
+                <ShieldCheck size={18} color={colors.success} />
+              </View>
               <View style={S.settingCopy}>
-                <Text style={[S.settingTitle, { color: colors.textPrimary }]}>File integrity checks</Text>
-                <Text style={[S.settingDescription, { color: colors.textSecondary }]}>Always on. CrossBeam verifies received files.</Text>
+                <Text style={[S.settingTitle, { color: colors.textPrimary }]}>
+                  File integrity checks
+                </Text>
+                <Text
+                  style={[
+                    S.settingDescription,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  Always on. CrossBeam verifies received files.
+                </Text>
               </View>
             </View>
-          ) : <SettingRow
-            icon={ShieldCheck}
-            title="Check received files"
-            description="CrossBeam checks every file for damage. This is always on."
-            value
-            onValueChange={() => {}}
-            disabled
-          />}
+          ) : (
+            <SettingRow
+              icon={ShieldCheck}
+              title="Check received files"
+              description="CrossBeam checks every file for damage. This is always on."
+              value
+              onValueChange={() => {}}
+              disabled
+            />
+          )}
         </GlassCard>
       </View>
 

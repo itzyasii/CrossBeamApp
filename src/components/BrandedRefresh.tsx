@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -25,7 +31,9 @@ export function useBrandedRefresh(onRefresh: () => void | Promise<void>) {
 
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; };
+    return () => {
+      mounted.current = false;
+    };
   }, []);
 
   const refresh = useCallback(async () => {
@@ -35,7 +43,10 @@ export function useBrandedRefresh(onRefresh: () => void | Promise<void>) {
     setRefreshing(true);
     const minimum = new Promise<void>((resolve) => setTimeout(resolve, 900));
     try {
-      await Promise.all([Promise.resolve().then(() => callback.current()), minimum]);
+      await Promise.all([
+        Promise.resolve().then(() => callback.current()),
+        minimum,
+      ]);
     } catch (error) {
       console.warn("[Refresh] Refresh failed", error);
       await minimum;
@@ -66,7 +77,11 @@ export function useBrandedRefresh(onRefresh: () => void | Promise<void>) {
         armed.current = ready;
       })
       .onEnd((event) => {
-        if (eligible.current && event.translationY >= PULL_THRESHOLD && !running.current) {
+        if (
+          eligible.current &&
+          event.translationY >= PULL_THRESHOLD &&
+          !running.current
+        ) {
           void refresh();
         }
       })
@@ -80,49 +95,122 @@ export function useBrandedRefresh(onRefresh: () => void | Promise<void>) {
 
   return {
     gesture,
-    scrollProps: Platform.isTV ? {} : {
-      scrollEventThrottle: 16,
-      onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-        atTop.current = event.nativeEvent.contentOffset.y <= 1;
-      },
-    },
-    indicator: !Platform.isTV && (refreshing || distance > PULL_START)
-      ? <BrandedRefreshIndicator refreshing={refreshing} distance={distance} />
-      : null,
+    scrollProps: Platform.isTV
+      ? {}
+      : {
+          scrollEventThrottle: 16,
+          onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+            atTop.current = event.nativeEvent.contentOffset.y <= 1;
+          },
+        },
+    indicator:
+      !Platform.isTV && (refreshing || distance > PULL_START) ? (
+        <BrandedRefreshIndicator refreshing={refreshing} distance={distance} />
+      ) : null,
   };
 }
 
-export function BrandedRefreshGesture({ gesture, children }: {
+export function BrandedRefreshGesture({
+  gesture,
+  children,
+}: {
   gesture: ReturnType<typeof useBrandedRefresh>["gesture"];
   children: React.ReactElement;
 }) {
-  return Platform.isTV ? children : <GestureDetector gesture={gesture}>{children}</GestureDetector>;
+  return Platform.isTV ? (
+    children
+  ) : (
+    <GestureDetector gesture={gesture}>{children}</GestureDetector>
+  );
 }
 
-function BrandedRefreshIndicator({ refreshing, distance }: { refreshing: boolean; distance: number }) {
+function BrandedRefreshIndicator({
+  refreshing,
+  distance,
+}: {
+  refreshing: boolean;
+  distance: number;
+}) {
   const { colors } = useTheme();
   const progress = refreshing ? 1 : Math.min(distance / PULL_THRESHOLD, 1);
   const ready = progress >= 1;
   return (
-    <View pointerEvents="none" style={[styles.overlay, { transform: [{ translateY: refreshing ? 0 : Math.min(distance * 0.22, 22) }] }]}>
-      <View accessibilityLiveRegion="polite" style={[styles.pill, {
-        backgroundColor: colors.backgroundElevated, borderColor: ready ? colors.accentLight : colors.borderStrong,
-      }]}>
+    <View
+      pointerEvents="none"
+      style={[
+        styles.overlay,
+        {
+          transform: [
+            { translateY: refreshing ? 0 : Math.min(distance * 0.22, 22) },
+          ],
+        },
+      ]}
+    >
+      <View
+        accessibilityLiveRegion="polite"
+        style={[
+          styles.pill,
+          {
+            backgroundColor: colors.backgroundElevated,
+            borderColor: ready ? colors.accentLight : colors.borderStrong,
+          },
+        ]}
+      >
         <CrossBeamActivity size={30} active={refreshing} />
         <View style={styles.copy}>
-          <Text style={[styles.label, { color: colors.textPrimary }]}>{refreshing ? "Refreshing…" : ready ? "Release to refresh" : "Pull to refresh"}</Text>
-          {!refreshing && <View style={[styles.track, { backgroundColor: colors.surfaceHover }]}><View style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: colors.accentLight }]} /></View>}
+          <Text style={[styles.label, { color: colors.textPrimary }]}>
+            {refreshing
+              ? "Refreshing…"
+              : ready
+                ? "Release to refresh"
+                : "Pull to refresh"}
+          </Text>
+          {!refreshing && (
+            <View
+              style={[styles.track, { backgroundColor: colors.surfaceHover }]}
+            >
+              <View
+                style={[
+                  styles.fill,
+                  {
+                    width: `${progress * 100}%`,
+                    backgroundColor: colors.accentLight,
+                  },
+                ]}
+              />
+            </View>
+          )}
         </View>
-        {!refreshing && (ready ? <Check size={18} color={colors.accentLight} /> : <ArrowDown size={18} color={colors.textSecondary} />)}
+        {!refreshing &&
+          (ready ? (
+            <Check size={18} color={colors.accentLight} />
+          ) : (
+            <ArrowDown size={18} color={colors.textSecondary} />
+          ))}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: { position: "absolute", top: 8, left: 0, right: 0, alignItems: "center", zIndex: 20 },
-  pill: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1,
-    borderRadius: 24, paddingVertical: 8, paddingHorizontal: 12, elevation: 4 },
+  overlay: {
+    position: "absolute",
+    top: 8,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    zIndex: 20,
+  },
+  pill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 24,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    elevation: 4,
+  },
   copy: { gap: 4 },
   track: { height: 3, borderRadius: 2, overflow: "hidden" },
   fill: { height: 3, borderRadius: 2 },

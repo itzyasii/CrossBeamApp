@@ -151,7 +151,11 @@ export type CrossBeamNativeModule = {
   getNativeActiveReceiptIds?(): Promise<string[]>;
   getPendingIncomingRequests?(): Promise<NativeIncomingTransferRequest[]>;
   isIncomingPending?(id: string): Promise<boolean>;
-  getAlwaysReady?(): Promise<{ enabled: boolean; running: boolean; startOnBoot?: boolean }>;
+  getAlwaysReady?(): Promise<{
+    enabled: boolean;
+    running: boolean;
+    startOnBoot?: boolean;
+  }>;
   setAlwaysReadyBoot?(enabled: boolean): Promise<void>;
   setAlwaysReady?(enabled: boolean, databasePath: string): Promise<boolean>;
   startDiscovery(): Promise<void>;

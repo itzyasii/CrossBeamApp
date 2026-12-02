@@ -99,7 +99,8 @@ export const useDeviceDiscovery = (enabled = true) => {
         const result = mergeDiscoveredDevices(
           await discoverNearbyDevices(),
         ).map((device) => describeRoute(device, routeType));
-        if (generation !== discoveryGeneration.current || !enabledRef.current) return;
+        if (generation !== discoveryGeneration.current || !enabledRef.current)
+          return;
         setDevices(result);
         setLastRefreshAt(Date.now());
         setDiscoveryProblem(
@@ -177,7 +178,12 @@ export const useDeviceDiscovery = (enabled = true) => {
     };
   }, [enabled]);
 
-  useEffect(() => () => { void stopNearbyDiscovery().catch(() => {}); }, []);
+  useEffect(
+    () => () => {
+      void stopNearbyDiscovery().catch(() => {});
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!enabled) return;

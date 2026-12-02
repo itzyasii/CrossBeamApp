@@ -73,7 +73,11 @@ export function friendlyErrorMessage(
     return "Allow nearby access in Settings.";
   }
   if (context === "discovery") {
-    if (/native.*(unavailable|not installed)|unavailable in this runtime/.test(message))
+    if (
+      /native.*(unavailable|not installed)|unavailable in this runtime/.test(
+        message,
+      )
+    )
       return "Nearby sharing is unavailable in this build. Install the latest CrossBeam APK.";
     if (/address already in use|eaddrinuse|bind failed/.test(message))
       return "Discovery port is busy. Restart CrossBeam and try again.";

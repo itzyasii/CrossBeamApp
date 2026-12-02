@@ -170,8 +170,8 @@ class StorageServiceImpl {
               ? Boolean(settings.profileSetupComplete)
               : Boolean(
                   settings.profileName?.trim() ||
-                    settings.profilePhotoUri ||
-                    settings.profileVisible,
+                  settings.profilePhotoUri ||
+                  settings.profileVisible,
                 ),
       };
     } catch (error) {

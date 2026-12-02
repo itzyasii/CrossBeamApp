@@ -7,5 +7,7 @@ export function reportTvActivity() {
 
 export function subscribeTvActivity(listener: () => void): () => void {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }

@@ -35,7 +35,8 @@ export const useTransferManager = (
     );
   const saveJobs = (updates: TransferJob[], deletedId?: string) => {
     historyWrites.current = historyWrites.current.then(async () => {
-      for (const job of updates) if (!nativeOwned.has(job.id)) await saveTransferHistory(job);
+      for (const job of updates)
+        if (!nativeOwned.has(job.id)) await saveTransferHistory(job);
       if (deletedId) await deleteTransferHistory(deletedId);
     });
     return historyWrites.current;
@@ -61,7 +62,10 @@ export const useTransferManager = (
   useEffect(() => {
     if (!loadStoredHistory || historyLoaded.current) return;
     let mounted = true;
-    void Promise.all([getTransferHistory(), nativeCrossBeam.getNativeActiveReceiptIds()]).then(([history, activeIds]) => {
+    void Promise.all([
+      getTransferHistory(),
+      nativeCrossBeam.getNativeActiveReceiptIds(),
+    ]).then(([history, activeIds]) => {
       if (!mounted) return;
       historyLoaded.current = true;
       const interrupted: TransferJob[] = [];
@@ -124,7 +128,8 @@ export const useTransferManager = (
         else nativeOwned.delete(event.transferId);
         const existing = jobs.get(event.transferId);
         const peerName =
-          event.peerName ?? incomingNames.get(event.transferId) ??
+          event.peerName ??
+          incomingNames.get(event.transferId) ??
           knownDevicesRef.current.find((device) => device.id === event.peerId)
             ?.name ??
           event.peerId;
@@ -164,7 +169,11 @@ export const useTransferManager = (
       void getTransferHistory().then((history) => {
         for (const job of history) {
           const existing = jobs.get(job.id);
-          if (!existing || (nativeOwned.has(job.id) && job.updatedAt > existing.updatedAt)) jobs.set(job.id, job);
+          if (
+            !existing ||
+            (nativeOwned.has(job.id) && job.updatedAt > existing.updatedAt)
+          )
+            jobs.set(job.id, job);
         }
         publishJobs();
       });
@@ -257,7 +266,9 @@ export const useTransferManager = (
     // Failed native jobs retain their source files in History for Retry.
     if (!retryJob) {
       const submitted = new Set(files.map((file) => file.id));
-      setSelectedFiles((current) => current.filter((file) => !submitted.has(file.id)));
+      setSelectedFiles((current) =>
+        current.filter((file) => !submitted.has(file.id)),
+      );
     }
 
     const updateRetryFailure = async (message: string) => {

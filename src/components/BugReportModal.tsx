@@ -18,7 +18,11 @@ export const REPORT_TYPES = [
 ] as const;
 type ReportType = (typeof REPORT_TYPES)[number];
 
-export function buildBugReport(type: ReportType, version: string, build: string | null) {
+export function buildBugReport(
+  type: ReportType,
+  version: string,
+  build: string | null,
+) {
   const subject = `[CrossBeam ${version}] Bug report: ${type}`;
   const body = [
     "Describe what happened:",
@@ -40,15 +44,23 @@ export function buildBugReport(type: ReportType, version: string, build: string 
   };
 }
 
-export function BugReportModal({ visible, onClose, fallbackVersion }: {
-  visible: boolean; onClose: () => void; fallbackVersion: string;
+export function BugReportModal({
+  visible,
+  onClose,
+  fallbackVersion,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  fallbackVersion: string;
 }) {
   const { colors } = useTheme();
   const [selected, setSelected] = useState<ReportType | null>(null);
   const [opening, setOpening] = useState(false);
   const [failed, setFailed] = useState(false);
   const version = Application.nativeApplicationVersion ?? fallbackVersion;
-  const report = selected ? buildBugReport(selected, version, Application.nativeBuildVersion) : null;
+  const report = selected
+    ? buildBugReport(selected, version, Application.nativeBuildVersion)
+    : null;
 
   const close = () => {
     setSelected(null);
@@ -72,7 +84,9 @@ export function BugReportModal({ visible, onClose, fallbackVersion }: {
   const copyReport = async () => {
     if (!report) return;
     try {
-      await Clipboard.setStringAsync(`To: ${BUG_REPORT_EMAIL}\nSubject: ${report.subject}\n\n${report.body}`);
+      await Clipboard.setStringAsync(
+        `To: ${BUG_REPORT_EMAIL}\nSubject: ${report.subject}\n\n${report.body}`,
+      );
       Alert.alert("Report copied", "Paste it into your email app to send.");
     } catch {
       Alert.alert("Couldn't copy report", `Email ${BUG_REPORT_EMAIL} instead.`);
@@ -80,49 +94,104 @@ export function BugReportModal({ visible, onClose, fallbackVersion }: {
   };
 
   return (
-    <AppModal visible={visible} onClose={close} title="Report a bug" icon={Bug}
-      subtitle={`CrossBeam ${version}`} preferCloseFocus={false}
+    <AppModal
+      visible={visible}
+      onClose={close}
+      title="Report a bug"
+      icon={Bug}
+      subtitle={`CrossBeam ${version}`}
+      preferCloseFocus={false}
       footer={
-          <FocusablePressable disabled={!report || opening} onPress={openMail}
-            style={[S.send, { backgroundColor: colors.accent, opacity: !report || opening ? 0.5 : 1 }]}
-            focusedStyle={{ borderColor: colors.textPrimary, borderWidth: 3 }}>
-            <Mail size={20} color="#FFFFFF" />
-            <Text style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 16 }}>{opening ? "Opening…" : "Open email app"}</Text>
+        <FocusablePressable
+          disabled={!report || opening}
+          onPress={openMail}
+          style={[
+            S.send,
+            {
+              backgroundColor: colors.accent,
+              opacity: !report || opening ? 0.5 : 1,
+            },
+          ]}
+          focusedStyle={{ borderColor: colors.textPrimary, borderWidth: 3 }}
+        >
+          <Mail size={20} color="#FFFFFF" />
+          <Text style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 16 }}>
+            {opening ? "Opening…" : "Open email app"}
+          </Text>
+        </FocusablePressable>
+      }
+    >
+      <Text style={{ color: colors.textSecondary }}>
+        Choose the type of problem you experienced.
+      </Text>
+      <View style={Platform.isTV ? S.tvOptions : S.options}>
+        {REPORT_TYPES.map((type, index) => (
+          <FocusablePressable
+            key={type}
+            hasTVPreferredFocus={Platform.isTV && index === 0}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected === type }}
+            onPress={() => {
+              setSelected(type);
+              setFailed(false);
+            }}
+            style={[
+              S.option,
+              {
+                borderColor: selected === type ? colors.accent : colors.border,
+                backgroundColor:
+                  selected === type ? colors.accentHighlight : colors.surface,
+              },
+            ]}
+            focusedStyle={{ borderColor: colors.accentLight, borderWidth: 3 }}
+          >
+            <Text
+              style={{
+                color: colors.textPrimary,
+                fontSize: 15,
+                fontWeight: "600",
+              }}
+            >
+              {type}
+            </Text>
           </FocusablePressable>
-      }>
-            <Text style={{ color: colors.textSecondary }}>Choose the type of problem you experienced.</Text>
-            <View style={Platform.isTV ? S.tvOptions : S.options}>
-              {REPORT_TYPES.map((type, index) => (
-                <FocusablePressable key={type} hasTVPreferredFocus={Platform.isTV && index === 0}
-                  accessibilityRole="radio" accessibilityState={{ checked: selected === type }}
-                  onPress={() => { setSelected(type); setFailed(false); }}
-                  style={[S.option, { borderColor: selected === type ? colors.accent : colors.border,
-                    backgroundColor: selected === type ? colors.accentHighlight : colors.surface }]}
-                  focusedStyle={{ borderColor: colors.accentLight, borderWidth: 3 }}>
-                  <Text style={{ color: colors.textPrimary, fontSize: 15, fontWeight: "600" }}>{type}</Text>
-                </FocusablePressable>
-              ))}
-            </View>
-            {report && (
-              <>
-                <Text selectable style={{ color: colors.textSecondary }}>Subject: {report.subject}</Text>
-                {Platform.isTV && (
-                  <View style={S.qrRow}>
-                    <View style={S.qr}><QRCode value={report.url} size={148} /></View>
-                    <Text style={{ flex: 1, color: colors.textSecondary }}>Scan with your phone to open a prepared email.</Text>
-                  </View>
-                )}
-              </>
-            )}
-            {failed && (
-              <View style={{ gap: 8 }}>
-                <Text style={{ color: colors.textPrimary }}>No email app could be opened. Copy the report and send it to {BUG_REPORT_EMAIL}.</Text>
-                <FocusablePressable onPress={copyReport} style={[S.option, { borderColor: colors.borderStrong }]}>
-                  <Text style={{ color: colors.textPrimary }}>Copy report</Text>
-                </FocusablePressable>
+        ))}
+      </View>
+      {report && (
+        <>
+          <Text selectable style={{ color: colors.textSecondary }}>
+            Subject: {report.subject}
+          </Text>
+          {Platform.isTV && (
+            <View style={S.qrRow}>
+              <View style={S.qr}>
+                <QRCode value={report.url} size={148} />
               </View>
-            )}
-            <Text style={{ color: colors.textMuted, fontSize: 12 }}>Only app version, build and platform details are prefilled. You review and send the email yourself.</Text>
+              <Text style={{ flex: 1, color: colors.textSecondary }}>
+                Scan with your phone to open a prepared email.
+              </Text>
+            </View>
+          )}
+        </>
+      )}
+      {failed && (
+        <View style={{ gap: 8 }}>
+          <Text style={{ color: colors.textPrimary }}>
+            No email app could be opened. Copy the report and send it to{" "}
+            {BUG_REPORT_EMAIL}.
+          </Text>
+          <FocusablePressable
+            onPress={copyReport}
+            style={[S.option, { borderColor: colors.borderStrong }]}
+          >
+            <Text style={{ color: colors.textPrimary }}>Copy report</Text>
+          </FocusablePressable>
+        </View>
+      )}
+      <Text style={{ color: colors.textMuted, fontSize: 12 }}>
+        Only app version, build and platform details are prefilled. You review
+        and send the email yourself.
+      </Text>
     </AppModal>
   );
 }
@@ -130,8 +199,24 @@ export function BugReportModal({ visible, onClose, fallbackVersion }: {
 const S = StyleSheet.create({
   options: { gap: 8 },
   tvOptions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  option: { minHeight: 46, borderWidth: 3, borderRadius: 12, justifyContent: "center", paddingHorizontal: 12, paddingVertical: 8 },
-  send: { minHeight: 50, borderWidth: 3, borderColor: "transparent", borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  option: {
+    minHeight: 46,
+    borderWidth: 3,
+    borderRadius: 12,
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  send: {
+    minHeight: 50,
+    borderWidth: 3,
+    borderColor: "transparent",
+    borderRadius: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
   qrRow: { flexDirection: "row", alignItems: "center", gap: 16 },
   qr: { backgroundColor: "#FFFFFF", padding: 10, borderRadius: 8 },
 });

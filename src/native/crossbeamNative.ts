@@ -96,17 +96,28 @@ export const nativeCrossBeam = {
   async isIncomingPending(id: string): Promise<boolean> {
     return (await CrossBeamNative?.isIncomingPending?.(id)) ?? true;
   },
-  async getAlwaysReady(): Promise<{ enabled: boolean; running: boolean; startOnBoot?: boolean }> {
-    return (await CrossBeamNative?.getAlwaysReady?.()) ?? { enabled: false, running: false };
+  async getAlwaysReady(): Promise<{
+    enabled: boolean;
+    running: boolean;
+    startOnBoot?: boolean;
+  }> {
+    return (
+      (await CrossBeamNative?.getAlwaysReady?.()) ?? {
+        enabled: false,
+        running: false,
+      }
+    );
   },
 
   async setAlwaysReadyBoot(enabled: boolean): Promise<void> {
-    if (!CrossBeamNative?.setAlwaysReadyBoot) throw new Error("Boot startup requires the updated Android build.");
+    if (!CrossBeamNative?.setAlwaysReadyBoot)
+      throw new Error("Boot startup requires the updated Android build.");
     await CrossBeamNative.setAlwaysReadyBoot(enabled);
   },
 
   async setAlwaysReady(enabled: boolean, databasePath: string): Promise<void> {
-    if (!CrossBeamNative?.setAlwaysReady) throw new Error("Always Ready requires the updated Android build.");
+    if (!CrossBeamNative?.setAlwaysReady)
+      throw new Error("Always Ready requires the updated Android build.");
     await CrossBeamNative.setAlwaysReady(enabled, databasePath);
   },
 
@@ -140,7 +151,8 @@ export const nativeCrossBeam = {
     photoUri: string | null,
     visible: boolean,
   ): Promise<void> {
-    if (!CrossBeamNative?.setDeviceProfile || !this.isRuntimeSupported()) return;
+    if (!CrossBeamNative?.setDeviceProfile || !this.isRuntimeSupported())
+      return;
     await CrossBeamNative.setDeviceProfile(name, photoUri, visible);
   },
 

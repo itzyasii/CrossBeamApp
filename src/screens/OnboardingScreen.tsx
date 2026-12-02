@@ -1,8 +1,32 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, Keyboard, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import {
+  Alert,
+  Keyboard,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { ArrowRight, ArrowLeft, Smartphone, Download, ScanLine, Bookmark, History, Tv, ShieldCheck, UserRound, Wifi, Bell } from "lucide-react-native";
+import {
+  ArrowRight,
+  ArrowLeft,
+  Smartphone,
+  Download,
+  ScanLine,
+  Bookmark,
+  History,
+  Tv,
+  ShieldCheck,
+  UserRound,
+  Wifi,
+  Bell,
+} from "lucide-react-native";
 import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
 import { useMotion } from "@/theme/motion";
 import { LinearGradient } from "expo-linear-gradient";
@@ -17,32 +41,108 @@ import { useTheme } from "@/hooks/useTheme";
 import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
 
 const mobileSteps = [
-  { title: "From your phone to the big screen.", subtitle: "Beam files to your TV or another Android phone. No cloud needed.", features: [
-    { icon: Tv, title: "Phone to TV", detail: "Send photos, videos and files to Android TV or Google TV." },
-    { icon: Smartphone, title: "Phone to phone", detail: "Send and receive files directly between Android phones." },
-  ] },
-  { title: "Connect in seconds.", subtitle: "Find nearby phones and TVs, or pair using a QR code.", features: [
-    { icon: ScanLine, title: "Scan to pair", detail: "Scan the code on your TV or another phone." },
-    { icon: Bookmark, title: "Save familiar devices", detail: "Save your TV and familiar phones for quick access." },
-    { icon: History, title: "Find your transfers", detail: "Track progress and find received files." },
-  ] },
+  {
+    title: "From your phone to the big screen.",
+    subtitle:
+      "Beam files to your TV or another Android phone. No cloud needed.",
+    features: [
+      {
+        icon: Tv,
+        title: "Phone to TV",
+        detail: "Send photos, videos and files to Android TV or Google TV.",
+      },
+      {
+        icon: Smartphone,
+        title: "Phone to phone",
+        detail: "Send and receive files directly between Android phones.",
+      },
+    ],
+  },
+  {
+    title: "Connect in seconds.",
+    subtitle: "Find nearby phones and TVs, or pair using a QR code.",
+    features: [
+      {
+        icon: ScanLine,
+        title: "Scan to pair",
+        detail: "Scan the code on your TV or another phone.",
+      },
+      {
+        icon: Bookmark,
+        title: "Save familiar devices",
+        detail: "Save your TV and familiar phones for quick access.",
+      },
+      {
+        icon: History,
+        title: "Find your transfers",
+        detail: "Track progress and find received files.",
+      },
+    ],
+  },
 ];
 
 const tvSteps = [
-  { title: "Your TV, connected.", subtitle: "Receive files from nearby phones running CrossBeam.", features: [
-    { icon: ScanLine, title: "Pair from your phone", detail: "Scan the pairing code on the TV Home screen using CrossBeam." },
-    { icon: Download, title: "Receive files", detail: "Accept an incoming request with your remote." },
-  ] },
-  { title: "Simple by design.", subtitle: "Navigate with your remote, without leaving your local network.", features: [
-    { icon: Tv, title: "Ready to receive", detail: "Keep CrossBeam open. The pairing code can be hidden and revealed anytime." },
-    { icon: History, title: "Your received files", detail: "Find completed transfers in History and open compatible files." },
-    { icon: ShieldCheck, title: "You're in control", detail: "Manage TV receiving preferences in Settings." },
-  ] },
-  { title: "Ready, even when you’re away.", subtitle: "Receive files while using other apps on this TV. Optional, and you can turn it off in Settings.", features: [
-    { icon: Wifi, title: "Stay discoverable", detail: "Keep this TV available on your local network." },
-    { icon: ShieldCheck, title: "Trusted senders", detail: "Automatically receive from devices you have authorized." },
-    { icon: Bell, title: "Transfer notifications", detail: "See requests and progress where supported by your TV." },
-  ] },
+  {
+    title: "Your TV, connected.",
+    subtitle: "Receive files from nearby phones running CrossBeam.",
+    features: [
+      {
+        icon: ScanLine,
+        title: "Pair from your phone",
+        detail: "Scan the pairing code on the TV Home screen using CrossBeam.",
+      },
+      {
+        icon: Download,
+        title: "Receive files",
+        detail: "Accept an incoming request with your remote.",
+      },
+    ],
+  },
+  {
+    title: "Simple by design.",
+    subtitle: "Navigate with your remote, without leaving your local network.",
+    features: [
+      {
+        icon: Tv,
+        title: "Ready to receive",
+        detail:
+          "Keep CrossBeam open. The pairing code can be hidden and revealed anytime.",
+      },
+      {
+        icon: History,
+        title: "Your received files",
+        detail:
+          "Find completed transfers in History and open compatible files.",
+      },
+      {
+        icon: ShieldCheck,
+        title: "You're in control",
+        detail: "Manage TV receiving preferences in Settings.",
+      },
+    ],
+  },
+  {
+    title: "Ready, even when you’re away.",
+    subtitle:
+      "Receive files while using other apps on this TV. Optional, and you can turn it off in Settings.",
+    features: [
+      {
+        icon: Wifi,
+        title: "Stay discoverable",
+        detail: "Keep this TV available on your local network.",
+      },
+      {
+        icon: ShieldCheck,
+        title: "Trusted senders",
+        detail: "Automatically receive from devices you have authorized.",
+      },
+      {
+        icon: Bell,
+        title: "Transfer notifications",
+        detail: "See requests and progress where supported by your TV.",
+      },
+    ],
+  },
 ];
 
 export const OnboardingScreen = () => {
@@ -71,7 +171,6 @@ export const OnboardingScreen = () => {
   const readyStep = Platform.isTV && step === 2;
   const compact = !Platform.isTV && !wide;
 
-
   const finish = async (skip = false) => {
     if (savingRef.current) return;
     savingRef.current = true;
@@ -86,7 +185,10 @@ export const OnboardingScreen = () => {
       });
     } catch (error) {
       console.error("[Onboarding] Could not save device profile:", error);
-      Alert.alert("Couldn't complete setup", "Please try again. You can skip profile setup.");
+      Alert.alert(
+        "Couldn't complete setup",
+        "Please try again. You can skip profile setup.",
+      );
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -107,7 +209,14 @@ export const OnboardingScreen = () => {
   }, [width]);
 
   const navigate = (next: number) => {
-    if (savingRef.current || next < 0 || next > steps.length || next === stepRef.current || pendingStep.current !== null) return;
+    if (
+      savingRef.current ||
+      next < 0 ||
+      next > steps.length ||
+      next === stepRef.current ||
+      pendingStep.current !== null
+    )
+      return;
     Keyboard.dismiss();
     if (Platform.isTV) {
       commitStep(next);
@@ -131,35 +240,169 @@ export const OnboardingScreen = () => {
     const page = steps[index];
     const welcome = compact && index === 0;
     return (
-      <Animated.View entering={Platform.isTV ? FadeInDown.duration(240).reduceMotion(ReduceMotion.System) : undefined} style={[S.page, wide && S.widePage, compact && S.compactPage]}>
-          <View style={[S.intro, wide && S.wideColumn, compact && S.compactIntro]}>
-            {welcome && <View accessibilityLabel="CrossBeam phone to TV sharing" style={[S.welcomeMark, { backgroundColor: colors.accentHighlight, borderColor: colors.border }]}>
-              <Smartphone size={32} color={colors.textPrimary} strokeWidth={1.7} />
-              <CrossBeamActivity size={height < 650 ? 44 : 56} repeat={index === step} mode="sending" />
+      <Animated.View
+        entering={
+          Platform.isTV
+            ? FadeInDown.duration(240).reduceMotion(ReduceMotion.System)
+            : undefined
+        }
+        style={[S.page, wide && S.widePage, compact && S.compactPage]}
+      >
+        <View
+          style={[S.intro, wide && S.wideColumn, compact && S.compactIntro]}
+        >
+          {welcome && (
+            <View
+              accessibilityLabel="CrossBeam phone to TV sharing"
+              style={[
+                S.welcomeMark,
+                {
+                  backgroundColor: colors.accentHighlight,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Smartphone
+                size={32}
+                color={colors.textPrimary}
+                strokeWidth={1.7}
+              />
+              <CrossBeamActivity
+                size={height < 650 ? 44 : 56}
+                repeat={index === step}
+                mode="sending"
+              />
               <Tv size={48} color={colors.accentLight} strokeWidth={1.7} />
-            </View>}
-            {!welcome && (profileStep ? (!compact && <View style={[S.profileIcon, { backgroundColor: colors.accentHighlight }]}><UserRound size={34} color={colors.accentLight} /></View>) : <CrossBeamActivity size={wide ? 90 : 72} repeat={index === step} mode={index === 0 ? "sending" : "waiting"} />)}
-            <Text style={[S.eyebrow, { color: colors.accentLight }]}>{profileStep ? "OPTIONAL SETUP" : index === 0 ? "WELCOME TO CROSSBEAM" : Platform.isTV && index === 2 ? "ALWAYS READY" : "QUICK GUIDE"}</Text>
-            <Text accessibilityRole="header" style={[S.title, { color: colors.textPrimary }, (wide || compact) && { textAlign: "left" }, compact && S.compactTitle, welcome && S.welcomeTitle]}>{profileStep ? compact ? "Your device." : "Make this device yours." : page.title}</Text>
-            <Text style={[S.subtitle, { color: colors.textSecondary }, (wide || compact) && { textAlign: "left" }, compact && S.compactSubtitle]}>{profileStep ? Platform.isTV ? "Give your TV a recognizable name, or use its default name. Change it anytime in Settings." : "Add a name or photo, or skip for now." : page.subtitle}</Text>
-          </View>
-          {profileStep ? (
-            compact ? <ProfileEditor compact name={name} photoUri={photoUri} visible={visible} onNameChange={setName} onPhotoChange={setPhotoUri} onVisibilityChange={setVisible} /> : <GlassCard padding={SPACING.lg} style={wide ? S.wideColumn : undefined}>
-              <ProfileEditor name={name} photoUri={photoUri} visible={visible} onNameChange={setName} onPhotoChange={setPhotoUri} onVisibilityChange={setVisible} />
-            </GlassCard>
-          ) : (
-            <View style={[S.features, wide && S.wideColumn, compact && S.compactFeatures]}>
-              {page.features.map(({ icon: Icon, title, detail }) => (
-                <View key={title} style={[S.feature, { backgroundColor: compact ? "transparent" : colors.surface, borderColor: colors.border }, compact && S.compactFeature]}>
-                  <View style={[S.featureIcon, { backgroundColor: colors.accentHighlight }, compact && S.compactFeatureIcon]}><Icon size={23} color={colors.accentLight} /></View>
-                  <View style={S.featureCopy}>
-                    <Text style={[S.featureTitle, { color: colors.textPrimary }]}>{title}</Text>
-                    <Text style={[S.featureDetail, { color: colors.textSecondary }]}>{detail}</Text>
-                  </View>
-                </View>
-              ))}
             </View>
           )}
+          {!welcome &&
+            (profileStep ? (
+              !compact && (
+                <View
+                  style={[
+                    S.profileIcon,
+                    { backgroundColor: colors.accentHighlight },
+                  ]}
+                >
+                  <UserRound size={34} color={colors.accentLight} />
+                </View>
+              )
+            ) : (
+              <CrossBeamActivity
+                size={wide ? 90 : 72}
+                repeat={index === step}
+                mode={index === 0 ? "sending" : "waiting"}
+              />
+            ))}
+          <Text style={[S.eyebrow, { color: colors.accentLight }]}>
+            {profileStep
+              ? "OPTIONAL SETUP"
+              : index === 0
+                ? "WELCOME TO CROSSBEAM"
+                : Platform.isTV && index === 2
+                  ? "ALWAYS READY"
+                  : "QUICK GUIDE"}
+          </Text>
+          <Text
+            accessibilityRole="header"
+            style={[
+              S.title,
+              { color: colors.textPrimary },
+              (wide || compact) && { textAlign: "left" },
+              compact && S.compactTitle,
+              welcome && S.welcomeTitle,
+            ]}
+          >
+            {profileStep
+              ? compact
+                ? "Your device."
+                : "Make this device yours."
+              : page.title}
+          </Text>
+          <Text
+            style={[
+              S.subtitle,
+              { color: colors.textSecondary },
+              (wide || compact) && { textAlign: "left" },
+              compact && S.compactSubtitle,
+            ]}
+          >
+            {profileStep
+              ? Platform.isTV
+                ? "Give your TV a recognizable name, or use its default name. Change it anytime in Settings."
+                : "Add a name or photo, or skip for now."
+              : page.subtitle}
+          </Text>
+        </View>
+        {profileStep ? (
+          compact ? (
+            <ProfileEditor
+              compact
+              name={name}
+              photoUri={photoUri}
+              visible={visible}
+              onNameChange={setName}
+              onPhotoChange={setPhotoUri}
+              onVisibilityChange={setVisible}
+            />
+          ) : (
+            <GlassCard
+              padding={SPACING.lg}
+              style={wide ? S.wideColumn : undefined}
+            >
+              <ProfileEditor
+                name={name}
+                photoUri={photoUri}
+                visible={visible}
+                onNameChange={setName}
+                onPhotoChange={setPhotoUri}
+                onVisibilityChange={setVisible}
+              />
+            </GlassCard>
+          )
+        ) : (
+          <View
+            style={[
+              S.features,
+              wide && S.wideColumn,
+              compact && S.compactFeatures,
+            ]}
+          >
+            {page.features.map(({ icon: Icon, title, detail }) => (
+              <View
+                key={title}
+                style={[
+                  S.feature,
+                  {
+                    backgroundColor: compact ? "transparent" : colors.surface,
+                    borderColor: colors.border,
+                  },
+                  compact && S.compactFeature,
+                ]}
+              >
+                <View
+                  style={[
+                    S.featureIcon,
+                    { backgroundColor: colors.accentHighlight },
+                    compact && S.compactFeatureIcon,
+                  ]}
+                >
+                  <Icon size={23} color={colors.accentLight} />
+                </View>
+                <View style={S.featureCopy}>
+                  <Text style={[S.featureTitle, { color: colors.textPrimary }]}>
+                    {title}
+                  </Text>
+                  <Text
+                    style={[S.featureDetail, { color: colors.textSecondary }]}
+                  >
+                    {detail}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
       </Animated.View>
     );
   };
@@ -167,15 +410,28 @@ export const OnboardingScreen = () => {
   return (
     <SafeAreaView style={[S.safeArea, { backgroundColor: colors.background }]}>
       <StatusBar style={isDark ? "light" : "dark"} />
-      <LinearGradient pointerEvents="none" colors={[colors.accentHighlight, "transparent"]} style={StyleSheet.absoluteFill} />
+      <LinearGradient
+        pointerEvents="none"
+        colors={[colors.accentHighlight, "transparent"]}
+        style={StyleSheet.absoluteFill}
+      />
       <View style={[S.top, wide && S.wideTop]}>
         <CrossBeamWordmark width={150} />
-        <FocusablePressable accessibilityLabel="Skip onboarding and go to Home" disabled={saving} onPress={() => void finish(true)} style={S.skipButton}>
+        <FocusablePressable
+          accessibilityLabel="Skip onboarding and go to Home"
+          disabled={saving}
+          onPress={() => void finish(true)}
+          style={S.skipButton}
+        >
           <Text style={[S.skipText, { color: colors.accentLight }]}>Skip</Text>
         </FocusablePressable>
       </View>
       {Platform.isTV ? (
-        <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[S.content, S.wideContent]}>
+        <ScrollView
+          ref={scroll}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[S.content, S.wideContent]}
+        >
           <React.Fragment key={step}>{renderPage(step)}</React.Fragment>
         </ScrollView>
       ) : (
@@ -195,7 +451,11 @@ export const OnboardingScreen = () => {
           onScroll={(event) => {
             pagerOffset.current = event.nativeEvent.contentOffset.x;
             const target = pendingStep.current;
-            if (target !== null && Math.abs(pagerOffset.current - target * width) < 1) pendingStep.current = null;
+            if (
+              target !== null &&
+              Math.abs(pagerOffset.current - target * width) < 1
+            )
+              pendingStep.current = null;
           }}
           onScrollBeginDrag={() => {
             pendingStep.current = null;
@@ -206,15 +466,33 @@ export const OnboardingScreen = () => {
             const projected = event.nativeEvent.targetContentOffset?.x;
             if (typeof projected === "number") {
               commitStep(Math.round(projected / width));
-            } else if (Math.abs(offset - Math.round(offset / width) * width) < 1) {
+            } else if (
+              Math.abs(offset - Math.round(offset / width) * width) < 1
+            ) {
               commitStep(Math.round(offset / width));
             }
           }}
           onMomentumScrollEnd={settlePager}
         >
           {Array.from({ length: steps.length + 1 }, (_, index) => (
-            <View key={index} style={{ width, flex: 1 }} accessibilityElementsHidden={index !== step} importantForAccessibility={index === step ? "auto" : "no-hide-descendants"}>
-              <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[S.content, wide && S.wideContent, compact && S.compactContent]}>
+            <View
+              key={index}
+              style={{ width, flex: 1 }}
+              accessibilityElementsHidden={index !== step}
+              importantForAccessibility={
+                index === step ? "auto" : "no-hide-descendants"
+              }
+            >
+              <ScrollView
+                nestedScrollEnabled
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={[
+                  S.content,
+                  wide && S.wideContent,
+                  compact && S.compactContent,
+                ]}
+              >
                 {renderPage(index)}
               </ScrollView>
             </View>
@@ -222,26 +500,93 @@ export const OnboardingScreen = () => {
         </ScrollView>
       )}
 
-      <View style={[S.footer, wide && S.wideTop, Platform.isTV && S.tvFooter, compact && S.mobileFooter]}>
-        <View style={S.dots} accessibilityLabel={`Step ${step + 1} of ${steps.length + 1}`}>
-          {Array.from({ length: steps.length + 1 }, (_, index) => <View key={index} style={[S.dot, { width: step === index ? 24 : 7, backgroundColor: step === index ? colors.accentLight : colors.borderStrong }]} />)}
+      <View
+        style={[
+          S.footer,
+          wide && S.wideTop,
+          Platform.isTV && S.tvFooter,
+          compact && S.mobileFooter,
+        ]}
+      >
+        <View
+          style={S.dots}
+          accessibilityLabel={`Step ${step + 1} of ${steps.length + 1}`}
+        >
+          {Array.from({ length: steps.length + 1 }, (_, index) => (
+            <View
+              key={index}
+              style={[
+                S.dot,
+                {
+                  width: step === index ? 24 : 7,
+                  backgroundColor:
+                    step === index ? colors.accentLight : colors.borderStrong,
+                },
+              ]}
+            />
+          ))}
         </View>
         <View style={[S.actions, !Platform.isTV && S.mobileActions]}>
-          {Platform.isTV && step > 0 && <FocusablePressable accessibilityLabel="Previous step" disabled={saving} onPress={() => navigate(step - 1)} style={[S.back, { backgroundColor: colors.surfaceHover }]}><ArrowLeft size={22} color={colors.textPrimary} /></FocusablePressable>}
-          <FocusablePressable hasTVPreferredFocus disabled={saving} onPress={() => {
-            if (readyStep) setAlwaysReady(true);
-            if (profileStep) {
-              void finish();
-            } else {
-              navigate(step + 1);
-            }
-          }} style={[S.primary, { backgroundColor: colors.accent }]}>
-            <Text style={S.primaryText}>{saving ? "Opening…" : profileStep ? "Get started" : readyStep ? "Enable Always Ready" : "Next"}</Text>
+          {Platform.isTV && step > 0 && (
+            <FocusablePressable
+              accessibilityLabel="Previous step"
+              disabled={saving}
+              onPress={() => navigate(step - 1)}
+              style={[S.back, { backgroundColor: colors.surfaceHover }]}
+            >
+              <ArrowLeft size={22} color={colors.textPrimary} />
+            </FocusablePressable>
+          )}
+          <FocusablePressable
+            hasTVPreferredFocus
+            disabled={saving}
+            onPress={() => {
+              if (readyStep) setAlwaysReady(true);
+              if (profileStep) {
+                void finish();
+              } else {
+                navigate(step + 1);
+              }
+            }}
+            style={[S.primary, { backgroundColor: colors.accent }]}
+          >
+            <Text style={S.primaryText}>
+              {saving
+                ? "Opening…"
+                : profileStep
+                  ? "Get started"
+                  : readyStep
+                    ? "Enable Always Ready"
+                    : "Next"}
+            </Text>
             {!saving && <ArrowRight size={20} color="#FFFFFF" />}
           </FocusablePressable>
         </View>
-        {readyStep && <FocusablePressable disabled={saving} onPress={() => { setAlwaysReady(false); navigate(step + 1); }} style={S.skipButton}><Text style={[S.skipText, { color: colors.textSecondary }]}>Maybe later</Text></FocusablePressable>}
-        {Platform.isTV && profileStep && <FocusablePressable disabled={saving} onPress={() => void finish(true)} style={S.skipButton}><Text style={[S.skipText, { color: colors.textSecondary }]}>Set up later</Text></FocusablePressable>}
+        {readyStep && (
+          <FocusablePressable
+            disabled={saving}
+            onPress={() => {
+              setAlwaysReady(false);
+              navigate(step + 1);
+            }}
+            style={S.skipButton}
+          >
+            <Text style={[S.skipText, { color: colors.textSecondary }]}>
+              Maybe later
+            </Text>
+          </FocusablePressable>
+        )}
+        {Platform.isTV && profileStep && (
+          <FocusablePressable
+            disabled={saving}
+            onPress={() => void finish(true)}
+            style={S.skipButton}
+          >
+            <Text style={[S.skipText, { color: colors.textSecondary }]}>
+              Set up later
+            </Text>
+          </FocusablePressable>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -249,29 +594,89 @@ export const OnboardingScreen = () => {
 
 const S = StyleSheet.create({
   safeArea: { flex: 1 },
-  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 24, paddingVertical: 8 },
+  top: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 24,
+    paddingVertical: 8,
+  },
   wideTop: { paddingHorizontal: 40 },
   pager: { flex: 1 },
-  content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 24, paddingVertical: 12 },
+  content: {
+    flexGrow: 1,
+    justifyContent: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+  },
   wideContent: { paddingHorizontal: 40 },
   page: { gap: 24, width: "100%", maxWidth: 480, alignSelf: "center" },
-  widePage: { flexDirection: "row", alignItems: "center", maxWidth: 1080, gap: 32 },
+  widePage: {
+    flexDirection: "row",
+    alignItems: "center",
+    maxWidth: 1080,
+    gap: 32,
+  },
   wideColumn: { flex: 1, minWidth: 0, alignItems: undefined },
   intro: { gap: 10, alignItems: "center" },
-  profileIcon: { width: 72, height: 72, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  profileIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   eyebrow: { fontSize: 11, fontWeight: "800", letterSpacing: 1.5 },
-  title: { fontSize: FONT_SIZE.xxl, fontWeight: "900", textAlign: "center", letterSpacing: -0.8 },
-  subtitle: { fontSize: FONT_SIZE.base, lineHeight: 22, textAlign: "center", maxWidth: 420 },
+  title: {
+    fontSize: FONT_SIZE.xxl,
+    fontWeight: "900",
+    textAlign: "center",
+    letterSpacing: -0.8,
+  },
+  subtitle: {
+    fontSize: FONT_SIZE.base,
+    lineHeight: 22,
+    textAlign: "center",
+    maxWidth: 420,
+  },
   features: { gap: 10 },
-  feature: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderWidth: StyleSheet.hairlineWidth, borderRadius: RADIUS.md },
-  featureIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  feature: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: RADIUS.md,
+  },
+  featureIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   featureCopy: { flex: 1, gap: 4 },
   featureTitle: { fontSize: FONT_SIZE.base, fontWeight: "800" },
   featureDetail: { fontSize: FONT_SIZE.sm, lineHeight: 19 },
   footer: { paddingHorizontal: 24, paddingVertical: 12, gap: 12 },
   tvFooter: { paddingBottom: 32, paddingTop: 12, gap: 14 },
-  compactContent: { justifyContent: "flex-start", paddingTop: 16, paddingBottom: 16 },
-  welcomeMark: { alignSelf: "stretch", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 22, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 16, paddingHorizontal: 12, marginBottom: 10 },
+  compactContent: {
+    justifyContent: "flex-start",
+    paddingTop: 16,
+    paddingBottom: 16,
+  },
+  welcomeMark: {
+    alignSelf: "stretch",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 22,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 16,
+    paddingHorizontal: 12,
+    marginBottom: 10,
+  },
   welcomeTitle: { fontSize: 30 },
   compactFeatures: { gap: 4 },
   compactPage: { gap: 20 },
@@ -282,12 +687,47 @@ const S = StyleSheet.create({
   compactFeatureIcon: { width: 38, height: 38, borderRadius: 12 },
   mobileFooter: { paddingBottom: 40, paddingTop: 8, gap: 12 },
   mobileActions: { width: "100%", maxWidth: 480 },
-  dots: { flexDirection: "row", gap: 6, justifyContent: "center", alignItems: "center" },
+  dots: {
+    flexDirection: "row",
+    gap: 6,
+    justifyContent: "center",
+    alignItems: "center",
+  },
   dot: { height: 7, borderRadius: 4 },
-  actions: { flexDirection: "row", gap: 10, width: "100%", maxWidth: 480, alignSelf: "center" },
-  primary: { flex: 1, minHeight: 52, borderRadius: RADIUS.md, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 },
-  primaryText: { color: "#FFFFFF", fontSize: FONT_SIZE.base, fontWeight: "800" },
-  back: { minWidth: 52, minHeight: 52, borderRadius: RADIUS.md, alignItems: "center", justifyContent: "center" },
-  skipButton: { minHeight: 44, paddingHorizontal: 12, alignItems: "center", justifyContent: "center", alignSelf: "center" },
+  actions: {
+    flexDirection: "row",
+    gap: 10,
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
+  },
+  primary: {
+    flex: 1,
+    minHeight: 52,
+    borderRadius: RADIUS.md,
+    alignItems: "center",
+    justifyContent: "center",
+    flexDirection: "row",
+    gap: 8,
+  },
+  primaryText: {
+    color: "#FFFFFF",
+    fontSize: FONT_SIZE.base,
+    fontWeight: "800",
+  },
+  back: {
+    minWidth: 52,
+    minHeight: 52,
+    borderRadius: RADIUS.md,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  skipButton: {
+    minHeight: 44,
+    paddingHorizontal: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "center",
+  },
   skipText: { fontSize: FONT_SIZE.sm, fontWeight: "800" },
 });

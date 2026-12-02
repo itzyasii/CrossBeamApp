@@ -10,7 +10,11 @@ import {
 } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import Svg, { Rect } from "react-native-svg";
-import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  ReduceMotion,
+} from "react-native-reanimated";
 import { ArrowLeft, EyeOff } from "lucide-react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { CrossBeamWordmark } from "@/components/CrossBeamLogo";
@@ -121,42 +125,81 @@ export const DevicePairingCode = ({
 
   const pairingFrame = (
     <PairingFrame size={frameSize}>
-      <View style={{ width: qrSize, height: qrSize, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-      {!hidden && (qrData ? (
-        <QRCode
-          value={qrData}
-          size={qrSize}
-          color={QR_DARK_MODULE}
-          backgroundColor={QR_LIGHT_SURFACE}
-          logo={qrCenterBadge}
-          logoSize={Math.round(qrSize * 0.16)}
-          logoMargin={Math.max(2, Math.round(qrSize * 0.01))}
-          logoBorderRadius={Math.round(qrSize * 0.08)}
-          quietZone={Math.round((qrSize * QR_QUIET_ZONE) / QR_CODE_SIZE)}
-          ecl="H"
-        />
-      ) : pairingError ? null : (
-        <CrossBeamActivity size={Math.min(qrSize * 0.42, 92)} />
-      ))}
-      {hidden && (
-        <Animated.View
-          pointerEvents="none"
-          entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)}
-          exiting={FadeOut.duration(180).reduceMotion(ReduceMotion.System)}
-          style={[StyleSheet.absoluteFill, S.hiddenSurface, { backgroundColor: colors.surface, borderColor: colors.border }]}
-        >
-          <Svg width="100%" height="100%" viewBox="0 0 100 100" style={StyleSheet.absoluteFill}>
-            {hiddenTiles.map((tile, i) => <Rect key={i} x={tile.x} y={tile.y} width={8} height={8} rx={3} fill={colors.accentLight} opacity={tile.opacity} />)}
-          </Svg>
-          <View style={[S.hiddenCenter, { backgroundColor: colors.backgroundElevated }]}>
-            <CrossBeamActivity size={Math.round(qrSize * 0.27)} repeat={false} />
-            <View style={S.hiddenLabel}>
-              <EyeOff size={14} color={colors.textSecondary} />
-              <Text style={[S.hiddenText, { color: colors.textSecondary }]}>Code hidden</Text>
+      <View
+        style={{
+          width: qrSize,
+          height: qrSize,
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+        }}
+      >
+        {!hidden &&
+          (qrData ? (
+            <QRCode
+              value={qrData}
+              size={qrSize}
+              color={QR_DARK_MODULE}
+              backgroundColor={QR_LIGHT_SURFACE}
+              logo={qrCenterBadge}
+              logoSize={Math.round(qrSize * 0.16)}
+              logoMargin={Math.max(2, Math.round(qrSize * 0.01))}
+              logoBorderRadius={Math.round(qrSize * 0.08)}
+              quietZone={Math.round((qrSize * QR_QUIET_ZONE) / QR_CODE_SIZE)}
+              ecl="H"
+            />
+          ) : pairingError ? null : (
+            <CrossBeamActivity size={Math.min(qrSize * 0.42, 92)} />
+          ))}
+        {hidden && (
+          <Animated.View
+            pointerEvents="none"
+            entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)}
+            exiting={FadeOut.duration(180).reduceMotion(ReduceMotion.System)}
+            style={[
+              StyleSheet.absoluteFill,
+              S.hiddenSurface,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Svg
+              width="100%"
+              height="100%"
+              viewBox="0 0 100 100"
+              style={StyleSheet.absoluteFill}
+            >
+              {hiddenTiles.map((tile, i) => (
+                <Rect
+                  key={i}
+                  x={tile.x}
+                  y={tile.y}
+                  width={8}
+                  height={8}
+                  rx={3}
+                  fill={colors.accentLight}
+                  opacity={tile.opacity}
+                />
+              ))}
+            </Svg>
+            <View
+              style={[
+                S.hiddenCenter,
+                { backgroundColor: colors.backgroundElevated },
+              ]}
+            >
+              <CrossBeamActivity
+                size={Math.round(qrSize * 0.27)}
+                repeat={false}
+              />
+              <View style={S.hiddenLabel}>
+                <EyeOff size={14} color={colors.textSecondary} />
+                <Text style={[S.hiddenText, { color: colors.textSecondary }]}>
+                  Code hidden
+                </Text>
+              </View>
             </View>
-          </View>
-        </Animated.View>
-      )}
+          </Animated.View>
+        )}
       </View>
     </PairingFrame>
   );
@@ -212,7 +255,9 @@ export const DevicePairingCode = ({
           {onBack ? "Pair with this TV" : "Receive on this TV"}
         </Text>
         <Text style={[S.tvSub, { color: colors.textSecondary }]}>
-          {hidden ? "Reveal the pairing code to scan it from your phone." : "Open the scanner in CrossBeam on your phone and aim it at this code."}
+          {hidden
+            ? "Reveal the pairing code to scan it from your phone."
+            : "Open the scanner in CrossBeam on your phone and aim it at this code."}
         </Text>
 
         <View style={S.tvStatusRow}>
@@ -223,11 +268,13 @@ export const DevicePairingCode = ({
             ]}
           />
           <Text style={[S.statusText, { color: colors.textSecondary }]}>
-            {hidden ? "Pairing code hidden" : qrData
-              ? (receivingStatus ?? "Ready to scan")
-              : pairingError
-                ? "Code unavailable"
-                : "Creating code…"}
+            {hidden
+              ? "Pairing code hidden"
+              : qrData
+                ? (receivingStatus ?? "Ready to scan")
+                : pairingError
+                  ? "Code unavailable"
+                  : "Creating code…"}
           </Text>
         </View>
         <Text style={[S.tvSub, { color: colors.textSecondary }]}>
@@ -270,8 +317,20 @@ export const DevicePairingCode = ({
 
 const S = StyleSheet.create({
   container: { flex: 1 },
-  hiddenSurface: { overflow: "hidden", borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, alignItems: "center", justifyContent: "center" },
-  hiddenCenter: { paddingHorizontal: 16, paddingVertical: 12, borderRadius: 18, alignItems: "center", gap: 8 },
+  hiddenSurface: {
+    overflow: "hidden",
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  hiddenCenter: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 18,
+    alignItems: "center",
+    gap: 8,
+  },
   hiddenLabel: { flexDirection: "row", alignItems: "center", gap: 6 },
   hiddenText: { fontSize: 13, fontWeight: "700" },
   permissionButton: {

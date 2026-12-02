@@ -8,7 +8,13 @@ import {
   View,
 } from "react-native";
 import { BlurView } from "expo-blur";
-import { Check, ShieldCheck, Smartphone, X, XCircle } from "lucide-react-native";
+import {
+  Check,
+  ShieldCheck,
+  Smartphone,
+  X,
+  XCircle,
+} from "lucide-react-native";
 
 import { useTheme } from "@/hooks/useTheme";
 import { FocusablePressable } from "@/components/FocusablePressable";
@@ -37,12 +43,20 @@ export function IncomingTransferApprovalModal({
 
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
-  useEffect(() => { busyRef.current = false; setBusy(false); }, [approval?.transferId]);
+  useEffect(() => {
+    busyRef.current = false;
+    setBusy(false);
+  }, [approval?.transferId]);
   const respond = async (action: () => void | Promise<void>) => {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
-    try { await action(); } finally { busyRef.current = false; setBusy(false); }
+    try {
+      await action();
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
   };
   if (!approval) return null;
 
@@ -94,7 +108,8 @@ export function IncomingTransferApprovalModal({
             </View>
             <FocusablePressable
               accessibilityLabel="Decline transfer"
-              disabled={busy} onPress={() => void respond(onReject)}
+              disabled={busy}
+              onPress={() => void respond(onReject)}
               style={S.closeBtn}
               hitSlop={8}
             >
@@ -147,7 +162,11 @@ export function IncomingTransferApprovalModal({
             </ScrollView>
           )}
 
-          {approval.storageOk === true && <Text style={[S.warningText, { color: colors.success }]}>Enough space available</Text>}
+          {approval.storageOk === true && (
+            <Text style={[S.warningText, { color: colors.success }]}>
+              Enough space available
+            </Text>
+          )}
           {approval.storageOk === false && (
             <View
               style={[
@@ -167,9 +186,18 @@ export function IncomingTransferApprovalModal({
           <View style={[S.actions, Platform.isTV && S.tvActions]}>
             <FocusablePressable
               hasTVPreferredFocus={Platform.isTV}
-              disabled={busy} onPress={() => void respond(onAccept)}
-              style={[S.primaryBtn, Platform.isTV && S.tvButton, { backgroundColor: colors.accent }]}
-              focusedStyle={{ borderColor: colors.accentLight, borderWidth: 3, elevation: 6 }}
+              disabled={busy}
+              onPress={() => void respond(onAccept)}
+              style={[
+                S.primaryBtn,
+                Platform.isTV && S.tvButton,
+                { backgroundColor: colors.accent },
+              ]}
+              focusedStyle={{
+                borderColor: colors.accentLight,
+                borderWidth: 3,
+                elevation: 6,
+              }}
             >
               <Check size={18} color="#FFFFFF" strokeWidth={2.5} />
               <Text style={S.primaryBtnText}>Accept</Text>
@@ -177,7 +205,8 @@ export function IncomingTransferApprovalModal({
 
             {approval.fromDevice.trustedFingerprint && (
               <FocusablePressable
-                disabled={busy} onPress={() => void respond(onTrust)}
+                disabled={busy}
+                onPress={() => void respond(onTrust)}
                 style={[
                   S.secondaryBtn,
                   Platform.isTV && S.tvButton,
@@ -193,7 +222,14 @@ export function IncomingTransferApprovalModal({
                   strokeWidth={2.4}
                 />
                 <Text
-                  style={[S.secondaryBtnText, { color: colors.textPrimary, flexShrink: 1, textAlign: "center" }]}
+                  style={[
+                    S.secondaryBtnText,
+                    {
+                      color: colors.textPrimary,
+                      flexShrink: 1,
+                      textAlign: "center",
+                    },
+                  ]}
                 >
                   Accept & always allow
                 </Text>
@@ -201,7 +237,8 @@ export function IncomingTransferApprovalModal({
             )}
 
             <FocusablePressable
-              disabled={busy} onPress={() => void respond(onReject)}
+              disabled={busy}
+              onPress={() => void respond(onReject)}
               style={[
                 S.secondaryBtn,
                 Platform.isTV && S.tvButton,

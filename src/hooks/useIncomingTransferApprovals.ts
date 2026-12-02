@@ -1,4 +1,4 @@
-import { Platform } from "react-native";
+import { Alert, Platform } from "react-native";
 import { isActiveTransfer } from "@/utils/transferProgress";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -10,6 +10,7 @@ import {
 } from "@/services/platformFeatureService";
 import { haptics } from "@/services/haptics";
 import { generateId } from "@/utils/helpers";
+import { getTrustedDevices, saveDevice } from "@/store/database";
 import { Device } from "@/types/domain";
 import { useAppStore } from "@/store/appStore";
 
@@ -22,6 +23,7 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
   const knownDevicesRef = useRef(knownDevices);
   knownDevicesRef.current = knownDevices;
   const respondingRef = useRef<Set<string>>(new Set());
+  const trustOnCompletion = useRef(new Map<string, Device>());
   const nativeRequests = useRef(
     new Map<string, Promise<IncomingApprovalRequest>>(),
   );
@@ -60,12 +62,14 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
       action: ApprovalAction,
       options?: { silent?: boolean },
     ) => {
-      if (respondingRef.current.has(approval.transferId)) return;
+      if (respondingRef.current.has(approval.transferId) || !nativeRequests.current.has(approval.transferId)) return;
+      if (action === "trusted" && !approval.fromDevice.trustedFingerprint) return;
       respondingRef.current.add(approval.transferId);
 
       try {
         const persistence = nativeRequests.current.get(approval.transferId);
         const accepted = action !== "rejected";
+        if (action === "trusted") trustOnCompletion.current.set(approval.transferId, approval.fromDevice);
         await nativeCrossBeam.respondToIncomingTransfer(
           approval.transferId,
           accepted,
@@ -74,7 +78,7 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
         const storedApproval = await persistence;
         const updated = await platformFeatureService.updateApproval(
           storedApproval?.id ?? approval.id,
-          action,
+          action === "trusted" ? "accepted" : action,
         );
         nativeRequests.current.delete(approval.transferId);
         setApprovals(
@@ -98,6 +102,9 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
             await haptics.success();
           }
         }
+      } catch (error) {
+        trustOnCompletion.current.delete(approval.transferId);
+        console.warn("[Approvals] Could not respond", error);
       } finally {
         respondingRef.current.delete(approval.transferId);
       }
@@ -127,9 +134,18 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
       nativeCrossBeam.addIncomingTransferRequestListener(async (request) => {
         if (nativeRequests.current.has(request.transferId)) return;
         console.info("[Approvals] Incoming request", request.transferId);
-        // Socket peer identity is not authenticated. Always require explicit
-        // approval; do not infer trust from a matching name or IP address.
-        const fromDevice = resolveDevice(request.peerId, request.peerName);
+        // Only native challenge-response verified identities are eligible.
+        const verified = !!request.verifiedDeviceKey &&
+          /^[a-f0-9]{64}$/.test(request.verifiedFingerprint ?? "");
+        const fromDevice: Device = verified ? {
+          id: `peer-${request.verifiedDeviceKey}`,
+          deviceKey: request.verifiedDeviceKey,
+          trustedFingerprint: request.verifiedFingerprint,
+          name: request.peerName,
+          platform: request.verifiedPlatform ?? "android",
+          connection: "local-network",
+          lastSeenAt: Date.now(),
+        } : resolveDevice(request.peerId, request.peerName);
         const approval: IncomingApprovalRequest = {
           id: generateId(),
           transferId: request.transferId,
@@ -149,8 +165,17 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
           return approval;
         });
         nativeRequests.current.set(request.transferId, pending);
-        setActiveApproval(approval);
         setApprovals((current) => [approval, ...current.filter((item) => item.transferId !== request.transferId)]);
+        if (verified) {
+          const saved = await getTrustedDevices().catch(() => []);
+          if (!nativeRequests.current.has(request.transferId) || respondingRef.current.has(request.transferId)) return;
+          if (saved.some((device) => device.id === fromDevice.id && device.trustedFingerprint === fromDevice.trustedFingerprint)) {
+            await respondToTransfer(approval, "accepted", { silent: true });
+            return;
+          }
+        }
+        if (!nativeRequests.current.has(request.transferId)) return;
+        setActiveApproval(approval);
         void haptics.warning();
         if (Platform.isTV && useAppStore.getState().tvIncomingSound) {
           void nativeCrossBeam.playIncomingTransferSound().catch((error) => console.warn("[Approvals] TV sound unavailable", error));
@@ -170,6 +195,15 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
 
     const removeProgressListener = nativeCrossBeam.addTransferProgressListener(
       (event) => {
+        const trusted = trustOnCompletion.current.get(event.transferId);
+        if (trusted && !isActiveTransfer(event.status)) {
+          trustOnCompletion.current.delete(event.transferId);
+          if (event.status === "completed") {
+            void saveDevice({ ...trusted, isTrusted: true, lastSeenAt: Date.now() }).then((saved) => {
+              if (!saved) Alert.alert("Device not saved", "The files were received, but future transfers will still require approval.");
+            });
+          }
+        }
         const pending = nativeRequests.current.get(event.transferId);
         const accepted =
           Platform.OS === "android" && event.status === "in-progress";

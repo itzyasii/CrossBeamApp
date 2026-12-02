@@ -67,6 +67,7 @@ export type NativeTransferEvent = {
   transferId: string;
   peerId: string;
   peerName?: string;
+  nativePersisted?: boolean;
   fileName?: string;
   fileIndex?: number;
   fileSize?: number;
@@ -147,6 +148,7 @@ export type CrossBeamNativeModule = {
   >;
   getPlatformCapabilities(): Promise<string[]>;
   getChunkProtocol(): Promise<NativeChunkProtocol>;
+  getNativeActiveReceiptIds?(): Promise<string[]>;
   getPendingIncomingRequests?(): Promise<NativeIncomingTransferRequest[]>;
   isIncomingPending?(id: string): Promise<boolean>;
   getAlwaysReady?(): Promise<{ enabled: boolean; running: boolean; startOnBoot?: boolean }>;

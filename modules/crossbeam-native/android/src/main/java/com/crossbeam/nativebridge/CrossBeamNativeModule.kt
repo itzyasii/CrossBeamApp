@@ -212,6 +212,7 @@ class CrossBeamNativeModule : Module() {
       }
     }
 
+    AsyncFunction("getNativeActiveReceiptIds") { NativeReceiptHistory.activeIds() }
     AsyncFunction("getPendingIncomingRequests") { liveIncomingRequests() }
     AsyncFunction("isIncomingPending") { id: String -> isIncomingPending(id) }
 

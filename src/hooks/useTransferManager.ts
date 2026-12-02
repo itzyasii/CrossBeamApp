@@ -28,13 +28,14 @@ export const useTransferManager = (
   const [transfers, setTransfers] = useState<TransferJob[]>([]);
   const jobs = useRef(new Map<string, TransferJob>()).current;
   const historyWrites = useRef(Promise.resolve());
+  const nativeOwned = useRef(new Set<string>()).current;
   const publishJobs = () =>
     setTransfers(
       Array.from(jobs.values()).sort((a, b) => b.startedAt - a.startedAt),
     );
   const saveJobs = (updates: TransferJob[], deletedId?: string) => {
     historyWrites.current = historyWrites.current.then(async () => {
-      for (const job of updates) await saveTransferHistory(job);
+      for (const job of updates) if (!nativeOwned.has(job.id)) await saveTransferHistory(job);
       if (deletedId) await deleteTransferHistory(deletedId);
     });
     return historyWrites.current;
@@ -60,13 +61,16 @@ export const useTransferManager = (
   useEffect(() => {
     if (!loadStoredHistory || historyLoaded.current) return;
     let mounted = true;
-    void getTransferHistory().then((history) => {
+    void Promise.all([getTransferHistory(), nativeCrossBeam.getNativeActiveReceiptIds()]).then(([history, activeIds]) => {
       if (!mounted) return;
       historyLoaded.current = true;
       const interrupted: TransferJob[] = [];
       for (const job of history) {
         if (jobs.has(job.id)) continue;
-        if (isActiveTransfer(job.status)) {
+        if (activeIds.includes(job.id)) {
+          nativeOwned.add(job.id);
+          jobs.set(job.id, job);
+        } else if (isActiveTransfer(job.status)) {
           const restored: TransferJob = {
             ...job,
             status: "failed",
@@ -116,6 +120,8 @@ export const useTransferManager = (
     );
     const removeProgress = nativeCrossBeam.addTransferProgressListener(
       (event) => {
+        if (event.nativePersisted) nativeOwned.add(event.transferId);
+        else nativeOwned.delete(event.transferId);
         const existing = jobs.get(event.transferId);
         const peerName =
           event.peerName ?? incomingNames.get(event.transferId) ??
@@ -153,7 +159,18 @@ export const useTransferManager = (
         else timer ??= setTimeout(flush, 250);
       },
     );
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state !== "active" || !Platform.isTV) return;
+      void getTransferHistory().then((history) => {
+        for (const job of history) {
+          const existing = jobs.get(job.id);
+          if (!existing || (nativeOwned.has(job.id) && job.updatedAt > existing.updatedAt)) jobs.set(job.id, job);
+        }
+        publishJobs();
+      });
+    });
     return () => {
+      subscription.remove();
       clearTimeout(timer);
       removeIncoming();
       removeProgress();

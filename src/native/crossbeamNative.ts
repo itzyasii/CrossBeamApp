@@ -87,6 +87,9 @@ export const nativeCrossBeam = {
     }
   },
 
+  async getNativeActiveReceiptIds(): Promise<string[]> {
+    return (await CrossBeamNative?.getNativeActiveReceiptIds?.()) ?? [];
+  },
   async getPendingIncomingRequests(): Promise<NativeIncomingTransferRequest[]> {
     return (await CrossBeamNative?.getPendingIncomingRequests?.()) ?? [];
   },

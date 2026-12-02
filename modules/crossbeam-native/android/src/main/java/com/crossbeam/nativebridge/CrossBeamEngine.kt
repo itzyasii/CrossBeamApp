@@ -180,7 +180,7 @@ internal object CrossBeamEngine {
   internal val pausedTransfers = ConcurrentHashMap.newKeySet<String>()
   internal val pendingIncomingApprovals = ConcurrentHashMap<String, CompletableFuture<Boolean>>()
   private val pendingRequestDetails = ConcurrentHashMap<String, Map<String, Any?>>()
-  internal fun liveIncomingRequests(): List<Map<String, Any?>> = pendingRequestDetails.values.filter { pendingIncomingApprovals[it["transferId"] as? String]?.isDone == false }
+  internal fun liveIncomingRequests(): List<Map<String, Any?>> = pendingRequestDetails.values.filter { (it["transferId"] as? String)?.let { id -> pendingIncomingApprovals[id]?.isDone == false } == true }
   internal fun isIncomingPending(id: String): Boolean = pendingIncomingApprovals[id]?.isDone == false
   private val serviceType = "_crossbeam._tcp."
   private val protocolMagic = "CROSSBEAM1"
@@ -2164,6 +2164,7 @@ internal object CrossBeamEngine {
               if (ready) {
                 alwaysReadyIncoming.add(transferId)
                 incomingSenderNames[transferId] = verifiedName ?: resolvePeerDisplayName(peerId)
+                NativeReceiptHistory.begin(context, transferId, peerId, incomingSenderNames[transferId] ?: peerId, pendingFiles.map { it.name }, batchTotal)
               }
               if (ready && isNativeTrusted(context, verifiedKey, fingerprint)) {
                 decision.complete(true)
@@ -2515,9 +2516,7 @@ internal object CrossBeamEngine {
       runtimeContext()?.let { runCatching { AlwaysReadyService.notifyProgress(it, bytesTransferred, totalBytes, status) } }
       alwaysReadyIncoming.remove(transferId)
     }
-    sendEvent(
-      "onTransferProgress",
-      mapOf(
+    val payload = mapOf(
         "transferId" to transferId,
         "peerId" to peerId,
         "peerName" to incomingSenderNames[transferId],
@@ -2535,7 +2534,8 @@ internal object CrossBeamEngine {
         "checksum" to checksum,
         "integrityVerified" to integrityVerified
       )
-    )
+    val nativePersisted = NativeReceiptHistory.update(payload)
+    sendEvent("onTransferProgress", payload + ("nativePersisted" to nativePersisted))
   }
 
   private fun sanitizeFileName(name: String): String {

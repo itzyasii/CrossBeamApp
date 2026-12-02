@@ -9,7 +9,7 @@ import {
   platformFeatureService,
 } from "@/services/platformFeatureService";
 import { haptics } from "@/services/haptics";
-import { getTrustedDevices } from "@/store/database";
+import { generateId } from "@/utils/helpers";
 import { Device } from "@/types/domain";
 import { useAppStore } from "@/store/appStore";
 
@@ -19,8 +19,8 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
   const [approvals, setApprovals] = useState<IncomingApprovalRequest[]>([]);
   const [activeApproval, setActiveApproval] =
     useState<IncomingApprovalRequest | null>(null);
-  const enableNotifications = useAppStore((state) => state.enableNotifications);
-  const autoTransfer = useAppStore((state) => state.autoTransfer);
+  const knownDevicesRef = useRef(knownDevices);
+  knownDevicesRef.current = knownDevices;
   const respondingRef = useRef<Set<string>>(new Set());
   const nativeRequests = useRef(
     new Map<string, Promise<IncomingApprovalRequest>>(),
@@ -40,8 +40,8 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
   const resolveDevice = useCallback(
     (peerId: string, peerName: string): Device => {
       const known =
-        knownDevices.find((device) => device.id === peerId) ??
-        knownDevices.find((device) => device.name === peerName);
+        knownDevicesRef.current.find((device) => device.id === peerId) ??
+        knownDevicesRef.current.find((device) => device.name === peerName);
       return {
         id: known?.id ?? peerId,
         name: known?.name ?? peerName,
@@ -51,7 +51,7 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
         isTrusted: known?.isTrusted ?? false,
       };
     },
-    [knownDevices],
+    [],
   );
 
   const respondToTransfer = useCallback(
@@ -64,15 +64,19 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
       respondingRef.current.add(approval.transferId);
 
       try {
+        const persistence = nativeRequests.current.get(approval.transferId);
         const accepted = action !== "rejected";
         await nativeCrossBeam.respondToIncomingTransfer(
           approval.transferId,
           accepted,
         );
+        setActiveApproval((current) => current?.transferId === approval.transferId ? null : current);
+        const storedApproval = await persistence;
         const updated = await platformFeatureService.updateApproval(
-          approval.id,
+          storedApproval?.id ?? approval.id,
           action,
         );
+        nativeRequests.current.delete(approval.transferId);
         setApprovals(
           updated.filter(
             (item) =>
@@ -121,53 +125,47 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
   useEffect(() => {
     const removeRequestListener =
       nativeCrossBeam.addIncomingTransferRequestListener(async (request) => {
+        if (nativeRequests.current.has(request.transferId)) return;
+        console.info("[Approvals] Incoming request", request.transferId);
+        // Socket peer identity is not authenticated. Always require explicit
+        // approval; do not infer trust from a matching name or IP address.
         const fromDevice = resolveDevice(request.peerId, request.peerName);
-        const pending = platformFeatureService
-          .getFreeDiskBytes()
-          .then((freeDiskBytes) =>
-            platformFeatureService.queueApproval({
-              transferId: request.transferId,
-              fromDevice,
-              fileNames: request.fileNames,
-              sizeBytes: request.sizeBytes,
-              storageOk:
-                freeDiskBytes <= 0 || freeDiskBytes > request.sizeBytes,
-            }),
-          );
+        const approval: IncomingApprovalRequest = {
+          id: generateId(),
+          transferId: request.transferId,
+          fromDevice,
+          fileNames: request.fileNames,
+          sizeBytes: request.sizeBytes,
+          requestedAt: request.requestedAt,
+          status: "pending",
+        };
+        const pending = platformFeatureService.queueApproval({
+          transferId: approval.transferId,
+          fromDevice,
+          fileNames: approval.fileNames,
+          sizeBytes: approval.sizeBytes,
+        }, approval.id).catch((error) => {
+          console.warn("[Approvals] Could not persist request", error);
+          return approval;
+        });
         nativeRequests.current.set(request.transferId, pending);
-        const approval = await pending;
-        if (!nativeRequests.current.has(request.transferId)) return;
-        await refreshApprovals();
-
-        const trustedDevices = await getTrustedDevices();
-        // Never trust by display name, IP address, or merely because another
-        // trusted device exists. Auto-accept is restricted to a stable device
-        // key that exactly matches a persisted record. Incoming socket peers do
-        // not currently carry an authenticated device key, so they continue to
-        // require explicit approval until secure pairing is implemented.
-        const isTrusted =
-          autoTransfer &&
-          Boolean(fromDevice.deviceKey) &&
-          trustedDevices.some(
-            (device) =>
-              device.deviceKey === fromDevice.deviceKey &&
-              device.id === fromDevice.id,
-          );
-
-        if (isTrusted) {
-          await respondToTransfer(approval, "accepted", { silent: true });
-          return;
-        }
-
-        if (!nativeRequests.current.has(request.transferId)) return;
         setActiveApproval(approval);
-        await haptics.warning();
+        setApprovals((current) => [approval, ...current.filter((item) => item.transferId !== request.transferId)]);
+        void haptics.warning();
         if (Platform.isTV && useAppStore.getState().tvIncomingSound) {
           void nativeCrossBeam.playIncomingTransferSound().catch((error) => console.warn("[Approvals] TV sound unavailable", error));
         }
-        if (enableNotifications) {
-          await notificationService.showIncomingTransferRequest(approval);
-        }
+        // Storage and notifications must never gate the receiver dialog.
+        void platformFeatureService.getFreeDiskBytes().then((freeDiskBytes) => {
+          const storageOk = freeDiskBytes <= 0 || freeDiskBytes > request.sizeBytes;
+          setActiveApproval((current) => current?.transferId === request.transferId ? { ...current, storageOk } : current);
+        }).catch(() => {});
+        void pending.then(async (stored) => {
+          if (!nativeRequests.current.has(request.transferId) || respondingRef.current.has(request.transferId)) return;
+          if (useAppStore.getState().enableNotifications && !Platform.isTV) {
+            await notificationService.showIncomingTransferRequest(stored);
+          }
+        }).catch((error) => console.warn("[Approvals] Notification unavailable", error));
       });
 
     const removeProgressListener = nativeCrossBeam.addTransferProgressListener(
@@ -181,7 +179,7 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
         void pending
           .then(async (approval) => {
             setActiveApproval((current) =>
-              current?.id === approval.id ? null : current,
+              current?.transferId === approval.transferId ? null : current,
             );
             await platformFeatureService.updateApproval(
               approval.id,
@@ -230,8 +228,6 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
       removeNotificationListener?.();
     };
   }, [
-    autoTransfer,
-    enableNotifications,
     refreshApprovals,
     resolveDevice,
     respondToTransfer,

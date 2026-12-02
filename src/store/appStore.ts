@@ -26,10 +26,15 @@ type BooleanSetting =
   | "enableNotifications"
   | "autoTransfer"
   | "enableMeteredNetworks"
+  | "tvKeepAwake" | "tvShowPairingQr" | "tvIncomingSound"
   | keyof FeedbackPreferences;
 
 const defaultRuntimeSettings = {
   ...DEFAULT_FEEDBACK_PREFERENCES,
+  tvKeepAwake: DEFAULT_SETTINGS.tvKeepAwake ?? false,
+  tvReceiptTimeout: DEFAULT_SETTINGS.tvReceiptTimeout ?? 10,
+  tvShowPairingQr: DEFAULT_SETTINGS.tvShowPairingQr ?? true,
+  tvIncomingSound: DEFAULT_SETTINGS.tvIncomingSound ?? true,
   themePreference: DEFAULT_SETTINGS.themePreference ?? "system",
   biometricLockEnabled: DEFAULT_SETTINGS.biometricLockEnabled ?? false,
   enableNotifications: DEFAULT_SETTINGS.enableNotifications,
@@ -63,6 +68,11 @@ interface AppState extends FeedbackPreferences {
   themePreference: "system" | "light" | "dark";
   biometricLockEnabled: boolean;
   settingsLoaded: boolean;
+  tvKeepAwake: boolean;
+  tvReceiptTimeout: 5 | 10 | 15 | 30;
+  tvShowPairingQr: boolean;
+  tvIncomingSound: boolean;
+  setTvReceiptTimeout: (value: 5 | 10 | 15 | 30) => Promise<void>;
   enableNotifications: boolean;
   autoTransfer: boolean;
   enableMeteredNetworks: boolean;
@@ -139,6 +149,10 @@ export const useAppStore = create<AppState>((set) => ({
     await storage.updateSetting(key, value);
     set({ [key]: value });
   },
+  setTvReceiptTimeout: async (value) => {
+    await storage.updateSettingsStrict({ tvReceiptTimeout: value });
+    set({ tvReceiptTimeout: value });
+  },
   saveProfile: async (profile) => {
     const updatedProfile = {
       profileName: profile.profileName?.trim() ?? "",
@@ -203,6 +217,10 @@ export const useAppStore = create<AppState>((set) => ({
       hapticsEnabled: settings.hapticsEnabled,
       notificationSound: settings.notificationSound,
       touchSounds: settings.touchSounds,
+      tvKeepAwake: settings.tvKeepAwake ?? defaultRuntimeSettings.tvKeepAwake,
+      tvReceiptTimeout: settings.tvReceiptTimeout === 5 || settings.tvReceiptTimeout === 15 || settings.tvReceiptTimeout === 30 ? settings.tvReceiptTimeout : 10,
+      tvShowPairingQr: settings.tvShowPairingQr ?? defaultRuntimeSettings.tvShowPairingQr,
+      tvIncomingSound: settings.tvIncomingSound ?? defaultRuntimeSettings.tvIncomingSound,
       settingsLoaded: true,
     });
   } catch (error) {

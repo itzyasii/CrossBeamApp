@@ -130,6 +130,7 @@ export function AnalyticsScreen() {
     <ScrollView
       showsVerticalScrollIndicator={false}
       contentContainerStyle={S.scroll}
+      {...brandedRefresh.scrollProps}
       refreshControl={brandedRefresh.control}
     >
       <Text style={[S.pageTitle, { color: colors.textPrimary }]}>

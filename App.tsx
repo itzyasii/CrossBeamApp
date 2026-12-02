@@ -699,10 +699,10 @@ export default function App() {
   }, [discoveryEnabled, isSending, activeTransferExists, activeApproval, searchNearby, reportDiscoveryProblem]);
 
   useEffect(() => {
-    if (isLocked || startupDiscoveryRequested.current) return;
+    if (isLocked || !profileSetupComplete || startupDiscoveryRequested.current) return;
     startupDiscoveryRequested.current = true;
     void searchNearby(false);
-  }, [isLocked, searchNearby]);
+  }, [isLocked, profileSetupComplete, searchNearby]);
 
   const openReceive = useCallback(() => {
     setShowReceiveCode(true);
@@ -724,7 +724,7 @@ export default function App() {
   }, [openDevicePicker, pickFiles]);
 
   useEffect(() => {
-    if (!launcherAction || isLocked) return;
+    if (!launcherAction || isLocked || !profileSetupComplete) return;
     setLauncherAction(null);
     if (launcherAction === "scan") {
       if (!Platform.isTV) setShowQrPairing(true);
@@ -749,6 +749,7 @@ export default function App() {
     handleStartDiscovery,
     isLocked,
     launcherAction,
+    profileSetupComplete,
     openReceive,
     pickFilesForSend,
   ]);
@@ -994,13 +995,10 @@ export default function App() {
     .activeOffsetX([-50, 50])
     .activeOffsetY([-60, 60]);
 
-  if (isLocked) {
-    if (!settingsLoaded || !biometricLockEnabled) {
-      return screenLoading("Opening CrossBeam…", true);
-    }
+  if (!settingsLoaded) return screenLoading("Opening CrossBeam…", true);
 
-    if (!settingsLoaded) return screenLoading("Opening CrossBeam…", true);
-    if (!profileSetupComplete) return <OnboardingScreen />;
+  if (isLocked) {
+    if (!biometricLockEnabled) return screenLoading("Opening CrossBeam…", true);
 
     return (
       <View style={[S.lockScreen, { backgroundColor: colors.background }]}>
@@ -1024,6 +1022,8 @@ export default function App() {
       </View>
     );
   }
+
+  if (!profileSetupComplete) return <OnboardingScreen />;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

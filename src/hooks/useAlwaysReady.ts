@@ -8,7 +8,7 @@ export async function configureAlwaysReady(
   requestPermission = true,
 ) {
   if (!Platform.isTV || Platform.OS !== "android") return;
-  if (enabled && requestPermission && Number(Platform.Version) >= 33) {
+  if (enabled && requestPermission && Number(Platform.Version) >= 33 && !(await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS))) {
     const permission = await PermissionsAndroid.request(
       PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
     );

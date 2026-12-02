@@ -178,7 +178,7 @@ export const OnboardingScreen = () => {
     try {
       if (Platform.isTV && alwaysReady) {
         try {
-          await configureAlwaysReady(true);
+          await configureAlwaysReady(true, false);
         } catch (error) {
           console.warn("[Onboarding] Always Ready could not start:", error);
           Alert.alert(

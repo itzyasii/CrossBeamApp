@@ -446,7 +446,7 @@ export default function App() {
     });
   }, [pagerX, screenWidth]);
 
-  const { getMissingDiscoveryPermissions, requestDiscoveryPermissions } =
+  const { getMissingDiscoveryPermissions, requestDiscoveryPermissions, requestStartupPermissions } =
     usePermissions();
   const {
     devices,
@@ -740,11 +740,18 @@ export default function App() {
   ]);
 
   useEffect(() => {
-    if (isLocked || !profileSetupComplete || startupDiscoveryRequested.current)
+    if (!settingsLoaded || isLocked || !profileSetupComplete || startupDiscoveryRequested.current)
       return;
     startupDiscoveryRequested.current = true;
-    void searchNearby(false);
-  }, [isLocked, profileSetupComplete, searchNearby]);
+    void (async () => {
+      try {
+        await requestStartupPermissions();
+      } catch (error) {
+        console.warn("[Permissions] Startup check failed", error);
+      }
+      await searchNearby(false);
+    })();
+  }, [settingsLoaded, isLocked, profileSetupComplete, requestStartupPermissions, searchNearby]);
 
   const openReceive = useCallback(() => {
     setShowReceiveCode(true);

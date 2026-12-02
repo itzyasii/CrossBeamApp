@@ -122,7 +122,7 @@ export const OnboardingScreen = () => {
     return (
       <Animated.View entering={Platform.isTV ? FadeInDown.duration(240).reduceMotion(ReduceMotion.System) : undefined} style={[S.page, wide && S.widePage]}>
           <View style={[S.intro, wide && S.wideColumn]}>
-            {profileStep ? <View style={[S.profileIcon, { backgroundColor: colors.accentHighlight }]}><UserRound size={34} color={colors.accentLight} /></View> : <CrossBeamActivity size={wide ? 90 : 112} active={index === step} mode={index === 0 ? "sending" : "waiting"} />}
+            {profileStep ? <View style={[S.profileIcon, { backgroundColor: colors.accentHighlight }]}><UserRound size={34} color={colors.accentLight} /></View> : <CrossBeamActivity size={wide ? 90 : 112} repeat={index === step} mode={index === 0 ? "sending" : "waiting"} />}
             <Text style={[S.eyebrow, { color: colors.accentLight }]}>{profileStep ? "OPTIONAL SETUP" : index === 0 ? "WELCOME TO CROSSBEAM" : "QUICK GUIDE"}</Text>
             <Text accessibilityRole="header" style={[S.title, { color: colors.textPrimary }, wide && { textAlign: "left" }]}>{profileStep ? "Make this device yours." : page.title}</Text>
             <Text style={[S.subtitle, { color: colors.textSecondary }, wide && { textAlign: "left" }]}>{profileStep ? Platform.isTV ? "Give your TV a recognizable name, or use its default name. Change it anytime in Settings." : "Add a device name or photo, or leave both blank. Change them anytime in Settings." : page.subtitle}</Text>
@@ -206,7 +206,7 @@ export const OnboardingScreen = () => {
         </ScrollView>
       )}
 
-      <View style={[S.footer, wide && S.wideTop]}>
+      <View style={[S.footer, wide && S.wideTop, Platform.isTV && S.tvFooter]}>
         <View style={S.dots} accessibilityLabel={`Step ${step + 1} of ${steps.length + 1}`}>
           {Array.from({ length: steps.length + 1 }, (_, index) => <View key={index} style={[S.dot, { width: step === index ? 24 : 7, backgroundColor: step === index ? colors.accentLight : colors.borderStrong }]} />)}
         </View>
@@ -246,6 +246,7 @@ const S = StyleSheet.create({
   featureTitle: { fontSize: FONT_SIZE.base, fontWeight: "800" },
   featureDetail: { fontSize: FONT_SIZE.sm, lineHeight: 19 },
   footer: { paddingHorizontal: 24, paddingVertical: 12, gap: 12 },
+  tvFooter: { paddingBottom: 32, paddingTop: 12, gap: 14 },
   swipeHint: { fontSize: FONT_SIZE.xs, textAlign: "center" },
   mobileActions: { width: "100%", maxWidth: 480 },
   dots: { flexDirection: "row", gap: 6, justifyContent: "center", alignItems: "center" },

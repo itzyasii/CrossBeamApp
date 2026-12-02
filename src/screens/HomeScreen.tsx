@@ -20,6 +20,7 @@ import {
 
 import { FocusablePressable } from "@/components/FocusablePressable";
 import { GlassCard } from "@/components/GlassCard";
+import { CrossBeamWordmark } from "@/components/CrossBeamLogo";
 import {
   CrossBeamActivity,
   TransferActivity,
@@ -234,9 +235,13 @@ export function HomeScreen({
       {Platform.isTV && qrVisible && (
         <React.Suspense
           fallback={
-            <Text style={{ color: colors.textSecondary }}>
-              Loading pairing code…
-            </Text>
+            <View style={{ minHeight: 280, alignItems: "center", justifyContent: "center", gap: 14, paddingVertical: SPACING.xl }} accessibilityRole="progressbar" accessibilityLabel="Loading pairing code" accessibilityState={{ busy: true }}>
+              <CrossBeamActivity size={96} />
+              <CrossBeamWordmark width={180} />
+              <Text accessibilityLiveRegion="polite" style={{ color: colors.textSecondary, textAlign: "center", fontSize: 14 }}>
+                Preparing pairing code…
+              </Text>
+            </View>
           }
         >
           <TvPairingPanel

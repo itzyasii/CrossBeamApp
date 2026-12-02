@@ -18,12 +18,11 @@ import android.net.NetworkRequest
 import android.net.LinkProperties
 import androidx.core.app.NotificationCompat
 
-/** Keeps the existing native receiver process important while the TV UI is minimized.
- * Intentionally not sticky: the Expo module still owns the socket engine. */
+/** Service owns the native receiver independently of the Expo UI. */
 class AlwaysReadyService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var watching = false
-    private val refresh = Runnable { if (running && enabled(this)) CrossBeamNativeModule.refreshAlwaysReadyNetwork() }
+    private val refresh = Runnable { if (running && enabled(this)) CrossBeamEngine.refreshReceiverAdvertisement() }
     private fun scheduleRefresh() { handler.removeCallbacks(refresh); handler.postDelayed(refresh, 1200) }
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) = scheduleRefresh()
@@ -59,13 +58,14 @@ class AlwaysReadyService : Service() {
                 startForeground(ID, builder.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
             } else startForeground(ID, builder.build())
             running = true
+            CrossBeamEngine.startServiceReceiver(this)
             watchNetwork()
         } catch (error: Exception) {
             android.util.Log.e("CrossBeamNative", "Always Ready service failed", error)
             running = false
             stopSelf()
         }
-        return START_NOT_STICKY
+        return if (running) START_STICKY else START_NOT_STICKY
     }
 
     override fun onDestroy() {
@@ -73,6 +73,7 @@ class AlwaysReadyService : Service() {
         handler.removeCallbacks(refresh)
         if (watching) runCatching { (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(networkCallback) }
         watching = false
+        CrossBeamEngine.stopServiceReceiver()
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }

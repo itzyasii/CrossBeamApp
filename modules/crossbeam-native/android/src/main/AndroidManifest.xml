@@ -18,7 +18,7 @@
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
   <application>
-    <service android:name="com.crossbeam.nativebridge.AlwaysReadyService" android:foregroundServiceType="connectedDevice" android:exported="false" android:stopWithTask="true" />
+    <service android:name="com.crossbeam.nativebridge.AlwaysReadyService" android:foregroundServiceType="connectedDevice" android:exported="false" android:stopWithTask="false" />
     <service
         android:name="com.crossbeam.nativebridge.CrossBeamTransferService"
         android:foregroundServiceType="dataSync"

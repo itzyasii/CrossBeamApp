@@ -376,7 +376,7 @@ export function NearbyDevicesSection({
             : "empty";
   const searchLabel =
     phase === "searching"
-      ? "Searching…"
+      ? "Searching for devices…"
       : phase === "permission"
         ? "Allow nearby access"
         : phase === "idle"
@@ -384,7 +384,7 @@ export function NearbyDevicesSection({
           : "Search again";
   const nearbyHint =
     phase === "searching"
-      ? "Keep CrossBeam open on both devices."
+      ? "Looking for nearby devices. Keep CrossBeam open on both."
       : phase === "permission" && onScanQr
         ? "You can still scan a QR code on the same network."
         : discoveryEnabled
@@ -432,7 +432,7 @@ export function NearbyDevicesSection({
               >
                 <View style={S.discoveryActionIcon}>
                   {isRefreshing ? (
-                    <CrossBeamActivity size={20} />
+                    <CrossBeamActivity size={30} />
                   ) : (
                     <Radar size={18} color="#FFFFFF" />
                   )}
@@ -501,19 +501,19 @@ export function NearbyDevicesSection({
             <Text style={[S.scanSub, { color: colors.textSecondary }]}>
               {statusMessage}
             </Text>
-            <FocusablePressable onPress={onRefresh}>
+            <FocusablePressable onPress={() => { if (!isRefreshing) onRefresh(); }} accessibilityState={{ busy: isRefreshing }}>
               <LinearGradient
                 colors={gradients.primary}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={S.scanBtn}
               >
-                <RefreshCcw size={16} color="#FFFFFF" strokeWidth={2.5} />
+                {isRefreshing ? <CrossBeamActivity size={28} /> : <RefreshCcw size={16} color="#FFFFFF" strokeWidth={2.5} />}
                 <Text style={S.scanBtnText}>
                   {nearbyAccessMissing
                     ? "Allow nearby access"
                     : isRefreshing
-                      ? "Looking…"
+                      ? "Searching for devices…"
                       : discoveryEnabled
                         ? "Look again"
                         : "Find devices"}
@@ -541,7 +541,7 @@ export function NearbyDevicesSection({
             <View style={S.empty}>
               <Wifi size={42} color={colors.accentLight} strokeWidth={2.1} />
               <Text style={[S.emptyTitle, { color: colors.textPrimary }]}>
-                {discoveryEnabled ? "No devices found" : "Ready when you are"}
+                {isRefreshing ? "Searching for devices…" : discoveryEnabled ? "No devices found" : "Ready when you are"}
               </Text>
               <Text style={[S.emptySub, { color: colors.textSecondary }]}>
                 {discoveryEnabled
@@ -628,7 +628,7 @@ const S = StyleSheet.create({
     fontWeight: "800",
     flexShrink: 1,
   },
-  discoveryActionIcon: { width: 20, alignItems: "center" },
+  discoveryActionIcon: { width: 30, height: 30, justifyContent: "center", alignItems: "center" },
   settingsAction: {
     minHeight: 44,
     justifyContent: "center",

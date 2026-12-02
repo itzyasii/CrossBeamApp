@@ -16,7 +16,7 @@ import {
   FileText,
 } from "lucide-react-native";
 import { GlassCard } from "@/components/GlassCard";
-import { useBrandedRefresh } from "@/components/BrandedRefresh";
+import { BrandedRefreshGesture, useBrandedRefresh } from "@/components/BrandedRefresh";
 import { useTheme } from "@/hooks/useTheme";
 import { getAnalyticsData } from "@/store/database";
 import { formatBytes, formatDate } from "@/utils/helpers";
@@ -127,11 +127,11 @@ export function AnalyticsScreen() {
   const brandedRefresh = useBrandedRefresh(load);
   return (
     <View style={{ flex: 1 }}>
+    <BrandedRefreshGesture gesture={brandedRefresh.gesture}>
     <ScrollView
       showsVerticalScrollIndicator={false}
       contentContainerStyle={S.scroll}
       {...brandedRefresh.scrollProps}
-      refreshControl={brandedRefresh.control}
     >
       <Text style={[S.pageTitle, { color: colors.textPrimary }]}>
         Your activity
@@ -428,6 +428,7 @@ export function AnalyticsScreen() {
         </GlassCard>
       </View>
     </ScrollView>
+     </BrandedRefreshGesture>
     {brandedRefresh.indicator}
     </View>
   );

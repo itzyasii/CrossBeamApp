@@ -177,7 +177,7 @@ export const useDeviceDiscovery = (enabled = true) => {
     };
   }, [enabled]);
 
-  useEffect(() => () => { void stopNearbyDiscovery(); }, []);
+  useEffect(() => () => { void stopNearbyDiscovery().catch(() => {}); }, []);
 
   useEffect(() => {
     if (!enabled) return;

@@ -65,6 +65,8 @@ type Props = {
   isRefreshing?: boolean;
   discoveryEnabled?: boolean;
   discoveryStatus?: string;
+  discoveryError?: string | null;
+  nearbyAccessMissing?: boolean;
   onEnableReceiving: () => void;
   approvals?: IncomingApprovalRequest[];
   onApprovalAction?: (
@@ -104,6 +106,8 @@ export function HomeScreen({
   isRefreshing,
   discoveryEnabled = false,
   discoveryStatus,
+  discoveryError,
+  nearbyAccessMissing = false,
   onEnableReceiving,
   approvals = [],
   onApprovalAction,
@@ -434,7 +438,7 @@ export function HomeScreen({
             {!Platform.isTV && onToggleDiscovery ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: SPACING.sm }}>
                 <Text style={[S.actionLink, { color: colors.textSecondary }]}>
-                  {isRefreshing ? "Updating…" : discoveryEnabled ? "Discovery on" : "Discovery off"}
+                  {isRefreshing ? "Updating…" : discoveryEnabled ? "Discovery on" : discoveryError ? "Discovery failed" : "Discovery off"}
                 </Text>
                 <Switch
                   accessibilityLabel="Nearby device discovery"
@@ -458,6 +462,16 @@ export function HomeScreen({
             )}
           </View>
 
+          {!Platform.isTV && !isRefreshing && (discoveryError || (discoveryEnabled && nearbyAccessMissing)) && (
+            <View accessibilityLiveRegion="polite" style={{ gap: 8, paddingVertical: 4 }}>
+              <Text style={{ color: discoveryError ? colors.error : colors.textSecondary, fontSize: 13 }}>
+                {discoveryError ?? "Nearby access is limited. Allow permissions for full discovery."}
+              </Text>
+              <FocusablePressable onPress={onStartDiscovery}>
+                <Text style={[S.actionLink, { color: colors.accent }]}>{nearbyAccessMissing ? "Allow nearby access / retry" : "Retry discovery"}</Text>
+              </FocusablePressable>
+            </View>
+          )}
           {devices.length === 0 ? (
             <GlassCard style={S.emptyCard}>
               <View style={S.emptyContent}>
@@ -465,7 +479,7 @@ export function HomeScreen({
                   {isRefreshing
                     ? "Keep CrossBeam open on both devices."
                     : !discoveryEnabled && onToggleDiscovery && !Platform.isTV
-                      ? "Discovery is off. Turn it on to find nearby devices."
+                      ? discoveryError ? "Nearby discovery could not start." : "Discovery is off. Turn it on to find nearby devices."
                       : (discoveryStatus ?? "Find a device to start sharing.")}
                 </Text>
                 {!discoveryEnabled && (!onToggleDiscovery || Platform.isTV) && (

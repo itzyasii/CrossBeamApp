@@ -135,6 +135,7 @@ class CrossBeamNativeModule : Module() {
   private val pendingIncomingApprovals = ConcurrentHashMap<String, CompletableFuture<Boolean>>()
   private val serviceType = "_crossbeam._tcp."
   private val protocolMagic = "CROSSBEAM1"
+  private val authenticatedProtocolMagic = "CROSSBEAM_AUTH1"
   private val pairingProbeMagic = "CROSSBEAM_QR1"
   private val profilePhotoProtocolMagic = "CROSSBEAM_PROFILE_PHOTO1"
   private val profilePhotoFetches = ConcurrentHashMap.newKeySet<String>()
@@ -387,6 +388,48 @@ class CrossBeamNativeModule : Module() {
   }
 
   private fun canonicalPeerId(deviceKey: String) = "peer-$deviceKey"
+
+  // Installation-scoped signing identity. Never use a discovery ID or IP as
+  // proof of identity. The private key is non-exportable in Android Keystore.
+  @Synchronized
+  private fun senderIdentity(): java.security.KeyPair {
+    val alias = "crossbeam-sender-signing-v1"
+    val store = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+    val entry = store.getEntry(alias, null) as? KeyStore.PrivateKeyEntry
+    if (entry != null) return java.security.KeyPair(entry.certificate.publicKey, entry.privateKey)
+    return java.security.KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, KEYSTORE_PROVIDER).apply {
+      initialize(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY)
+        .setAlgorithmParameterSpec(java.security.spec.ECGenParameterSpec("secp256r1"))
+        .setDigests(KeyProperties.DIGEST_SHA256).build())
+    }.generateKeyPair()
+  }
+
+  private fun identityTranscript(nonce: ByteArray, transferId: String, deviceKey: String, name: String,
+    platform: String, headers: List<IncomingFileHeader>): ByteArray {
+    val buffer = ByteArrayOutputStream()
+    DataOutputStream(buffer).use { out ->
+      out.writeUTF(authenticatedProtocolMagic)
+      out.write(nonce)
+      out.writeUTF(transferId)
+      out.writeUTF(deviceKey)
+      out.writeUTF(name)
+      out.writeUTF(platform)
+      out.writeInt(headers.size)
+      headers.forEach { header ->
+        out.writeUTF(header.name)
+        out.writeUTF(header.mimeType)
+        out.writeLong(header.size)
+        out.writeUTF(header.checksum)
+      }
+    }
+    return buffer.toByteArray()
+  }
+
+  private fun readBoundedBytes(input: DataInputStream, maxLength: Int): ByteArray {
+    val length = input.readInt()
+    require(length in 1..maxLength) { "Invalid sender identity field" }
+    return ByteArray(length).also { input.readFully(it) }
+  }
 
   private fun issuePairingCode(): Pair<String, Int> = synchronized(pairingCodesLock) {
     val now = SystemClock.elapsedRealtime()
@@ -1148,14 +1191,21 @@ class CrossBeamNativeModule : Module() {
     transferId: String,
     peerId: String,
     fileNames: List<String>,
-    sizeBytes: Long
+    sizeBytes: Long,
+    verifiedDeviceKey: String? = null,
+    verifiedFingerprint: String? = null,
+    verifiedName: String? = null,
+    verifiedPlatform: String? = null
   ) {
     sendEvent(
       "onIncomingTransferRequest",
       mapOf(
         "transferId" to transferId,
         "peerId" to peerId,
-        "peerName" to resolvePeerDisplayName(peerId),
+        "peerName" to (verifiedName ?: resolvePeerDisplayName(peerId)),
+        "verifiedDeviceKey" to verifiedDeviceKey,
+        "verifiedFingerprint" to verifiedFingerprint,
+        "verifiedPlatform" to verifiedPlatform,
         "fileNames" to fileNames,
         "sizeBytes" to sizeBytes,
         "requestedAt" to System.currentTimeMillis()
@@ -1956,7 +2006,27 @@ class CrossBeamNativeModule : Module() {
         socket.use {
           DataOutputStream(BufferedOutputStream(socket.getOutputStream())).use { output ->
             DataInputStream(BufferedInputStream(socket.getInputStream())).use { socketInput ->
-              output.writeUTF(protocolMagic)
+              val identity = senderIdentity()
+              output.writeUTF(authenticatedProtocolMagic)
+              output.flush()
+              val nonce = ByteArray(32).also { socketInput.readFully(it) }
+              val senderKey = getOrCreateDeviceKey(context)
+              val senderName = getFriendlyDeviceName(context).take(60)
+              val senderPlatform = localPlatform(context)
+              val headers = outgoingFiles.map { IncomingFileHeader(it.name, it.mimeType, it.size, it.checksum) }
+              val signature = java.security.Signature.getInstance("SHA256withECDSA").run {
+                initSign(identity.private)
+                update(identityTranscript(nonce, transferId, senderKey, senderName, senderPlatform, headers))
+                sign()
+              }
+              val publicKey = identity.public.encoded
+              output.writeUTF(senderKey)
+              output.writeUTF(senderName)
+              output.writeUTF(senderPlatform)
+              output.writeInt(publicKey.size)
+              output.write(publicKey)
+              output.writeInt(signature.size)
+              output.write(signature)
               output.writeInt(chunkedProtocolVersion)
               output.writeUTF(transferId)
               output.writeInt(outgoingFiles.size)
@@ -2325,7 +2395,25 @@ class CrossBeamNativeModule : Module() {
               output.flush()
               return@transfer
             }
-            if (magic != protocolMagic) throw IllegalArgumentException("Unsupported CrossBeam protocol")
+            val authenticated = magic == authenticatedProtocolMagic
+            if (!authenticated && magic != protocolMagic) throw IllegalArgumentException("Unsupported CrossBeam protocol")
+            var verifiedKey: String? = null
+            var verifiedName: String? = null
+            var verifiedPlatform: String? = null
+            var fingerprint: String? = null
+            var nonce: ByteArray? = null
+            var publicKeyBytes: ByteArray? = null
+            var proof: ByteArray? = null
+            if (authenticated) {
+              nonce = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+              output.write(nonce)
+              output.flush()
+              verifiedKey = input.readUTF().also { require(transferIdPattern.matches(it)) }
+              verifiedName = input.readUTF().also { require(it.length in 1..60) }
+              verifiedPlatform = input.readUTF().also { require(it == "android" || it == "android-tv") }
+              publicKeyBytes = readBoundedBytes(input, 512)
+              proof = readBoundedBytes(input, 256)
+            }
             if (input.readInt() != chunkedProtocolVersion) throw IllegalArgumentException("Unsupported protocol version")
 
             val transferId = input.readUTF()
@@ -2345,6 +2433,17 @@ class CrossBeamNativeModule : Module() {
               pendingFiles.add(header)
             }
 
+            if (authenticated) {
+              val encoded = requireNotNull(publicKeyBytes)
+              val key = java.security.KeyFactory.getInstance("EC").generatePublic(java.security.spec.X509EncodedKeySpec(encoded))
+              val valid = java.security.Signature.getInstance("SHA256withECDSA").run {
+                initVerify(key)
+                update(identityTranscript(requireNotNull(nonce), transferId, requireNotNull(verifiedKey), requireNotNull(verifiedName), requireNotNull(verifiedPlatform), pendingFiles))
+                verify(requireNotNull(proof))
+              }
+              require(valid) { "Sender identity verification failed" }
+              fingerprint = sha256(encoded, encoded.size)
+            }
             if (activeSockets.putIfAbsent(transferId, client) != null) {
               output.writeBoolean(false)
               output.writeUTF("Transfer is already active")
@@ -2367,7 +2466,8 @@ class CrossBeamNativeModule : Module() {
             val accepted = try {
               Log.i("CrossBeamNative", "Incoming transfer awaiting approval: $transferId")
               emitIncomingTransferRequest(
-                transferId, peerId, pendingFiles.map { it.name }, batchTotal
+                transferId, peerId, pendingFiles.map { it.name }, batchTotal,
+                verifiedKey, fingerprint, verifiedName, verifiedPlatform
               )
               client.soTimeout = 250
               while (!decision.isDone && android.os.SystemClock.elapsedRealtime() < deadline) {

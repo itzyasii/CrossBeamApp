@@ -454,7 +454,7 @@ export default function App() {
     cancelTransfer,
     activeTransferExists,
     clearHistory,
-    reportTransferError,
+
   } = useTransferManager(
     devices,
     !Platform.isTV || tabIndex === HISTORY_TAB_INDEX,
@@ -638,7 +638,7 @@ export default function App() {
       getMissingDiscoveryPermissions,
       refreshDevices,
       reportDiscoveryProblem,
-      reportTransferError,
+
       requestDiscoveryPermissions,
     ],
   );

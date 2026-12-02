@@ -1,9 +1,11 @@
 import React from "react";
 import Animated, { FadeInDown, FadeOutUp, LinearTransition, ReduceMotion } from "react-native-reanimated";
 import { MOTION, useMotion } from "@/theme/motion";
-import { Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert, Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import {
   Camera,
+  FolderOpen,
+  FileText,
   Download,
   History,
   Laptop,
@@ -32,6 +34,8 @@ import { deviceReadinessLabel } from "@/utils/deviceReadiness";
 import { transferPhaseLabel } from "@/utils/transferCopy";
 import { getTransferHistory } from "@/store/database";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
+import { nativeCrossBeam } from "@/native/crossbeamNative";
+import * as FileSystem from "expo-file-system/legacy";
 
 const TvPairingPanel = React.lazy(() =>
   import("./QRPairingScreen").then(({ DevicePairingCode }) => ({
@@ -122,29 +126,45 @@ export function HomeScreen({
     isActiveTransfer(job.status),
   );
   const [storedRecent, setStoredRecent] = React.useState<TransferJob[]>([]);
+  const [recentNow, setRecentNow] = React.useState(Date.now);
   React.useEffect(() => {
     if (!Platform.isTV) return;
     let mounted = true;
     void getTransferHistory(3).then((jobs) => {
       if (mounted) setStoredRecent(jobs);
-    });
-    return () => {
-      mounted = false;
-    };
+    }).catch(() => {});
+    return () => { mounted = false; };
   }, []);
-  const liveRecent = Platform.isTV
-    ? transfers.filter(
-        (job) =>
-          job.toDeviceName === "This Device" &&
-          job.fileResults?.some((file) => file.savedUri),
-      )
-    : [];
-  const recentReceived = [
-    ...liveRecent,
-    ...storedRecent.filter(
-      (job) => !liveRecent.some((liveJob) => liveJob.id === job.id),
-    ),
-  ].slice(0, 3);
+  const recentReceived = Platform.isTV ? [
+    ...transfers,
+    ...storedRecent.filter((job) => !transfers.some((live) => live.id === job.id)),
+  ].filter((job) => job.toDeviceName === "This Device" &&
+    job.status === "completed" &&
+    job.fileResults?.some((file) => file.status === "completed" && file.savedUri) &&
+    job.updatedAt + 10_000 > Math.max(recentNow, Date.now())
+  ).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3) : [];
+  const nextExpiry = recentReceived.length ? Math.min(...recentReceived.map((job) => job.updatedAt + 10_000)) : null;
+  React.useEffect(() => {
+    if (nextExpiry === null) return;
+    const timer = setTimeout(() => setRecentNow(Date.now()), Math.max(0, nextExpiry - Date.now()) + 20);
+    return () => clearTimeout(timer);
+  }, [nextExpiry]);
+  const openRecentFile = async (uri: string, mimeType?: string) => {
+    try {
+      const fileUri = uri.startsWith("/") ? `file://${uri}` : uri;
+      const contentUri = fileUri.startsWith("content://") ? fileUri : await FileSystem.getContentUriAsync(fileUri);
+      await nativeCrossBeam.openTransferFile(contentUri, mimeType);
+    } catch {
+      Alert.alert("Couldn't open file", "Use History or a compatible file viewer.");
+    }
+  };
+  const openRecentFolder = async (uri: string) => {
+    try {
+      await nativeCrossBeam.openReceivedDirectory(uri);
+    } catch {
+      Alert.alert("Couldn't open folder", "Open a file manager and browse Download/CrossBeam. Some TVs do not include a file manager.");
+    }
+  };
   const pendingApprovals = approvals.filter(
     (approval) => approval.status === "pending",
   );
@@ -185,20 +205,24 @@ export function HomeScreen({
         </React.Suspense>
       )}
       {Platform.isTV && recentReceived.length > 0 && (
-        <GlassCard style={S.tvStatusCard} accentBorder>
-          <Text style={[S.tvStatusTitle, { color: colors.textPrimary }]}>
-            Recent files on {receiverDeviceName}
-          </Text>
-          {recentReceived.map((job) => (
-            <Text
-              key={job.id}
-              style={[S.tvStatusSub, { color: colors.textSecondary }]}
-              numberOfLines={1}
-            >
-              {job.fileNames.join(", ")}
-            </Text>
-          ))}
-        </GlassCard>
+        <Animated.View exiting={reduceMotion ? undefined : FadeOutUp.duration(MOTION.fade)} layout={reduceMotion ? undefined : LinearTransition.duration(MOTION.layout)}>
+          <GlassCard style={S.tvStatusCard} accentBorder>
+            <Text style={[S.tvStatusTitle, { color: colors.textPrimary }]}>Recently received on {receiverDeviceName}</Text>
+            {recentReceived.flatMap((job) => (job.fileResults ?? []).filter((file) => file.status === "completed" && file.savedUri).map((file, index) => (
+              <View key={job.id + ":" + index} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                <Text style={[S.tvStatusSub, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>{file.name}</Text>
+                <FocusablePressable accessibilityLabel={`Open ${file.name}`} onPress={() => openRecentFile(file.savedUri!, file.mimeType)}
+                  style={[S.approvalBtn, { backgroundColor: colors.accent, flexDirection: "row", alignItems: "center", gap: 6 }]}>
+                  <FileText size={16} color="#FFFFFF" /><Text style={S.approvalBtnText}>Open</Text>
+                </FocusablePressable>
+                <FocusablePressable accessibilityLabel={`Open folder for ${file.name}`} onPress={() => openRecentFolder(file.savedUri!)}
+                  style={[S.approvalBtn, { backgroundColor: colors.surfaceHover, flexDirection: "row", alignItems: "center", gap: 6 }]}>
+                  <FolderOpen size={16} color={colors.accentLight} /><Text style={{ color: colors.textPrimary, fontWeight: "700" }}>Open folder</Text>
+                </FocusablePressable>
+              </View>
+            )))}
+          </GlassCard>
+        </Animated.View>
       )}
 
       <View style={S.actionHub}>

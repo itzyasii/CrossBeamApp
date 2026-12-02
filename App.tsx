@@ -182,6 +182,7 @@ import {
 } from "@/components/LegalDocumentModal";
 import { useIncomingTransferApprovals } from "@/hooks/useIncomingTransferApprovals";
 import { PRIVACY_SECTIONS, TERMS_SECTIONS } from "@/constants/legal";
+import { friendlyErrorMessage } from "@/utils/userMessage";
 import { startNearbyDiscovery, stopNearbyDiscovery } from "@/services/deviceDiscovery";
 import { LauncherAction, parseLauncherAction } from "@/utils/launcherActions";
 
@@ -277,7 +278,8 @@ export default function App() {
     null,
   );
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [discoveryEnabled, setDiscoveryEnabled] = useState(false);
+  const [discoveryEnabled, setDiscoveryEnabled] = useState(true);
+  const [discoveryStartError, setDiscoveryStartError] = useState<string | null>(null);
   const exitPromptVisible = useRef(false);
   const pagerRef = useRef<FlatList>(null);
   const positionedPageWidth = useRef(0);
@@ -618,9 +620,14 @@ export default function App() {
       discoveryRequestPending.current = true;
       setIsRefreshing(true);
       setDiscoveryEnabled(true);
+      setDiscoveryStartError(null);
       try {
         if (!Platform.isTV && (requestAccess || ANDROID_NAVIGATION)) {
-          const missing = await getMissingDiscoveryPermissions();
+          // Permission checks must not prevent LAN discovery on devices without BLE access.
+          const missing = await getMissingDiscoveryPermissions().catch((error) => {
+            console.warn("[Discovery] Permission check failed", error);
+            return ["Nearby access"];
+          });
           const granted =
             missing.length === 0 ||
             (requestAccess && (await requestDiscoveryPermissions()));
@@ -635,7 +642,9 @@ export default function App() {
         );
         await refreshDevices();
       } catch (error) {
+        console.warn("[Discovery] Native startup failed", error);
         setDiscoveryEnabled(false);
+        setDiscoveryStartError(friendlyErrorMessage(error, "discovery"));
         await stopNearbyDiscovery().catch(() => {});
         reportDiscoveryProblem(error);
         // Discovery errors belong to the Devices screen, not the Home transfer banner.
@@ -669,8 +678,11 @@ export default function App() {
     setIsRefreshing(true);
     try {
       await stopNearbyDiscovery();
+      setDiscoveryStartError(null);
       setDiscoveryEnabled(false);
     } catch (error) {
+      console.warn("[Discovery] Native shutdown failed", error);
+      setDiscoveryStartError("Could not stop discovery. Try again.");
       reportDiscoveryProblem(error);
     } finally {
       discoveryRequestPending.current = false;
@@ -1223,6 +1235,8 @@ export default function App() {
                       isRefreshing={isRefreshing}
                       discoveryEnabled={discoveryEnabled}
                       discoveryStatus={statusMessage}
+                      discoveryError={discoveryStartError ?? discoveryError}
+                      nearbyAccessMissing={nearbyAccessMissing}
                       onEnableReceiving={
                         ANDROID_NAVIGATION ? openReceive : handleStartDiscovery
                       }
@@ -1281,7 +1295,7 @@ export default function App() {
                                 isRefreshing,
                                 discoveryEnabled,
                                 statusMessage,
-                                discoveryError,
+                                discoveryError: discoveryStartError ?? discoveryError,
                                 onRefresh: handleStartDiscovery,
                                 nearbyAccessMissing,
                                 onSelectDevice:

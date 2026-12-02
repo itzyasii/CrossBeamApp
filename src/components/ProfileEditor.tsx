@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Alert, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Alert, Platform, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import { ImagePlus } from "lucide-react-native";
@@ -57,7 +57,7 @@ export const ProfileEditor = ({
 
   return (
     <View style={S.content}>
-      <View style={S.photoRow}>
+      {!Platform.isTV && <View style={S.photoRow}>
         <ProfileAvatar photoUri={photoUri} name={name} size={72} />
         <View style={S.photoActions}>
           <FocusablePressable
@@ -93,14 +93,14 @@ export const ProfileEditor = ({
             </FocusablePressable>
           )}
         </View>
-      </View>
+      </View>}
 
       <View style={S.field}>
         <Text style={[S.label, { color: colors.textPrimary }]}>
-          Display name
+          {Platform.isTV ? "TV name" : "Display name"}
         </Text>
         <TextInput
-          accessibilityLabel="Display name"
+          accessibilityLabel={Platform.isTV ? "TV name" : "Display name"}
           value={name}
           onChangeText={onNameChange}
           placeholder="Optional"
@@ -119,24 +119,23 @@ export const ProfileEditor = ({
         />
       </View>
 
-      <View style={[S.visibilityRow, { borderTopColor: colors.border }]}>
+      <FocusablePressable accessibilityRole="switch" accessibilityState={{ checked: visible }} accessibilityLabel="Show profile in nearby search" onPress={() => onVisibilityChange(!visible)} style={[S.visibilityRow, { borderTopColor: colors.border }]}>
         <View style={S.visibilityCopy}>
           <Text style={[S.label, { color: colors.textPrimary }]}>
             Show in nearby search
           </Text>
           <Text style={[S.description, { color: colors.textSecondary }]}>
-            Nearby devices on your local network can see your name and a small
-            profile photo.
+            {Platform.isTV ? "Nearby devices can see your TV profile." : "Nearby devices on your local network can see your name and a small profile photo."}
           </Text>
         </View>
+        <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         <Switch
-          accessibilityLabel="Show profile in nearby search"
           value={visible}
-          onValueChange={onVisibilityChange}
           trackColor={{ false: colors.borderStrong, true: colors.accent }}
           thumbColor="#FFFFFF"
         />
-      </View>
+        </View>
+      </FocusablePressable>
     </View>
   );
 };

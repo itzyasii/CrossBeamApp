@@ -1,9 +1,10 @@
-import React, { useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Alert, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { ArrowRight, ArrowLeft, Send, Download, ScanLine, Bookmark, History, Tv, ShieldCheck, UserRound } from "lucide-react-native";
-import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
+import Animated, { FadeInDown, FadeInLeft, FadeInRight, ReduceMotion } from "react-native-reanimated";
+import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import { LinearGradient } from "expo-linear-gradient";
 import { CrossBeamWordmark } from "@/components/CrossBeamLogo";
 import { CrossBeamActivity } from "@/components/CrossBeamActivity";
@@ -48,6 +49,8 @@ export const OnboardingScreen = () => {
   const [photoUri, setPhotoUri] = useState(currentPhotoUri);
   const [visible, setVisible] = useState(currentVisibility);
   const [step, setStep] = useState(0);
+  const [direction, setDirection] = useState<"forward" | "backward">("forward");
+  const stepRef = useRef(0);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const scroll = useRef<ScrollView>(null);
@@ -77,23 +80,35 @@ export const OnboardingScreen = () => {
     }
   };
 
-  const navigate = (next: number) => {
+  const navigate = React.useCallback((next: number) => {
+    const previous = stepRef.current;
+    if (savingRef.current || next < 0 || next > steps.length || next === previous) return;
+    setDirection(next > previous ? "forward" : "backward");
+    stepRef.current = next;
     setStep(next);
     scroll.current?.scrollTo({ y: 0, animated: false });
-  };
+  }, [steps.length]);
 
-  return (
-    <SafeAreaView style={[S.safeArea, { backgroundColor: colors.background }]}>
-      <StatusBar style={isDark ? "light" : "dark"} />
-      <LinearGradient pointerEvents="none" colors={[colors.accentHighlight, "transparent"]} style={StyleSheet.absoluteFill} />
-      <View style={[S.top, wide && S.wideTop]}>
-        <CrossBeamWordmark width={150} />
-        <FocusablePressable accessibilityLabel="Skip onboarding and go to Home" disabled={saving} onPress={() => void finish(true)} style={S.skipButton}>
-          <Text style={[S.skipText, { color: colors.accentLight }]}>Skip</Text>
-        </FocusablePressable>
-      </View>
-      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[S.content, wide && S.wideContent]}>
-        <Animated.View key={step} entering={FadeInDown.duration(240).reduceMotion(ReduceMotion.System)} style={[S.page, wide && S.widePage]}>
+  // Recognize horizontal swipes without stealing vertical scrolling or taps.
+  const swipeGesture = useMemo(() => Gesture.Simultaneous(
+    Gesture.Native(),
+    Gesture.Pan()
+      .enabled(!Platform.isTV && !saving)
+      .runOnJS(true)
+      .activeOffsetX([-18, 18])
+      .failOffsetY([-16, 16])
+      .maxPointers(1)
+      .onEnd(({ translationX, translationY, velocityX }) => {
+        if (Math.abs(translationX) <= Math.abs(translationY) * 1.5) return;
+        if (Math.abs(translationX) < 54 && !(Math.abs(translationX) > 22 && Math.abs(velocityX) > 650)) return;
+        navigate(stepRef.current + (translationX < 0 ? 1 : -1));
+      }),
+  ), [navigate, saving]);
+
+  const content = (
+    <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[S.content, wide && S.wideContent]}>
+        <Animated.View key={step} entering={(Platform.isTV ? FadeInDown : direction === "forward" ? FadeInRight : FadeInLeft).duration(240).reduceMotion(ReduceMotion.System)} style={[S.page, wide && S.widePage]}>
+
           <View style={[S.intro, wide && S.wideColumn]}>
             {profileStep ? <View style={[S.profileIcon, { backgroundColor: colors.accentHighlight }]}><UserRound size={34} color={colors.accentLight} /></View> : <CrossBeamActivity size={wide ? 90 : 112} mode={step === 0 ? "sending" : "waiting"} />}
             <Text style={[S.eyebrow, { color: colors.accentLight }]}>{profileStep ? "OPTIONAL SETUP" : step === 0 ? "WELCOME TO CROSSBEAM" : "QUICK GUIDE"}</Text>
@@ -119,12 +134,28 @@ export const OnboardingScreen = () => {
           )}
         </Animated.View>
       </ScrollView>
+  );
+
+  return (
+    <GestureHandlerRootView style={S.safeArea}>
+    <SafeAreaView style={[S.safeArea, { backgroundColor: colors.background }]}>
+      <StatusBar style={isDark ? "light" : "dark"} />
+      <LinearGradient pointerEvents="none" colors={[colors.accentHighlight, "transparent"]} style={StyleSheet.absoluteFill} />
+      <View style={[S.top, wide && S.wideTop]}>
+        <CrossBeamWordmark width={150} />
+        <FocusablePressable accessibilityLabel="Skip onboarding and go to Home" disabled={saving} onPress={() => void finish(true)} style={S.skipButton}>
+          <Text style={[S.skipText, { color: colors.accentLight }]}>Skip</Text>
+        </FocusablePressable>
+      </View>
+      {Platform.isTV ? content : <GestureDetector gesture={swipeGesture}>{content}</GestureDetector>}
+
       <View style={[S.footer, wide && S.wideTop]}>
         <View style={S.dots} accessibilityLabel={`Step ${step + 1} of ${steps.length + 1}`}>
           {Array.from({ length: steps.length + 1 }, (_, index) => <View key={index} style={[S.dot, { width: step === index ? 24 : 7, backgroundColor: step === index ? colors.accentLight : colors.borderStrong }]} />)}
         </View>
-        <View style={S.actions}>
-          {step > 0 && <FocusablePressable accessibilityLabel="Previous step" disabled={saving} onPress={() => navigate(step - 1)} style={[S.back, { backgroundColor: colors.surfaceHover }]}><ArrowLeft size={22} color={colors.textPrimary} /></FocusablePressable>}
+        {!Platform.isTV && <Text style={[S.swipeHint, { color: colors.textMuted }]}>{step === 0 ? "Swipe left to continue" : profileStep ? "Swipe right to go back" : "Swipe to explore"}</Text>}
+        <View style={[S.actions, !Platform.isTV && S.mobileActions]}>
+          {Platform.isTV && step > 0 && <FocusablePressable accessibilityLabel="Previous step" disabled={saving} onPress={() => navigate(step - 1)} style={[S.back, { backgroundColor: colors.surfaceHover }]}><ArrowLeft size={22} color={colors.textPrimary} /></FocusablePressable>}
           <FocusablePressable hasTVPreferredFocus disabled={saving} onPress={() => profileStep ? void finish() : navigate(step + 1)} style={[S.primary, { backgroundColor: colors.accent }]}>
             <Text style={S.primaryText}>{saving ? "Opening…" : profileStep ? "Get started" : "Next"}</Text>
             {!saving && <ArrowRight size={20} color="#FFFFFF" />}
@@ -133,6 +164,7 @@ export const OnboardingScreen = () => {
         {profileStep && <FocusablePressable disabled={saving} onPress={() => void finish(true)} style={S.skipButton}><Text style={[S.skipText, { color: colors.textSecondary }]}>Set up later</Text></FocusablePressable>}
       </View>
     </SafeAreaView>
+    </GestureHandlerRootView>
   );
 };
 
@@ -157,6 +189,8 @@ const S = StyleSheet.create({
   featureTitle: { fontSize: FONT_SIZE.base, fontWeight: "800" },
   featureDetail: { fontSize: FONT_SIZE.sm, lineHeight: 19 },
   footer: { paddingHorizontal: 24, paddingVertical: 12, gap: 12 },
+  swipeHint: { fontSize: FONT_SIZE.xs, textAlign: "center" },
+  mobileActions: { width: "100%", maxWidth: 480 },
   dots: { flexDirection: "row", gap: 6, justifyContent: "center", alignItems: "center" },
   dot: { height: 7, borderRadius: 4 },
   actions: { flexDirection: "row", gap: 10, width: "100%", maxWidth: 480, alignSelf: "center" },

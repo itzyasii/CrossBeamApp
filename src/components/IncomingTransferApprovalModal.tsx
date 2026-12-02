@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import { BlurView } from "expo-blur";
-import { ShieldCheck, Smartphone, X, XCircle } from "lucide-react-native";
+import { Check, ShieldCheck, Smartphone, X, XCircle } from "lucide-react-native";
 
 import { useTheme } from "@/hooks/useTheme";
 import { FocusablePressable } from "@/components/FocusablePressable";
@@ -62,6 +62,7 @@ export function IncomingTransferApprovalModal({
         <MotionView
           style={[
             S.modal,
+            Platform.isTV && S.tvModal,
             {
               backgroundColor: colors.backgroundElevated,
               borderColor: colors.borderStrong,
@@ -153,12 +154,14 @@ export function IncomingTransferApprovalModal({
             </View>
           )}
 
-          <View style={S.actions}>
+          <View style={[S.actions, Platform.isTV && S.tvActions]}>
             <FocusablePressable
               hasTVPreferredFocus={Platform.isTV}
               onPress={onAccept}
-              style={[S.primaryBtn, { backgroundColor: colors.accent }]}
+              style={[S.primaryBtn, Platform.isTV && S.tvButton, { backgroundColor: colors.accent }]}
+              focusedStyle={{ borderColor: colors.accentLight, borderWidth: 3, elevation: 6 }}
             >
+              <Check size={18} color="#FFFFFF" strokeWidth={2.5} />
               <Text style={S.primaryBtnText}>Accept</Text>
             </FocusablePressable>
 
@@ -167,6 +170,7 @@ export function IncomingTransferApprovalModal({
                 onPress={onTrust}
                 style={[
                   S.secondaryBtn,
+                  Platform.isTV && S.tvButton,
                   {
                     backgroundColor: colors.surfaceHover,
                     borderColor: colors.border,
@@ -190,6 +194,7 @@ export function IncomingTransferApprovalModal({
               onPress={onReject}
               style={[
                 S.secondaryBtn,
+                Platform.isTV && S.tvButton,
                 {
                   backgroundColor: `${colors.error}14`,
                   borderColor: `${colors.error}44`,
@@ -213,6 +218,8 @@ const S = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     padding: SPACING.lg,
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.48)",
   },
   modal: {
     borderWidth: 1,
@@ -220,7 +227,12 @@ const S = StyleSheet.create({
     padding: SPACING.lg,
     gap: SPACING.md,
     maxHeight: "85%",
+    width: "100%",
+    maxWidth: 480,
   },
+  tvModal: { maxWidth: 620, padding: 24, gap: 16 },
+  tvActions: { flexDirection: "row", flexWrap: "wrap" },
+  tvButton: { flex: 1, minWidth: 120, minHeight: 48 },
   header: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -271,6 +283,10 @@ const S = StyleSheet.create({
   actions: { gap: SPACING.sm },
   primaryBtn: {
     minHeight: 48,
+    borderWidth: 3,
+    borderColor: "transparent",
+    flexDirection: "row",
+    gap: SPACING.xs,
     borderRadius: RADIUS.md,
     alignItems: "center",
     justifyContent: "center",
@@ -282,7 +298,7 @@ const S = StyleSheet.create({
   },
   secondaryBtn: {
     minHeight: 46,
-    borderWidth: 1,
+    borderWidth: 2,
     borderRadius: RADIUS.md,
     flexDirection: "row",
     alignItems: "center",

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert,
   Platform,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -20,6 +19,7 @@ import {
 } from "lucide-react-native";
 
 import { GlassCard } from "@/components/GlassCard";
+import { useBrandedRefresh } from "@/components/BrandedRefresh";
 import { useTheme } from "@/hooks/useTheme";
 import {
   getTrustedDevices,
@@ -110,10 +110,10 @@ export function DevicesScreen({
       setRefreshing(false);
     }
   }, []);
-  const handleRefresh = () => {
-    void loadData();
-    nearby?.onRefresh();
+  const handleRefresh = async () => {
+    await Promise.all([loadData(), nearby?.onRefresh()]);
   };
+  const brandedRefresh = useBrandedRefresh(handleRefresh);
 
   useEffect(() => {
     void loadData();
@@ -245,17 +245,12 @@ export function DevicesScreen({
   }
 
   return (
+    <View style={{ flex: 1 }}>
     <ScrollView
       ref={scrollView}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={S.container}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing || Boolean(nearby?.isRefreshing)}
-          onRefresh={handleRefresh}
-          tintColor={colors.accent}
-        />
-      }
+      refreshControl={brandedRefresh.control}
     >
       <View style={S.header}>
         <View style={S.headerCopy}>
@@ -434,6 +429,8 @@ export function DevicesScreen({
         </View>
       )}
     </ScrollView>
+    {brandedRefresh.indicator}
+    </View>
   );
 }
 

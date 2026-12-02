@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -17,6 +16,7 @@ import {
   FileText,
 } from "lucide-react-native";
 import { GlassCard } from "@/components/GlassCard";
+import { useBrandedRefresh } from "@/components/BrandedRefresh";
 import { useTheme } from "@/hooks/useTheme";
 import { getAnalyticsData } from "@/store/database";
 import { formatBytes, formatDate } from "@/utils/helpers";
@@ -98,7 +98,7 @@ export function AnalyticsScreen() {
     topDevices: [],
     recentTransfers: [],
   });
-  const [refreshing, setRefreshing] = useState(false);
+  const [, setRefreshing] = useState(false);
 
   const load = async () => {
     setRefreshing(true);
@@ -124,17 +124,13 @@ export function AnalyticsScreen() {
   const heroParts = formatBytes(data.totalBytes).split(" ");
   const peakDayBytes = Math.max(...data.dailyBytes, 0);
 
+  const brandedRefresh = useBrandedRefresh(load);
   return (
+    <View style={{ flex: 1 }}>
     <ScrollView
       showsVerticalScrollIndicator={false}
       contentContainerStyle={S.scroll}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={load}
-          tintColor={colors.accent}
-        />
-      }
+      refreshControl={brandedRefresh.control}
     >
       <Text style={[S.pageTitle, { color: colors.textPrimary }]}>
         Your activity
@@ -431,6 +427,8 @@ export function AnalyticsScreen() {
         </GlassCard>
       </View>
     </ScrollView>
+    {brandedRefresh.indicator}
+    </View>
   );
 }
 

@@ -236,6 +236,13 @@ export const useTransferManager = (
     setIsSending(true);
     setTransferError(null);
 
+    // Consume only this submitted draft, not files selected during the transfer.
+    // Failed native jobs retain their source files in History for Retry.
+    if (!retryJob) {
+      const submitted = new Set(files);
+      setSelectedFiles((current) => current.filter((file) => !submitted.has(file)));
+    }
+
     const updateRetryFailure = async (message: string) => {
       setTransferError(message);
       setTransferStatus(null);

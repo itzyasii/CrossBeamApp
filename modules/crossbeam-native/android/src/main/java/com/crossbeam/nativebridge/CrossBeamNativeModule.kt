@@ -1979,7 +1979,7 @@ class CrossBeamNativeModule : Module() {
           }
         }
 
-        val route = if (preferWifiDirect || preferredRoute == null) {
+        var route = if (preferWifiDirect || preferredRoute == null) {
           connectWifiDirectPeer(peerId)
         } else {
           preferredRoute
@@ -2002,14 +2002,35 @@ class CrossBeamNativeModule : Module() {
           val fallback = connectWifiDirectPeer(peerId)
           if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()
           connectTransferSocket(context, socket, fallback)
+          route = fallback
         }
+        // Older receivers close the socket on an unknown protocol magic.
+        // Reconnect for legacy manual approval only; no identity is asserted.
+        val challenge = try {
+          socket.soTimeout = headerTimeoutMs
+          DataOutputStream(socket.getOutputStream()).apply { writeUTF(authenticatedProtocolMagic); flush() }
+          ByteArray(32).also { DataInputStream(socket.getInputStream()).readFully(it) }
+        } catch (error: java.io.EOFException) {
+          if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()
+          socket.close()
+          val replacement = Socket()
+          if (!activeSockets.replace(transferId, socket, replacement)) {
+            replacement.close()
+            throw error
+          }
+          socket = replacement
+          Thread.sleep(150)
+          if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()
+          connectTransferSocket(context, socket, route)
+          null
+        }
+        socket.soTimeout = socketReadTimeoutMs
         socket.use {
           DataOutputStream(BufferedOutputStream(socket.getOutputStream())).use { output ->
             DataInputStream(BufferedInputStream(socket.getInputStream())).use { socketInput ->
+              if (challenge != null) {
               val identity = senderIdentity()
-              output.writeUTF(authenticatedProtocolMagic)
-              output.flush()
-              val nonce = ByteArray(32).also { socketInput.readFully(it) }
+              val nonce = challenge
               val senderKey = getOrCreateDeviceKey(context)
               val senderName = getFriendlyDeviceName(context).take(60)
               val senderPlatform = localPlatform(context)
@@ -2027,6 +2048,9 @@ class CrossBeamNativeModule : Module() {
               output.write(publicKey)
               output.writeInt(signature.size)
               output.write(signature)
+              } else {
+                output.writeUTF(protocolMagic)
+              }
               output.writeInt(chunkedProtocolVersion)
               output.writeUTF(transferId)
               output.writeInt(outgoingFiles.size)

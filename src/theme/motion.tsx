@@ -4,9 +4,13 @@ import { AccessibilityInfo, Easing } from "react-native";
 export const MOTION = {
   pressIn: 90,
   pressOut: 150,
-  fade: 160,
+  focus: 150,
+  fade: 180,
+  layout: 240,
+  modalIn: 280,
+  modalOut: 200,
   reveal: 190,
-  navigate: 210,
+  navigate: 280,
   drawerIn: 240,
   drawerOut: 190,
 } as const;

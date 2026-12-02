@@ -231,6 +231,7 @@ export default function App() {
   const DRAWER_BORDER_STRONG = colors.borderStrong;
   const {
     biometricLockEnabled,
+    tvKeepAwake,
     settingsLoaded,
     profileSetupComplete,
     setThemePreference,
@@ -584,6 +585,13 @@ export default function App() {
     handleApprovalAction,
     tabIndex,
   ]);
+
+  useEffect(() => {
+    if (!Platform.isTV || !tvKeepAwake || !settingsLoaded || isLocked) return;
+    const tag = "crossbeam-tv-receiving";
+    void KeepAwake.activateKeepAwakeAsync(tag).catch(() => {});
+    return () => { void KeepAwake.deactivateKeepAwake(tag); };
+  }, [tvKeepAwake, settingsLoaded, isLocked]);
 
   useEffect(() => {
     if (!activeTransferExists) return;

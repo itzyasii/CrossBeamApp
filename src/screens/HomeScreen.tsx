@@ -1,7 +1,7 @@
 import React from "react";
 import Animated, { FadeInDown, FadeOutUp, LinearTransition, ReduceMotion } from "react-native-reanimated";
 import { MOTION, useMotion } from "@/theme/motion";
-import { Alert, Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert, AppState, Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import {
   Camera,
   FolderOpen,
@@ -35,8 +35,11 @@ import { transferPhaseLabel } from "@/utils/transferCopy";
 import { getTransferHistory } from "@/store/database";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { useAppStore } from "@/store";
+import { reportTvActivity, subscribeTvActivity } from "@/utils/tvActivity";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
 import * as FileSystem from "expo-file-system/legacy";
+
+const TV_QR_IDLE_MS = 5 * 60 * 1000;
 
 const TvPairingPanel = React.lazy(() =>
   import("./QRPairingScreen").then(({ DevicePairingCode }) => ({
@@ -124,12 +127,56 @@ export function HomeScreen({
   const tvReceiptTimeout = useAppStore((state) => state.tvReceiptTimeout);
   const tvShowPairingQr = useAppStore((state) => state.tvShowPairingQr);
   const [showQrOnce, setShowQrOnce] = React.useState(false);
-  React.useEffect(() => { setShowQrOnce(false); }, [tvShowPairingQr]);
+  const [qrIdleHidden, setQrIdleHidden] = React.useState(false);
+  React.useEffect(() => {
+    setShowQrOnce(false);
+    setQrIdleHidden(false);
+  }, [tvShowPairingQr]);
+  const qrVisible = (tvShowPairingQr || showQrOnce) && !qrIdleHidden;
+  const revealQr = () => {
+    setQrIdleHidden(false);
+    setShowQrOnce(true);
+  };
+  const hideQr = () => {
+    setShowQrOnce(false);
+    setQrIdleHidden(true);
+  };
   const isAndroid = Platform.OS === "android";
   const hasFiles = selectedFiles.length > 0;
   const activeTransfers = transfers.filter((job) =>
     isActiveTransfer(job.status),
   );
+  const receiving = activeTransfers.some((job) => job.toDeviceName === "This Device") ||
+    approvals.some((approval) => approval.status === "pending");
+  React.useEffect(() => {
+    if (!Platform.isTV || !qrVisible || receiving) return;
+    let timer: ReturnType<typeof setTimeout>;
+    let deadline = Date.now() + TV_QR_IDLE_MS;
+    const expire = () => {
+      setQrIdleHidden(true);
+      setShowQrOnce(false);
+    };
+    const schedule = () => {
+      clearTimeout(timer);
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) expire();
+      else timer = setTimeout(expire, remaining);
+    };
+    const reset = () => {
+      deadline = Date.now() + TV_QR_IDLE_MS;
+      schedule();
+    };
+    const unsubscribe = subscribeTvActivity(reset);
+    const appState = AppState.addEventListener("change", (state) => {
+      if (state === "active") schedule();
+    });
+    schedule();
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+      appState.remove();
+    };
+  }, [qrVisible, receiving]);
   const [storedRecent, setStoredRecent] = React.useState<TransferJob[]>([]);
   const [recentNow, setRecentNow] = React.useState(Date.now);
   React.useEffect(() => {
@@ -180,10 +227,11 @@ export function HomeScreen({
   return (
     <ScrollView
       style={S.container}
+      onTouchStart={Platform.isTV ? reportTvActivity : undefined}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: isAndroid ? SPACING.md : 100 }}
     >
-      {Platform.isTV && (tvShowPairingQr || showQrOnce) && (
+      {Platform.isTV && qrVisible && (
         <React.Suspense
           fallback={
             <Text style={{ color: colors.textSecondary }}>
@@ -206,18 +254,18 @@ export function HomeScreen({
               >
                 <Text style={S.approvalBtnText}>Recent files</Text>
               </FocusablePressable>
-              {!tvShowPairingQr && <FocusablePressable onPress={() => setShowQrOnce(false)} style={[S.approvalBtn, { backgroundColor: colors.surfaceHover }]}><Text style={{ color: colors.textPrimary }}>Hide code</Text></FocusablePressable>}
+              <FocusablePressable onPress={hideQr} style={[S.approvalBtn, { backgroundColor: colors.surfaceHover }]}><Text style={{ color: colors.textPrimary }}>Hide code</Text></FocusablePressable>
               </View>
             }
           />
         </React.Suspense>
       )}
-      {Platform.isTV && !tvShowPairingQr && !showQrOnce && (
+      {Platform.isTV && !qrVisible && (
         <GlassCard style={S.tvStatusCard}>
           <Text style={[S.tvStatusTitle, { color: colors.textPrimary }]}>Receive on this TV</Text>
-          <Text style={[S.tvStatusSub, { color: colors.textSecondary }]}>Pairing code is hidden. Nearby sharing remains available.</Text>
+          <Text style={[S.tvStatusSub, { color: colors.textSecondary }]}>{qrIdleHidden ? "Pairing code is hidden to reduce idle screen usage. Nearby sharing remains available." : "Pairing code is hidden. Nearby sharing remains available."}</Text>
           <View style={{ flexDirection: "row", gap: 12 }}>
-            <FocusablePressable hasTVPreferredFocus={preferTVHistoryControl} onPress={() => setShowQrOnce(true)} style={[S.approvalBtn, { backgroundColor: colors.accent }]}><Text style={S.approvalBtnText}>Show pairing code</Text></FocusablePressable>
+            <FocusablePressable hasTVPreferredFocus={preferTVHistoryControl} onPress={revealQr} style={[S.approvalBtn, { backgroundColor: colors.accent }]}><Text style={S.approvalBtnText}>Show pairing code</Text></FocusablePressable>
             <FocusablePressable onPress={() => onGoToTab("history")} style={[S.approvalBtn, { backgroundColor: colors.surfaceHover }]}><Text style={{ color: colors.textPrimary }}>Recent files</Text></FocusablePressable>
           </View>
         </GlassCard>

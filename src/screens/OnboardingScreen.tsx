@@ -16,14 +16,14 @@ import { useTheme } from "@/hooks/useTheme";
 import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
 
 const mobileSteps = [
-  { title: "Share in a beam.", subtitle: "Move files between nearby devices over your local network.", features: [
-    { icon: Send, title: "Send anything", detail: "Choose files on Home, then select a nearby recipient." },
-    { icon: Download, title: "Receive with a tap", detail: "Keep CrossBeam open and approve the incoming request." },
+  { title: "Share in a beam.", subtitle: "Send files directly to nearby devices. No cloud needed.", features: [
+    { icon: Send, title: "Send files", detail: "Pick your files and a nearby device." },
+    { icon: Download, title: "Receive files", detail: "Open CrossBeam and accept the request." },
   ] },
-  { title: "Connect your way.", subtitle: "Keep both devices on the same local network for easy pairing.", features: [
-    { icon: ScanLine, title: "Scan to pair", detail: "Use the QR scanner to connect to a device showing its pairing code." },
-    { icon: Bookmark, title: "Save familiar devices", detail: "Bookmark a nearby device for quick access next time." },
-    { icon: History, title: "Find your transfers", detail: "Open History to check progress or find received files." },
+  { title: "Connect your way.", subtitle: "Discover nearby devices or scan to connect.", features: [
+    { icon: ScanLine, title: "Scan to pair", detail: "Scan a CrossBeam pairing code." },
+    { icon: Bookmark, title: "Save familiar devices", detail: "Bookmark devices for quick access." },
+    { icon: History, title: "Find your transfers", detail: "Track progress and find received files." },
   ] },
 ];
 
@@ -120,12 +120,14 @@ export const OnboardingScreen = () => {
   const renderPage = (index: number) => {
     const profileStep = index === steps.length;
     const page = steps[index];
+    const welcome = compact && index === 0;
     return (
       <Animated.View entering={Platform.isTV ? FadeInDown.duration(240).reduceMotion(ReduceMotion.System) : undefined} style={[S.page, wide && S.widePage, compact && S.compactPage]}>
           <View style={[S.intro, wide && S.wideColumn, compact && S.compactIntro]}>
-            {profileStep ? (!compact && <View style={[S.profileIcon, { backgroundColor: colors.accentHighlight }]}><UserRound size={34} color={colors.accentLight} /></View>) : <CrossBeamActivity size={wide ? 90 : 72} repeat={index === step} mode={index === 0 ? "sending" : "waiting"} />}
+            {welcome && <View style={[S.welcomeMark, { backgroundColor: colors.accentHighlight }]}><CrossBeamActivity size={height < 650 ? 64 : 88} repeat={index === step} mode="sending" /></View>}
+            {!welcome && (profileStep ? (!compact && <View style={[S.profileIcon, { backgroundColor: colors.accentHighlight }]}><UserRound size={34} color={colors.accentLight} /></View>) : <CrossBeamActivity size={wide ? 90 : 72} repeat={index === step} mode={index === 0 ? "sending" : "waiting"} />)}
             <Text style={[S.eyebrow, { color: colors.accentLight }]}>{profileStep ? "OPTIONAL SETUP" : index === 0 ? "WELCOME TO CROSSBEAM" : "QUICK GUIDE"}</Text>
-            <Text accessibilityRole="header" style={[S.title, { color: colors.textPrimary }, (wide || compact) && { textAlign: "left" }, compact && S.compactTitle]}>{profileStep ? compact ? "Your device." : "Make this device yours." : page.title}</Text>
+            <Text accessibilityRole="header" style={[S.title, { color: colors.textPrimary }, (wide || compact) && { textAlign: "left" }, compact && S.compactTitle, welcome && S.welcomeTitle]}>{profileStep ? compact ? "Your device." : "Make this device yours." : page.title}</Text>
             <Text style={[S.subtitle, { color: colors.textSecondary }, (wide || compact) && { textAlign: "left" }, compact && S.compactSubtitle]}>{profileStep ? Platform.isTV ? "Give your TV a recognizable name, or use its default name. Change it anytime in Settings." : "Add a name or photo, or skip for now." : page.subtitle}</Text>
           </View>
           {profileStep ? (
@@ -133,7 +135,7 @@ export const OnboardingScreen = () => {
               <ProfileEditor name={name} photoUri={photoUri} visible={visible} onNameChange={setName} onPhotoChange={setPhotoUri} onVisibilityChange={setVisible} />
             </GlassCard>
           ) : (
-            <View style={[S.features, wide && S.wideColumn]}>
+            <View style={[S.features, wide && S.wideColumn, compact && S.compactFeatures]}>
               {page.features.map(({ icon: Icon, title, detail }) => (
                 <View key={title} style={[S.feature, { backgroundColor: compact ? "transparent" : colors.surface, borderColor: colors.border }, compact && S.compactFeature]}>
                   <View style={[S.featureIcon, { backgroundColor: colors.accentHighlight }, compact && S.compactFeatureIcon]}><Icon size={23} color={colors.accentLight} /></View>
@@ -247,14 +249,17 @@ const S = StyleSheet.create({
   featureDetail: { fontSize: FONT_SIZE.sm, lineHeight: 19 },
   footer: { paddingHorizontal: 24, paddingVertical: 12, gap: 12 },
   tvFooter: { paddingBottom: 32, paddingTop: 12, gap: 14 },
-  compactContent: { justifyContent: "flex-start", paddingTop: 28, paddingBottom: 16 },
+  compactContent: { justifyContent: "flex-start", paddingTop: 16, paddingBottom: 16 },
+  welcomeMark: { alignSelf: "flex-start", borderRadius: 22, padding: 12, marginBottom: 10 },
+  welcomeTitle: { fontSize: 30 },
+  compactFeatures: { gap: 4 },
   compactPage: { gap: 20 },
   compactIntro: { alignItems: "flex-start", gap: 6 },
   compactTitle: { fontSize: 28, letterSpacing: -0.5 },
   compactSubtitle: { fontSize: FONT_SIZE.sm, lineHeight: 20 },
   compactFeature: { borderWidth: 0, paddingHorizontal: 0, paddingVertical: 8 },
   compactFeatureIcon: { width: 38, height: 38, borderRadius: 12 },
-  mobileFooter: { paddingBottom: 32, paddingTop: 8, gap: 14 },
+  mobileFooter: { paddingBottom: 40, paddingTop: 8, gap: 12 },
   mobileActions: { width: "100%", maxWidth: 480 },
   dots: { flexDirection: "row", gap: 6, justifyContent: "center", alignItems: "center" },
   dot: { height: 7, borderRadius: 4 },

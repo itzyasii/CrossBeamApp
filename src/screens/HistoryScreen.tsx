@@ -34,7 +34,7 @@ import * as Sharing from "expo-sharing";
 import * as FileSystem from "expo-file-system/legacy";
 
 import { GlassCard } from "@/components/GlassCard";
-import { useBrandedRefresh } from "@/components/BrandedRefresh";
+import { BrandedRefreshGesture, useBrandedRefresh } from "@/components/BrandedRefresh";
 import { useTheme } from "@/hooks/useTheme";
 import { FocusablePressable } from "@/components/FocusablePressable";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
@@ -366,6 +366,7 @@ export function HistoryScreen({
   const brandedRefresh = useBrandedRefresh(loadHistory);
   return (
     <View style={{ flex: 1 }}>
+    <BrandedRefreshGesture gesture={brandedRefresh.gesture}>
     <FlatList
       ref={list}
       data={filteredTransfers}
@@ -378,7 +379,6 @@ export function HistoryScreen({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={S.container}
       {...brandedRefresh.scrollProps}
-      refreshControl={brandedRefresh.control}
       ListHeaderComponent={
         <>
           <Text
@@ -796,6 +796,7 @@ export function HistoryScreen({
         );
       }}
     />
+     </BrandedRefreshGesture>
     {brandedRefresh.indicator}
     </View>
   );

@@ -9,9 +9,9 @@ import {
   useWindowDimensions,
 } from "react-native";
 import QRCode from "react-native-qrcode-svg";
-import { BlurView } from "expo-blur";
+import Svg, { Rect } from "react-native-svg";
 import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
-import { ArrowLeft } from "lucide-react-native";
+import { ArrowLeft, EyeOff } from "lucide-react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { CrossBeamWordmark } from "@/components/CrossBeamLogo";
 import { CrossBeamActivity } from "@/components/CrossBeamActivity";
@@ -28,6 +28,13 @@ const QR_LIGHT_SURFACE = darkColors.textPrimary;
 const QR_DARK_MODULE = darkColors.background;
 const QR_CODE_SIZE = 400;
 const QR_QUIET_ZONE = 32;
+// Decorative, deliberately non-QR pattern. Never render a real pairing token
+// underneath the hidden state, even on devices without native blur support.
+const hiddenTiles = Array.from({ length: 81 }, (_, i) => ({
+  x: (i % 9) * 10 + 5,
+  y: Math.floor(i / 9) * 10 + 5,
+  opacity: [0.04, 0.08, 0.13, 0.19][(i * 17 + Math.floor(i / 9) * 7) % 4],
+}));
 
 type PairingProps = {
   onBack: () => void;
@@ -115,7 +122,7 @@ export const DevicePairingCode = ({
   const pairingFrame = (
     <PairingFrame size={frameSize}>
       <View style={{ width: qrSize, height: qrSize, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-      {qrData ? (
+      {!hidden && (qrData ? (
         <QRCode
           value={qrData}
           size={qrSize}
@@ -130,12 +137,23 @@ export const DevicePairingCode = ({
         />
       ) : pairingError ? null : (
         <CrossBeamActivity size={Math.min(qrSize * 0.42, 92)} />
-      )}
+      ))}
       {hidden && (
-        <Animated.View pointerEvents="none" entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)} exiting={FadeOut.duration(180).reduceMotion(ReduceMotion.System)} style={[StyleSheet.absoluteFill, { overflow: "hidden", backgroundColor: "rgba(220,235,240,0.92)" }]}>
-          <BlurView intensity={100} tint="light" style={StyleSheet.absoluteFill} />
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(220,235,240,0.45)", alignItems: "center", justifyContent: "center" }]}>
-            <CrossBeamActivity size={64} active={false} />
+        <Animated.View
+          pointerEvents="none"
+          entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)}
+          exiting={FadeOut.duration(180).reduceMotion(ReduceMotion.System)}
+          style={[StyleSheet.absoluteFill, S.hiddenSurface, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
+          <Svg width="100%" height="100%" viewBox="0 0 100 100" style={StyleSheet.absoluteFill}>
+            {hiddenTiles.map((tile, i) => <Rect key={i} x={tile.x} y={tile.y} width={8} height={8} rx={3} fill={colors.accentLight} opacity={tile.opacity} />)}
+          </Svg>
+          <View style={[S.hiddenCenter, { backgroundColor: colors.backgroundElevated }]}>
+            <CrossBeamActivity size={Math.round(qrSize * 0.27)} repeat={false} />
+            <View style={S.hiddenLabel}>
+              <EyeOff size={14} color={colors.textSecondary} />
+              <Text style={[S.hiddenText, { color: colors.textSecondary }]}>Code hidden</Text>
+            </View>
           </View>
         </Animated.View>
       )}
@@ -252,6 +270,10 @@ export const DevicePairingCode = ({
 
 const S = StyleSheet.create({
   container: { flex: 1 },
+  hiddenSurface: { overflow: "hidden", borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, alignItems: "center", justifyContent: "center" },
+  hiddenCenter: { paddingHorizontal: 16, paddingVertical: 12, borderRadius: 18, alignItems: "center", gap: 8 },
+  hiddenLabel: { flexDirection: "row", alignItems: "center", gap: 6 },
+  hiddenText: { fontSize: 13, fontWeight: "700" },
   permissionButton: {
     borderWidth: 1,
     borderRadius: 8,

@@ -479,9 +479,16 @@ class CrossBeamNativeModule : Module() {
   }
 
   private fun mergePeerMaps(a: Map<String, Any?>, b: Map<String, Any?>): Map<String, Any?> {
-    val preferExistingLan = routeRank(a) == routeRank(b) &&
-      a["qrExpiresAt"] != null && b["qrExpiresAt"] == null
-    val transferPeer = if (routeRank(b) > routeRank(a) || preferExistingLan) b else a
+    // A successfully probed QR endpoint is stronger evidence of reachability
+    // than an advertised LAN endpoint (particularly for TV emulators).
+    val aVerifiedQr = a["qrExpiresAt"] != null && hasTransferEndpoint(a)
+    val bVerifiedQr = b["qrExpiresAt"] != null && hasTransferEndpoint(b)
+    val transferPeer = when {
+      aVerifiedQr && !bVerifiedQr -> a
+      bVerifiedQr && !aVerifiedQr -> b
+      routeRank(b) > routeRank(a) -> b
+      else -> a
+    }
     val other = if (transferPeer == b) a else b
     val deviceKey = listOfNotNull(a["deviceKey"] as? String, b["deviceKey"] as? String)
       .firstOrNull { !isWifiDirectKey(it) }
@@ -2358,6 +2365,7 @@ class CrossBeamNativeModule : Module() {
             pendingIncomingApprovals[transferId] = decision
             val deadline = android.os.SystemClock.elapsedRealtime() + 120_000L
             val accepted = try {
+              Log.i("CrossBeamNative", "Incoming transfer awaiting approval: $transferId")
               emitIncomingTransferRequest(
                 transferId, peerId, pendingFiles.map { it.name }, batchTotal
               )
@@ -2519,6 +2527,7 @@ class CrossBeamNativeModule : Module() {
         cancelledTransfers.remove(transferId)
         emitTransfer(transferId, peerId, null, batchTransferred, max(batchTotal, 1L), "cancelled", null)
       } catch (error: Exception) {
+        Log.w("CrossBeamNative", "Incoming transfer failed before or during approval", error)
         val transferId = currentTransferId ?: return@transfer
         if (cancelledTransfers.remove(transferId)) {
           emitTransfer(transferId, peerId, null, batchTransferred, max(batchTotal, 1L), "cancelled", null)

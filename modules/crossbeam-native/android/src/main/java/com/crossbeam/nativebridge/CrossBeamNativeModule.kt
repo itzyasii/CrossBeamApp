@@ -118,7 +118,7 @@ class CrossBeamNativeModule : Module() {
     )
 
     OnNewIntent { intent ->
-      if (shareInbox.enqueue(intent)) sendEvent("onAndroidShareReceived", emptyMap<String, Any>())
+      if (shareInbox.enqueue(intent)) this@CrossBeamNativeModule.sendEvent("onAndroidShareReceived", emptyMap<String, Any>())
     }
 
     OnActivityEntersBackground { tvForeground = false }
@@ -127,7 +127,7 @@ class CrossBeamNativeModule : Module() {
       tvForeground = true
       val intent = appContext.currentActivity?.intent
       if (intent != null && shareInbox.enqueue(intent)) {
-        sendEvent("onAndroidShareReceived", emptyMap<String, Any>())
+        this@CrossBeamNativeModule.sendEvent("onAndroidShareReceived", emptyMap<String, Any>())
       }
     }
 
@@ -211,6 +211,9 @@ class CrossBeamNativeModule : Module() {
         false
       }
     }
+
+    AsyncFunction("getPendingIncomingRequests") { liveIncomingRequests() }
+    AsyncFunction("isIncomingPending") { id: String -> isIncomingPending(id) }
 
     AsyncFunction("getAlwaysReady") {
       val context = runtimeContext() ?: throw IllegalStateException("App context unavailable")

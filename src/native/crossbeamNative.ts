@@ -87,6 +87,12 @@ export const nativeCrossBeam = {
     }
   },
 
+  async getPendingIncomingRequests(): Promise<NativeIncomingTransferRequest[]> {
+    return (await CrossBeamNative?.getPendingIncomingRequests?.()) ?? [];
+  },
+  async isIncomingPending(id: string): Promise<boolean> {
+    return (await CrossBeamNative?.isIncomingPending?.(id)) ?? true;
+  },
   async getAlwaysReady(): Promise<{ enabled: boolean; running: boolean }> {
     return (await CrossBeamNative?.getAlwaysReady?.()) ?? { enabled: false, running: false };
   },

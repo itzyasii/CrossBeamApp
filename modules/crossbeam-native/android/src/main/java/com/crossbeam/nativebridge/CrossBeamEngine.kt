@@ -165,7 +165,7 @@ internal object CrossBeamEngine {
   @Volatile internal var registrationListener: NsdManager.RegistrationListener? = null
   @Volatile internal var refreshLocalServiceWhenUnregistered = false
   @Volatile internal var discoveryActive = false
-  @Volatile internal var tvForeground = true
+  @Volatile internal var tvForeground = false
   private val alwaysReadyIncoming = ConcurrentHashMap.newKeySet<String>()
   private val incomingSenderNames = ConcurrentHashMap<String, String>()
   private var multicastLock: WifiManager.MulticastLock? = null
@@ -179,6 +179,9 @@ internal object CrossBeamEngine {
   internal val cancelledTransfers = ConcurrentHashMap.newKeySet<String>()
   internal val pausedTransfers = ConcurrentHashMap.newKeySet<String>()
   internal val pendingIncomingApprovals = ConcurrentHashMap<String, CompletableFuture<Boolean>>()
+  private val pendingRequestDetails = ConcurrentHashMap<String, Map<String, Any?>>()
+  internal fun liveIncomingRequests(): List<Map<String, Any?>> = pendingRequestDetails.values.filter { pendingIncomingApprovals[it["transferId"] as? String]?.isDone == false }
+  internal fun isIncomingPending(id: String): Boolean = pendingIncomingApprovals[id]?.isDone == false
   private val serviceType = "_crossbeam._tcp."
   private val protocolMagic = "CROSSBEAM1"
   private val authenticatedProtocolMagic = "CROSSBEAM_AUTH1"
@@ -752,6 +755,9 @@ internal object CrossBeamEngine {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
       builder.setDefaults(Notification.DEFAULT_SOUND or Notification.DEFAULT_VIBRATE)
     }
+    val launch = context.packageManager.getLeanbackLaunchIntentForPackage(context.packageName)
+      ?: context.packageManager.getLaunchIntentForPackage(context.packageName)
+    if (launch != null) builder.setContentIntent(PendingIntent.getActivity(context, transferId.hashCode(), launch, flags))
     NotificationManagerCompat.from(context).notify(transferId, 2, builder.build())
     return true
   }
@@ -839,9 +845,7 @@ internal object CrossBeamEngine {
     verifiedName: String? = null,
     verifiedPlatform: String? = null
   ) {
-    sendEvent(
-      "onIncomingTransferRequest",
-      mapOf(
+    val payload = mapOf(
         "transferId" to transferId,
         "peerId" to peerId,
         "peerName" to (verifiedName ?: resolvePeerDisplayName(peerId)),
@@ -852,7 +856,8 @@ internal object CrossBeamEngine {
         "sizeBytes" to sizeBytes,
         "requestedAt" to System.currentTimeMillis()
       )
-    )
+    if (alwaysReadyIncoming.contains(transferId)) pendingRequestDetails[transferId] = payload
+    sendEvent("onIncomingTransferRequest", payload)
   }
 
   private fun inferPeerPlatform(name: String?, fallback: String = "android"): String {
@@ -2182,6 +2187,7 @@ internal object CrossBeamEngine {
               }
               decision.getNow(false)
             } finally {
+              pendingRequestDetails.remove(transferId)
               pendingIncomingApprovals.remove(transferId, decision)
               NotificationManagerCompat.from(context).cancel(transferId, 2)
             }
@@ -2344,6 +2350,7 @@ internal object CrossBeamEngine {
           activeSockets.remove(it, client)
           cancelledTransfers.remove(it)
           pausedTransfers.remove(it)
+          pendingRequestDetails.remove(it)
           pendingIncomingApprovals.remove(it)?.complete(false)
           alwaysReadyIncoming.remove(it)
           incomingSenderNames.remove(it)

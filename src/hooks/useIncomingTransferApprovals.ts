@@ -2,7 +2,7 @@ import { Alert, AppState, Platform } from "react-native";
 import { isActiveTransfer } from "@/utils/transferProgress";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { nativeCrossBeam } from "@/native/crossbeamNative";
+import { nativeCrossBeam, type NativeIncomingTransferRequest } from "@/native/crossbeamNative";
 import { notificationService } from "@/services/notificationService";
 import {
   IncomingApprovalRequest,
@@ -134,8 +134,7 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
   }, [refreshApprovals]);
 
   useEffect(() => {
-    const removeRequestListener =
-      nativeCrossBeam.addIncomingTransferRequestListener(async (request) => {
+    const receiveRequest = async (request: NativeIncomingTransferRequest) => {
         if (nativeRequests.current.has(request.transferId)) return;
         console.info("[Approvals] Incoming request", request.transferId);
         // Only native challenge-response verified identities are eligible.
@@ -195,7 +194,19 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
             await notificationService.showIncomingTransferRequest(stored);
           }
         }).catch((error) => console.warn("[Approvals] Notification unavailable", error));
-      });
+      };
+    const removeRequestListener = nativeCrossBeam.addIncomingTransferRequestListener(receiveRequest);
+    const recoverRequests = async () => {
+      if (!Platform.isTV) return;
+      const requests = await nativeCrossBeam.getPendingIncomingRequests();
+      for (const request of requests) {
+        if (await nativeCrossBeam.isIncomingPending(request.transferId)) await receiveRequest(request);
+      }
+    };
+    void recoverRequests().catch(console.warn);
+    const appStateSubscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void recoverRequests().catch(console.warn);
+    });
 
     const removeProgressListener = nativeCrossBeam.addTransferProgressListener(
       (event) => {
@@ -260,6 +271,7 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
     );
 
     return () => {
+      appStateSubscription.remove();
       removeRequestListener();
       removeProgressListener();
       removeNotificationListener?.();

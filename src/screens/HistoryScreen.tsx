@@ -44,6 +44,7 @@ import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
 import { transferPhaseLabel, transferRouteLabel } from "@/utils/transferCopy";
 import { isActiveTransfer } from "@/utils/transferProgress";
 import { TransferActivity } from "@/components/CrossBeamActivity";
+import { TransferSuccessMark } from "@/components/TransferSuccessMark";
 import { transferErrorSummary } from "@/utils/userMessage";
 import {
   IntegrityReport,
@@ -619,6 +620,8 @@ export function HistoryScreen({
               >
                 {active ? (
                   <TransferActivity job={job} size={23} />
+                ) : job.status === "completed" ? (
+                  <TransferSuccessMark animate={Date.now() - job.updatedAt < 5000} />
                 ) : (
                   <DirectionIcon
                     size={19}

@@ -66,6 +66,9 @@ const discoveryMessage = (
 export const useDeviceDiscovery = (enabled = true) => {
   const [devices, setDevices] = useState<Device[]>([]);
   const devicesRef = useRef<Device[]>([]);
+  const discoveryGeneration = useRef(0);
+  const enabledRef = useRef(enabled);
+  enabledRef.current = enabled;
   const refreshInFlight = useRef<Promise<void> | null>(null);
   const [lastRefreshAt, setLastRefreshAt] = useState<number | null>(null);
   const networkTypeRef = useRef<Network.NetworkStateType | undefined>(
@@ -83,6 +86,7 @@ export const useDeviceDiscovery = (enabled = true) => {
 
   const refreshDevices = useCallback(() => {
     if (refreshInFlight.current) return refreshInFlight.current;
+    const generation = discoveryGeneration.current;
     const refresh = async () => {
       try {
         const currentNetwork = await Network.getNetworkStateAsync().catch(
@@ -95,13 +99,15 @@ export const useDeviceDiscovery = (enabled = true) => {
         const result = mergeDiscoveredDevices(
           await discoverNearbyDevices(),
         ).map((device) => describeRoute(device, routeType));
+        if (generation !== discoveryGeneration.current || !enabledRef.current) return;
         setDevices(result);
         setLastRefreshAt(Date.now());
         setDiscoveryProblem(
           capabilities.length ? null : "Nearby sharing is unavailable.",
         );
       } catch (error) {
-        reportDiscoveryProblem(error);
+        if (generation === discoveryGeneration.current && enabledRef.current)
+          reportDiscoveryProblem(error);
       }
     };
     const pending = refresh().finally(() => {
@@ -132,6 +138,8 @@ export const useDeviceDiscovery = (enabled = true) => {
 
   useEffect(() => {
     if (!enabled) {
+      discoveryGeneration.current += 1;
+      devicesRef.current = [];
       setDevices([]);
       setDiscoveryProblem(null);
       return;
@@ -166,9 +174,10 @@ export const useDeviceDiscovery = (enabled = true) => {
     return () => {
       removeFound();
       removeLost();
-      void stopNearbyDiscovery();
     };
   }, [enabled]);
+
+  useEffect(() => () => { void stopNearbyDiscovery(); }, []);
 
   useEffect(() => {
     if (!enabled) return;

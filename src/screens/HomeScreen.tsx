@@ -34,6 +34,7 @@ import { deviceReadinessLabel } from "@/utils/deviceReadiness";
 import { transferPhaseLabel } from "@/utils/transferCopy";
 import { getTransferHistory } from "@/store/database";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
+import { useAppStore } from "@/store";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
 import * as FileSystem from "expo-file-system/legacy";
 
@@ -120,6 +121,10 @@ export function HomeScreen({
 }: Props) {
   const { colors, isDark } = useTheme();
   const { reduceMotion } = useMotion();
+  const tvReceiptTimeout = useAppStore((state) => state.tvReceiptTimeout);
+  const tvShowPairingQr = useAppStore((state) => state.tvShowPairingQr);
+  const [showQrOnce, setShowQrOnce] = React.useState(false);
+  React.useEffect(() => { setShowQrOnce(false); }, [tvShowPairingQr]);
   const isAndroid = Platform.OS === "android";
   const hasFiles = selectedFiles.length > 0;
   const activeTransfers = transfers.filter((job) =>
@@ -141,9 +146,9 @@ export function HomeScreen({
   ].filter((job) => job.toDeviceName === "This Device" &&
     job.status === "completed" &&
     job.fileResults?.some((file) => file.status === "completed" && file.savedUri) &&
-    job.updatedAt + 10_000 > Math.max(recentNow, Date.now())
+    job.updatedAt + tvReceiptTimeout * 1000 > Math.max(recentNow, Date.now())
   ).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3) : [];
-  const nextExpiry = recentReceived.length ? Math.min(...recentReceived.map((job) => job.updatedAt + 10_000)) : null;
+  const nextExpiry = recentReceived.length ? Math.min(...recentReceived.map((job) => job.updatedAt + tvReceiptTimeout * 1000)) : null;
   React.useEffect(() => {
     if (nextExpiry === null) return;
     const timer = setTimeout(() => setRecentNow(Date.now()), Math.max(0, nextExpiry - Date.now()) + 20);
@@ -178,7 +183,7 @@ export function HomeScreen({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: isAndroid ? SPACING.md : 100 }}
     >
-      {Platform.isTV && (
+      {Platform.isTV && (tvShowPairingQr || showQrOnce) && (
         <React.Suspense
           fallback={
             <Text style={{ color: colors.textSecondary }}>
@@ -193,6 +198,7 @@ export function HomeScreen({
                 : "Ready to receive"
             }
             footer={
+              <View style={{ flexDirection: "row", gap: 12 }}>
               <FocusablePressable
                 hasTVPreferredFocus={preferTVHistoryControl}
                 onPress={() => onGoToTab("history")}
@@ -200,9 +206,21 @@ export function HomeScreen({
               >
                 <Text style={S.approvalBtnText}>Recent files</Text>
               </FocusablePressable>
+              {!tvShowPairingQr && <FocusablePressable onPress={() => setShowQrOnce(false)} style={[S.approvalBtn, { backgroundColor: colors.surfaceHover }]}><Text style={{ color: colors.textPrimary }}>Hide code</Text></FocusablePressable>}
+              </View>
             }
           />
         </React.Suspense>
+      )}
+      {Platform.isTV && !tvShowPairingQr && !showQrOnce && (
+        <GlassCard style={S.tvStatusCard}>
+          <Text style={[S.tvStatusTitle, { color: colors.textPrimary }]}>Receive on this TV</Text>
+          <Text style={[S.tvStatusSub, { color: colors.textSecondary }]}>Pairing code is hidden. Nearby sharing remains available.</Text>
+          <View style={{ flexDirection: "row", gap: 12 }}>
+            <FocusablePressable hasTVPreferredFocus={preferTVHistoryControl} onPress={() => setShowQrOnce(true)} style={[S.approvalBtn, { backgroundColor: colors.accent }]}><Text style={S.approvalBtnText}>Show pairing code</Text></FocusablePressable>
+            <FocusablePressable onPress={() => onGoToTab("history")} style={[S.approvalBtn, { backgroundColor: colors.surfaceHover }]}><Text style={{ color: colors.textPrimary }}>Recent files</Text></FocusablePressable>
+          </View>
+        </GlassCard>
       )}
       {Platform.isTV && recentReceived.length > 0 && (
         <Animated.View exiting={reduceMotion ? undefined : FadeOutUp.duration(MOTION.fade)} layout={reduceMotion ? undefined : LinearTransition.duration(MOTION.layout)}>

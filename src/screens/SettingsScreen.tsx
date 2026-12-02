@@ -229,7 +229,7 @@ export const SettingsScreen = ({
       <View style={S.header}>
         <Text style={[S.title, { color: colors.textPrimary }]}>Settings</Text>
         <Text style={[S.subtitle, { color: colors.textSecondary }]}>
-          Make CrossBeam work your way.
+          {Platform.isTV ? "Manage sharing and preferences on this TV." : "Make CrossBeam work your way."}
         </Text>
       </View>
 
@@ -242,7 +242,7 @@ export const SettingsScreen = ({
           </View>
           <View style={S.nodeCopy}>
             <Text style={[S.nodeTitle, { color: colors.textPrimary }]}>
-              This Device
+              {Platform.isTV ? "This TV" : "This Device"}
             </Text>
             <Text style={[S.nodeMeta, { color: colors.textSecondary }]}>
               Files stay between your devices
@@ -264,7 +264,7 @@ export const SettingsScreen = ({
 
       <View style={S.section}>
         <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
-          YOUR PROFILE
+          {Platform.isTV ? "TV IDENTITY" : "YOUR PROFILE"}
         </Text>
         <GlassCard padding={SPACING.lg}>
           <ProfileEditor
@@ -283,7 +283,7 @@ export const SettingsScreen = ({
             style={[S.saveProfileButton, { backgroundColor: colors.accent }]}
           >
             <Text style={S.saveProfileText}>
-              {savingProfile ? "Saving…" : "Save profile"}
+              {savingProfile ? "Saving…" : Platform.isTV ? "Save TV profile" : "Save profile"}
             </Text>
           </FocusablePressable>
         </GlassCard>
@@ -453,14 +453,14 @@ export const SettingsScreen = ({
 
       <View style={S.section}>
         <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
-          SOUND & VIBRATION
+          {Platform.isTV ? "ALERTS & REMOTE SOUNDS" : "SOUND & VIBRATION"}
         </Text>
         <GlassCard padding={0}>
           <SettingRow
             icon={Bell}
             title="Sharing alerts"
             description={
-              Platform.OS === "android"
+              Platform.isTV ? "Show alerts for incoming file transfers." : Platform.OS === "android"
                 ? "Show sharing alerts. Manage alert sounds and vibration in Android notification settings."
                 : "Show a notification for incoming transfer requests."
             }
@@ -503,8 +503,8 @@ export const SettingsScreen = ({
               <View style={[S.divider, { backgroundColor: colors.border }]} />
               <SettingRow
                 icon={Volume2}
-                title="In-app touch sounds"
-                description="Play Android's touch sound for buttons and navigation."
+                title={Platform.isTV ? "Remote navigation sounds" : "In-app touch sounds"}
+                description={Platform.isTV ? "Play Android navigation sounds when using the remote." : "Play Android's touch sound for buttons and navigation."}
                 value={touchSounds}
                 onValueChange={(value) =>
                   void updateSettings("touchSounds", value)
@@ -520,6 +520,7 @@ export const SettingsScreen = ({
           TRANSFERS
         </Text>
         <GlassCard padding={0}>
+          {!Platform.isTV && <>
           <SettingRow
             icon={Smartphone}
             title="Accept from saved devices"
@@ -529,6 +530,7 @@ export const SettingsScreen = ({
             disabled
           />
           <View style={[S.divider, { backgroundColor: colors.border }]} />
+          </>}
           <SettingRow
             icon={Wifi}
             title="Use limited networks"
@@ -546,6 +548,7 @@ export const SettingsScreen = ({
           PRIVACY & SECURITY
         </Text>
         <GlassCard padding={0}>
+          {!Platform.isTV && <>
           <SettingRow
             icon={ShieldCheck}
             title="App lock"
@@ -564,14 +567,23 @@ export const SettingsScreen = ({
             disabled
           />
           <View style={[S.divider, { backgroundColor: colors.border }]} />
-          <SettingRow
+          </>}
+          {Platform.isTV ? (
+            <View style={S.settingRow}>
+              <View style={[S.iconBox, { backgroundColor: colors.successMuted }]}><ShieldCheck size={18} color={colors.success} /></View>
+              <View style={S.settingCopy}>
+                <Text style={[S.settingTitle, { color: colors.textPrimary }]}>File integrity checks</Text>
+                <Text style={[S.settingDescription, { color: colors.textSecondary }]}>Always on. CrossBeam verifies received files.</Text>
+              </View>
+            </View>
+          ) : <SettingRow
             icon={ShieldCheck}
             title="Check received files"
             description="CrossBeam checks every file for damage. This is always on."
             value
             onValueChange={() => {}}
             disabled
-          />
+          />}
         </GlassCard>
       </View>
 

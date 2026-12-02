@@ -253,6 +253,7 @@ export function DevicesScreen({
       ref={scrollView}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={S.container}
+      {...brandedRefresh.scrollProps}
       refreshControl={brandedRefresh.control}
     >
       <View style={S.header}>

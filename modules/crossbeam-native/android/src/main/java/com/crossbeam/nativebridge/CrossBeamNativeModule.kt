@@ -876,7 +876,7 @@ class CrossBeamNativeModule : Module() {
     AsyncFunction("getPairingPayload") {
       val context = appContext() ?: throw IllegalStateException("App context is unavailable")
       startTransferServer()
-      val host = localIpv4Address()
+      val host = debugEmulatorPairingHost(context) ?: localIpv4Address()
         ?: throw IllegalStateException("Connect this device to the local network before creating a pairing code")
       val (token, remainingMs) = issuePairingCode()
       mapOf(
@@ -1533,6 +1533,25 @@ class CrossBeamNativeModule : Module() {
           local.prefixLength > 0 && IpPrefix(local.address, local.prefixLength).contains(address)
       } == true
     }
+  }
+
+  // The emulator lives behind host NAT. An explicit developer-provided LAN
+  // endpoint lets physical phones use a host TCP forward without weakening
+  // the QR receiver's on-link address or token validation.
+  private fun debugEmulatorPairingHost(context: Context): String? {
+    if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) return null
+    if (Build.HARDWARE != "ranchu" && Build.HARDWARE != "goldfish") return null
+    return runCatching {
+      val config = File(context.filesDir, "debug-pairing-host")
+      if (!config.isFile || config.length() !in 1L..64L) return@runCatching null
+      val host = config.readText().trim()
+      val octets = host.split('.').mapNotNull { it.toIntOrNull()?.takeIf { value -> value in 0..255 } }
+      if (octets.size != 4 || octets.joinToString(".") != host) return@runCatching null
+      val privateLan = octets[0] == 10 ||
+        (octets[0] == 172 && octets[1] in 16..31) ||
+        (octets[0] == 192 && octets[1] == 168)
+      if (privateLan) host else null
+    }.getOrNull()
   }
 
   private fun localIpv4Address(): String? {

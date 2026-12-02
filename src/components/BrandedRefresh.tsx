@@ -7,6 +7,9 @@ import { useTheme } from "@/hooks/useTheme";
 // replace its circular progress artwork with our branded progress overlay.
 export function useBrandedRefresh(onRefresh: () => void | Promise<void>) {
   const [refreshing, setRefreshing] = useState(false);
+  const [pulling, setPulling] = useState(false);
+  const startY = useRef<number | null>(null);
+  const atTop = useRef(true);
   const running = useRef(false);
   const mounted = useRef(true);
   useEffect(() => {
@@ -16,6 +19,7 @@ export function useBrandedRefresh(onRefresh: () => void | Promise<void>) {
   const refresh = useCallback(async () => {
     if (running.current) return;
     running.current = true;
+    setPulling(false);
     setRefreshing(true);
     const minimum = new Promise<void>((resolve) => setTimeout(resolve, 900));
     try {
@@ -30,28 +34,37 @@ export function useBrandedRefresh(onRefresh: () => void | Promise<void>) {
   }, [onRefresh]);
 
   return {
+    scrollProps: Platform.isTV ? {} : {
+      scrollEventThrottle: 16,
+      onScroll: (event: import("react-native").NativeSyntheticEvent<import("react-native").NativeScrollEvent>) => { atTop.current = event.nativeEvent.contentOffset.y <= 1; },
+      onTouchStart: (event: import("react-native").GestureResponderEvent) => { startY.current = atTop.current ? event.nativeEvent.pageY : null; },
+      onTouchMove: (event: import("react-native").GestureResponderEvent) => { if (startY.current !== null && !running.current) setPulling(event.nativeEvent.pageY - startY.current > 24); },
+      onTouchEnd: () => { startY.current = null; setPulling(false); },
+      onTouchCancel: () => { startY.current = null; setPulling(false); },
+    },
     control: Platform.isTV ? undefined : (
       <RefreshControl
         refreshing={refreshing}
         onRefresh={refresh}
-        colors={["transparent"]}
-        progressBackgroundColor="transparent"
+        progressViewOffset={-1000}
+        colors={["#00000000"]}
+        progressBackgroundColor="#00000000"
         tintColor="transparent"
       />
     ),
-    indicator: !Platform.isTV && refreshing ? <BrandedRefreshIndicator /> : null,
+    indicator: !Platform.isTV && (refreshing || pulling) ? <BrandedRefreshIndicator refreshing={refreshing} /> : null,
   };
 }
 
-function BrandedRefreshIndicator() {
+function BrandedRefreshIndicator({ refreshing }: { refreshing: boolean }) {
   const { colors } = useTheme();
   return (
     <View pointerEvents="none" style={styles.overlay}>
       <View accessibilityLiveRegion="polite" style={[styles.pill, {
         backgroundColor: colors.backgroundElevated, borderColor: colors.borderStrong,
       }]}>
-        <CrossBeamActivity size={34} />
-        <Text style={[styles.label, { color: colors.textPrimary }]}>Refreshing…</Text>
+        <CrossBeamActivity size={34} active={refreshing} />
+        <Text style={[styles.label, { color: colors.textPrimary }]}>{refreshing ? "Refreshing…" : "Pull to refresh"}</Text>
       </View>
     </View>
   );

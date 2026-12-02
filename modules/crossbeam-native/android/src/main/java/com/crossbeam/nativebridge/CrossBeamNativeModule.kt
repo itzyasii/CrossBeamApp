@@ -861,6 +861,14 @@ class CrossBeamNativeModule : Module() {
       context.startActivity(view)
     }
 
+    AsyncFunction("playIncomingTransferSound") {
+      val context = appContext() ?: throw IllegalStateException("App context is unavailable")
+      val uri = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
+      val ringtone = android.media.RingtoneManager.getRingtone(context, uri)
+      ringtone?.play()
+      Unit
+    }
+
     AsyncFunction("openReceivedDirectory") { savedUri: String ->
       val context = appContext() ?: throw IllegalStateException("App context is unavailable")
       val root = "${Environment.DIRECTORY_DOWNLOADS}/CrossBeam"

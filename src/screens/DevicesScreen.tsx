@@ -20,6 +20,7 @@ import {
 
 import { GlassCard } from "@/components/GlassCard";
 import { useBrandedRefresh } from "@/components/BrandedRefresh";
+import { CrossBeamActivity } from "@/components/CrossBeamActivity";
 import { useTheme } from "@/hooks/useTheme";
 import {
   getTrustedDevices,
@@ -158,13 +159,15 @@ export function DevicesScreen({
     );
     const focus = { borderColor: colors.accentLight, borderWidth: 3,
       backgroundColor: colors.accentHighlight };
-    const action = (label: string, onPress: () => void, preferred = false) => (
+    const action = (label: string, onPress: () => void, preferred = false, busy = false) => (
       <FocusablePressable
         onPress={onPress}
         hasTVPreferredFocus={preferred}
+        accessibilityState={{ busy }}
         style={[TV.action, { backgroundColor: colors.surfaceHover, borderColor: colors.borderStrong }]}
         focusedStyle={focus}
       >
+        {busy && <CrossBeamActivity size={28} />}
         <Text style={[TV.actionText, { color: colors.textPrimary }]}>{label}</Text>
       </FocusablePressable>
     );
@@ -202,9 +205,9 @@ export function DevicesScreen({
             <Text style={[TV.title, { color: colors.textPrimary }]}>Devices</Text>
             <Text style={[TV.meta, { color: colors.textSecondary }]}>Find and manage devices on your network.</Text>
           </View>
-          {nearby && action(nearby.isRefreshing ? "Searching…" : "Search nearby", () => {
+          {nearby && action(nearby.isRefreshing ? "Searching for devices…" : "Search nearby", () => {
             if (!nearby.isRefreshing) handleRefresh();
-          }, true)}
+          }, true, nearby.isRefreshing)}
         </View>
         <View style={TV.columns}>
           <View style={TV.column}>
@@ -215,7 +218,7 @@ export function DevicesScreen({
             <ScrollView style={TV.list} contentContainerStyle={TV.listContent} showsVerticalScrollIndicator>
               {peers.length ? peers.map((device) => renderDevice(device, false)) :
                 <View style={[TV.empty, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  <Smartphone size={30} color={colors.accentLight} />
+                  {nearby?.isRefreshing ? <CrossBeamActivity size={46} /> : <Smartphone size={30} color={colors.accentLight} />}
                   <Text style={[TV.name, { color: colors.textPrimary }]}>
                     {nearby?.isRefreshing ? "Looking for devices…" : "No new devices nearby"}
                   </Text>
@@ -562,7 +565,7 @@ const TV = StyleSheet.create({
   deviceRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   name: { fontSize: 17, fontWeight: "700" },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  action: { minHeight: 44, minWidth: 100, borderWidth: 3, borderRadius: 12,
+  action: { flexDirection: "row", gap: 8, minHeight: 44, minWidth: 100, borderWidth: 3, borderRadius: 12,
     paddingHorizontal: 16, alignItems: "center", justifyContent: "center" },
   actionText: { fontSize: 15, fontWeight: "700" },
   empty: { minHeight: 132, borderWidth: 1, borderRadius: 16, padding: 16,

@@ -232,7 +232,7 @@ export function HomeScreen({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: isAndroid ? SPACING.md : 100 }}
     >
-      {Platform.isTV && qrVisible && (
+      {Platform.isTV && (
         <React.Suspense
           fallback={
             <View style={{ minHeight: 280, alignItems: "center", justifyContent: "center", gap: 14, paddingVertical: SPACING.xl }} accessibilityRole="progressbar" accessibilityLabel="Loading pairing code" accessibilityState={{ busy: true }}>
@@ -245,6 +245,7 @@ export function HomeScreen({
           }
         >
           <TvPairingPanel
+            hidden={!qrVisible}
             receivingStatus={
               activeTransfers.some((job) => job.toDeviceName === "This Device")
                 ? "Receiving files"
@@ -259,21 +260,11 @@ export function HomeScreen({
               >
                 <Text style={S.approvalBtnText}>Recent files</Text>
               </FocusablePressable>
-              <FocusablePressable onPress={hideQr} style={[S.approvalBtn, { backgroundColor: colors.surfaceHover }]}><Text style={{ color: colors.textPrimary }}>Hide code</Text></FocusablePressable>
+              <FocusablePressable accessibilityLabel={qrVisible ? "Hide pairing code" : "Show pairing code"} onPress={qrVisible ? hideQr : revealQr} style={[S.approvalBtn, { backgroundColor: colors.surfaceHover, minWidth: 110, alignItems: "center" }]}><Text style={{ color: colors.textPrimary }}>{qrVisible ? "Hide code" : "Show code"}</Text></FocusablePressable>
               </View>
             }
           />
         </React.Suspense>
-      )}
-      {Platform.isTV && !qrVisible && (
-        <GlassCard style={S.tvStatusCard}>
-          <Text style={[S.tvStatusTitle, { color: colors.textPrimary }]}>Receive on this TV</Text>
-          <Text style={[S.tvStatusSub, { color: colors.textSecondary }]}>{qrIdleHidden ? "Pairing code is hidden to reduce idle screen usage. Nearby sharing remains available." : "Pairing code is hidden. Nearby sharing remains available."}</Text>
-          <View style={{ flexDirection: "row", gap: 12 }}>
-            <FocusablePressable hasTVPreferredFocus={preferTVHistoryControl} onPress={revealQr} style={[S.approvalBtn, { backgroundColor: colors.accent }]}><Text style={S.approvalBtnText}>Show pairing code</Text></FocusablePressable>
-            <FocusablePressable onPress={() => onGoToTab("history")} style={[S.approvalBtn, { backgroundColor: colors.surfaceHover }]}><Text style={{ color: colors.textPrimary }}>Recent files</Text></FocusablePressable>
-          </View>
-        </GlassCard>
       )}
       {Platform.isTV && recentReceived.length > 0 && (
         <Animated.View exiting={reduceMotion ? undefined : FadeOutUp.duration(MOTION.fade)} layout={reduceMotion ? undefined : LinearTransition.duration(MOTION.layout)}>

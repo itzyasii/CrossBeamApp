@@ -1,4 +1,6 @@
 import React from "react";
+import Animated, { FadeInDown, FadeOutUp, LinearTransition, ReduceMotion } from "react-native-reanimated";
+import { MOTION, useMotion } from "@/theme/motion";
 import { Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import {
   Camera,
@@ -109,6 +111,7 @@ export function HomeScreen({
   preferTVHistoryControl,
 }: Props) {
   const { colors, isDark } = useTheme();
+  const { reduceMotion } = useMotion();
   const isAndroid = Platform.OS === "android";
   const hasFiles = selectedFiles.length > 0;
   const activeTransfers = transfers.filter((job) =>
@@ -268,7 +271,8 @@ export function HomeScreen({
           )}
 
         {hasFiles && (
-          <GlassCard animate style={S.selectionCard} accentBorder>
+          <Animated.View entering={reduceMotion ? undefined : FadeInDown.duration(MOTION.reveal).reduceMotion(ReduceMotion.System)} exiting={reduceMotion ? undefined : FadeOutUp.duration(MOTION.fade).reduceMotion(ReduceMotion.System)} layout={reduceMotion ? undefined : LinearTransition.duration(MOTION.layout)}>
+          <GlassCard style={S.selectionCard} accentBorder>
             <View style={S.selectionHeader}>
               <Text style={[S.selectionTitle, { color: colors.textPrimary }]}>
                 {selectedFiles.length} item{selectedFiles.length > 1 ? "s" : ""}{" "}
@@ -303,6 +307,7 @@ export function HomeScreen({
               </Text>
             </FocusablePressable>
           </GlassCard>
+          </Animated.View>
         )}
 
         {transferStatus &&
@@ -481,8 +486,8 @@ export function HomeScreen({
               style={S.deviceList}
             >
               {devices.map((device) => (
+                <Animated.View key={device.id} entering={reduceMotion ? undefined : FadeInDown.duration(MOTION.reveal)} exiting={reduceMotion ? undefined : FadeOutUp.duration(MOTION.fade)} layout={reduceMotion ? undefined : LinearTransition.duration(MOTION.layout)}>
                 <FocusablePressable
-                  key={device.id}
                   disabled={Platform.isTV && !hasFiles}
                   onPress={() => onStartTransfer(device.id)}
                   style={S.deviceCard}
@@ -519,6 +524,7 @@ export function HomeScreen({
                               : "Discovery only"))}
                   </Text>
                 </FocusablePressable>
+                </Animated.View>
               ))}
             </ScrollView>
           )}

@@ -8,13 +8,12 @@ import {
   View,
 } from "react-native";
 import {
-  Check,
+  BookmarkCheck,
   Monitor,
   PlusCircle,
   Send,
   ShieldCheck,
   Smartphone,
-  Trash2,
   Tv,
 } from "lucide-react-native";
 
@@ -28,7 +27,6 @@ import {
   saveDevice,
 } from "@/store/database";
 import { Device } from "@/types/domain";
-import { formatDate } from "@/utils/helpers";
 import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
 import { FocusablePressable } from "@/components/FocusablePressable";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
@@ -261,7 +259,7 @@ export function DevicesScreen({
           <Text style={[S.title, { color: colors.textPrimary }]}>Devices</Text>
           <Text style={[S.subtitle, { color: colors.textSecondary }]}>
             {nearby
-              ? "Find nearby devices, then save the ones you use often."
+              ? "Nearby devices & saved connections."
               : "Manage devices you've chosen to remember."}
           </Text>
         </View>
@@ -280,27 +278,23 @@ export function DevicesScreen({
         <View style={S.nearbySection}>
           <NearbyDevicesSection
             {...nearby}
-            devices={nearby.devices.map((peer) => ({
-              ...peer,
-              isTrusted: devices.some((saved) => saved.id === peer.id),
-            }))}
+            devices={nearby.devices.filter((peer) => !devices.some((saved) => saved.id === peer.id || Boolean(saved.deviceKey && saved.deviceKey === peer.deviceKey)))}
             onSaveDevice={saveNearbyDevice}
             compact
-            onScanQr={Platform.isTV ? undefined : onPairDevice}
+            onScanQr={undefined}
           />
         </View>
       )}
       <View style={S.sectionHeader}>
         <View style={S.sectionCopy}>
+          <View style={[S.sectionBeam, { backgroundColor: colors.accentLight }]} />
           <Text
             accessibilityRole="header"
             style={[S.sectionTitle, { color: colors.textPrimary }]}
           >
             Saved
           </Text>
-          <Text style={[S.sectionSubtitle, { color: colors.textSecondary }]}>
-            Quick access to trusted devices.
-          </Text>
+
         </View>
         <Text style={[S.deviceCount, { color: colors.textMuted }]}>
           {devices.length} saved
@@ -308,8 +302,7 @@ export function DevicesScreen({
       </View>
 
       {devices.length === 0 ? (
-        <GlassCard padding={SPACING.md}>
-          <View style={S.emptyState}>
+        <View style={S.emptyState}>
             <View
               style={[S.emptyIcon, { backgroundColor: colors.accentHighlight }]}
             >
@@ -325,12 +318,11 @@ export function DevicesScreen({
               </Text>
               <Text style={[S.emptyText, { color: colors.textSecondary }]}>
                 {nearby
-                  ? "Tap Save beside a nearby device to keep it here."
+                  ? "Tap the bookmark to save a nearby device."
                   : "Add a device to make it easy to find next time."}
               </Text>
             </View>
           </View>
-        </GlassCard>
       ) : (
         <View style={S.savedList}>
           {devices.map((device) => {
@@ -350,7 +342,7 @@ export function DevicesScreen({
             const profilePhoto =
               liveDevice?.profilePhoto ?? device.profilePhoto;
             return (
-              <GlassCard key={device.id} padding={SPACING.md}>
+              <GlassCard key={device.id} padding={SPACING.sm} style={{ borderRadius: RADIUS.md }}>
                 <View style={S.savedDeviceRow}>
                   {profilePhoto ? (
                     <ProfileAvatar
@@ -369,23 +361,6 @@ export function DevicesScreen({
                       >
                         {name}
                       </Text>
-                      <View
-                        style={[
-                          S.savedBadge,
-                          { backgroundColor: colors.successMuted },
-                        ]}
-                      >
-                        <Check
-                          size={12}
-                          color={colors.success}
-                          strokeWidth={2.8}
-                        />
-                        <Text
-                          style={[S.savedBadgeText, { color: colors.success }]}
-                        >
-                          Saved
-                        </Text>
-                      </View>
                     </View>
                     <Text
                       style={[S.deviceMeta, { color: colors.textSecondary }]}
@@ -399,15 +374,10 @@ export function DevicesScreen({
                     >
                       {readiness}
                     </Text>
-                    <Text
-                      style={[S.deviceStatus, { color: colors.textMuted }]}
-                      numberOfLines={1}
-                    >
-                      Saved {formatDate(device.lastSeenAt)}
-                    </Text>
+
                   </View>
-                </View>
-                <View style={[S.actions, { borderTopColor: colors.border }]}>
+                  <FocusablePressable accessibilityLabel={`Remove saved device ${name}`} onPress={() => confirmRemove(device)} style={S.bookmarkAction}><BookmarkCheck size={21} color={colors.accentLight} /></FocusablePressable>
+                  <View style={S.actions}>
                   {nearby?.onSelectDevice &&
                     liveDevice &&
                     canSendTo(liveDevice) && (
@@ -419,13 +389,7 @@ export function DevicesScreen({
                         accessibilityLabel={`Send to ${name}`}
                       />
                     )}
-                  <DeviceAction
-                    label="Remove"
-                    icon={Trash2}
-                    tone="danger"
-                    onPress={() => confirmRemove(device)}
-                    accessibilityLabel={`Remove ${device.name}`}
-                  />
+                  </View>
                 </View>
               </GlassCard>
             );
@@ -439,7 +403,9 @@ export function DevicesScreen({
 }
 
 const S = StyleSheet.create({
-  container: { gap: SPACING.md, paddingBottom: SPACING.lg },
+  container: { gap: SPACING.xl, paddingBottom: SPACING.lg },
+  sectionBeam: { width: 3, height: 16, borderRadius: 2 },
+  bookmarkAction: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: RADIUS.sm },
   header: {
     flexDirection: "row",
     alignItems: "flex-end",
@@ -448,9 +414,9 @@ const S = StyleSheet.create({
   },
   headerCopy: { flex: 1, gap: SPACING.xs },
   title: {
-    fontSize: FONT_SIZE.xxl,
+    fontSize: FONT_SIZE.xl,
     fontWeight: "800",
-    marginBottom: SPACING.xs,
+    letterSpacing: -0.5,
   },
   subtitle: { fontSize: FONT_SIZE.sm, lineHeight: 20 },
   pairButton: {
@@ -470,7 +436,7 @@ const S = StyleSheet.create({
     gap: SPACING.sm,
     marginTop: SPACING.sm,
   },
-  sectionCopy: { flex: 1, gap: 2 },
+  sectionCopy: { flex: 1, gap: 8, flexDirection: "row", alignItems: "center" },
   sectionTitle: { fontSize: FONT_SIZE.lg, fontWeight: "800" },
   sectionSubtitle: { fontSize: FONT_SIZE.xs, lineHeight: 17 },
   deviceCount: { fontSize: FONT_SIZE.xs, fontWeight: "700" },
@@ -514,9 +480,7 @@ const S = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: SPACING.xs,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    marginTop: SPACING.sm,
-    paddingTop: SPACING.md,
+
   },
   action: {
     minHeight: 44,
@@ -530,7 +494,7 @@ const S = StyleSheet.create({
   },
   actionText: { fontSize: FONT_SIZE.sm, fontWeight: "700", flexShrink: 1 },
   emptyState: {
-    minHeight: 96,
+    minHeight: 64,
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.md,

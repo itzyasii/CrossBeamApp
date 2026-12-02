@@ -234,7 +234,14 @@ class CrossBeamNativeModule : Module() {
       val prefs = AlwaysReadyService.prefs(context)
       if (enabled) {
         val file = File(if (databasePath.startsWith("file:")) Uri.parse(databasePath).path ?: "" else databasePath).canonicalFile
-        require(file.path.startsWith(context.applicationInfo.dataDir + File.separator) && file.name == "crossbeam.db" && file.isFile) { "Invalid trust database" }
+        val privateRoot = File(context.applicationInfo.dataDir).canonicalFile
+        require(file.path.startsWith(privateRoot.path + File.separator) && file.name == "crossbeam.db" && file.isFile) {
+          Log.w("CrossBeamNative", "Always Ready database validation failed: insidePrivateRoot=${file.path.startsWith(privateRoot.path + File.separator)}, correctName=${file.name == "crossbeam.db"}, exists=${file.isFile}")
+          "Invalid trust database. Reopen CrossBeam and try enabling Always Ready in Settings."
+        }
+        android.database.sqlite.SQLiteDatabase.openDatabase(file.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY).use { db ->
+          db.rawQuery("SELECT id, isTrusted, trustedFingerprint FROM devices LIMIT 0", null).use { cursor -> cursor.columnNames }
+        }
         prefs.edit().putBoolean("enabled", true).putString("databasePath", file.path).commit()
         try { ContextCompat.startForegroundService(context, Intent(context, AlwaysReadyService::class.java)) }
         catch (error: Exception) { prefs.edit().putBoolean("enabled", false).commit(); throw error }

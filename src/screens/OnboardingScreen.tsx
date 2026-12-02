@@ -176,7 +176,17 @@ export const OnboardingScreen = () => {
     savingRef.current = true;
     setSaving(true);
     try {
-      if (Platform.isTV && alwaysReady) await configureAlwaysReady(true);
+      if (Platform.isTV && alwaysReady) {
+        try {
+          await configureAlwaysReady(true);
+        } catch (error) {
+          console.warn("[Onboarding] Always Ready could not start:", error);
+          Alert.alert(
+            "Always Ready unavailable",
+            "You can still use CrossBeam. Try enabling Always Ready again in Settings.",
+          );
+        }
+      }
       await saveProfile({
         profileName: skip ? currentName : name,
         profilePhotoUri: skip ? currentPhotoUri : photoUri,

@@ -92,7 +92,8 @@ import android.content.BroadcastReceiver
 class CrossBeamNativeModule : Module() {
   private val shareInbox = AndroidShareInbox()
   companion object {
-    private var INSTANCE: CrossBeamNativeModule? = null
+    @Volatile private var INSTANCE: CrossBeamNativeModule? = null
+    fun refreshAlwaysReadyNetwork() { INSTANCE?.refreshReceiverAdvertisement() }
     @JvmStatic
     fun handleNotificationActionFromReceiver(transferId: String, accepted: Boolean) {
       INSTANCE?.onNotificationAction(transferId, accepted)
@@ -119,11 +120,12 @@ class CrossBeamNativeModule : Module() {
   private val AES_MODE = "AES/GCM/NoPadding"
   private val peers = ConcurrentHashMap<String, Map<String, Any?>>()
   private var discoveryListener: NsdManager.DiscoveryListener? = null
-  private var registrationListener: NsdManager.RegistrationListener? = null
+  @Volatile private var registrationListener: NsdManager.RegistrationListener? = null
   @Volatile private var refreshLocalServiceWhenUnregistered = false
   @Volatile private var discoveryActive = false
   @Volatile private var tvForeground = true
   private val alwaysReadyIncoming = ConcurrentHashMap.newKeySet<String>()
+  private val incomingSenderNames = ConcurrentHashMap<String, String>()
   private var multicastLock: WifiManager.MulticastLock? = null
   private var serverSocket: ServerSocket? = null
   private var serverThread: Thread? = null
@@ -1621,8 +1623,9 @@ class CrossBeamNativeModule : Module() {
     return deleted
   }
   @Synchronized
+  @Synchronized
   private fun startTransferServer() {
-    if (serverSocket != null) return
+    if (serverSocket?.isClosed == false) return
     val socket = ServerSocket().apply {
       reuseAddress = true
       bind(InetSocketAddress(transferPort))
@@ -1732,6 +1735,7 @@ class CrossBeamNativeModule : Module() {
   }
 
   @Synchronized
+  @Synchronized
   private fun stopTransferServer() {
     try {
       serverSocket?.close()
@@ -1742,6 +1746,21 @@ class CrossBeamNativeModule : Module() {
     }
   }
 
+  @Synchronized
+  private fun refreshReceiverAdvertisement() {
+    val context = appContext() ?: return
+    if (!AlwaysReadyService.running || !AlwaysReadyService.enabled(context)) return
+    runCatching {
+      startTransferServer()
+      discoveryActive = true
+      if (registrationListener != null) {
+        refreshLocalServiceWhenUnregistered = true
+        unregisterLocalService()
+      } else registerLocalService()
+    }.onFailure { Log.w("CrossBeamNative", "Always Ready network recovery failed", it) }
+  }
+
+  @Synchronized
   private fun registerLocalService() {
     if (registrationListener != null) return
     val context = appContext() ?: return
@@ -1770,16 +1789,18 @@ class CrossBeamNativeModule : Module() {
 
     val listener = object : NsdManager.RegistrationListener {
       override fun onServiceRegistered(info: NsdServiceInfo) {
+        if (registrationListener !== this) return
         localServiceName = info.serviceName
         Log.i("CrossBeamNative", "NSD service registered as ${info.serviceName}")
       }
 
       override fun onRegistrationFailed(info: NsdServiceInfo, errorCode: Int) {
         Log.e("CrossBeamNative", "NSD service registration failed: $errorCode")
-        registrationListener = null
+        if (registrationListener === this) registrationListener = null
       }
 
       override fun onServiceUnregistered(info: NsdServiceInfo) {
+        if (registrationListener !== this) return
         registrationListener = null
         if (refreshLocalServiceWhenUnregistered && discoveryActive) {
           refreshLocalServiceWhenUnregistered = false
@@ -1789,6 +1810,7 @@ class CrossBeamNativeModule : Module() {
 
       override fun onUnregistrationFailed(info: NsdServiceInfo, errorCode: Int) {
         Log.e("CrossBeamNative", "NSD service unregistration failed: $errorCode")
+        if (registrationListener !== this) return
         registrationListener = null
         if (refreshLocalServiceWhenUnregistered && discoveryActive) {
           refreshLocalServiceWhenUnregistered = false
@@ -1798,7 +1820,8 @@ class CrossBeamNativeModule : Module() {
     }
 
     registrationListener = listener
-    nsdManager.registerService(serviceInfo, NsdManager.PROTOCOL_DNS_SD, listener)
+    try { nsdManager.registerService(serviceInfo, NsdManager.PROTOCOL_DNS_SD, listener) }
+    catch (error: Exception) { if (registrationListener === listener) registrationListener = null; throw error }
   }
 
   private fun unregisterLocalService() {
@@ -1808,8 +1831,11 @@ class CrossBeamNativeModule : Module() {
     try {
       nsdManager.unregisterService(listener)
     } catch (_: IllegalArgumentException) {
-    } finally {
-      registrationListener = null
+      if (registrationListener === listener) registrationListener = null
+      if (refreshLocalServiceWhenUnregistered && discoveryActive) {
+        refreshLocalServiceWhenUnregistered = false
+        registerLocalService()
+      }
     }
   }
 
@@ -2532,7 +2558,10 @@ class CrossBeamNativeModule : Module() {
             val accepted = try {
               Log.i("CrossBeamNative", "Incoming transfer awaiting approval: $transferId")
               val ready = isAndroidTv(context) && AlwaysReadyService.running && AlwaysReadyService.enabled(context)
-              if (ready) alwaysReadyIncoming.add(transferId)
+              if (ready) {
+                alwaysReadyIncoming.add(transferId)
+                incomingSenderNames[transferId] = verifiedName ?: resolvePeerDisplayName(peerId)
+              }
               if (ready && isNativeTrusted(context, verifiedKey, fingerprint)) {
                 decision.complete(true)
               } else {
@@ -2719,6 +2748,7 @@ class CrossBeamNativeModule : Module() {
           pausedTransfers.remove(it)
           pendingIncomingApprovals.remove(it)?.complete(false)
           alwaysReadyIncoming.remove(it)
+          incomingSenderNames.remove(it)
         }
         if (foregroundStarted) endForegroundTransfer(context)
       }
@@ -2877,7 +2907,7 @@ class CrossBeamNativeModule : Module() {
     batchFileNames: List<String>? = null
   ) {
     if (alwaysReadyIncoming.contains(transferId) && status in listOf("completed", "failed", "cancelled", "rejected")) {
-      appContext()?.let { AlwaysReadyService.notifyProgress(it, bytesTransferred, totalBytes, status) }
+      appContext()?.let { runCatching { AlwaysReadyService.notifyProgress(it, bytesTransferred, totalBytes, status) } }
       alwaysReadyIncoming.remove(transferId)
     }
     sendEvent(
@@ -2885,6 +2915,7 @@ class CrossBeamNativeModule : Module() {
       mapOf(
         "transferId" to transferId,
         "peerId" to peerId,
+        "peerName" to incomingSenderNames[transferId],
         "fileName" to fileName,
         "fileIndex" to fileIndex,
         "fileSize" to fileSize,

@@ -674,7 +674,7 @@ export default function App() {
   useEffect(() => {
     if (!Platform.isTV || !settingsLoaded || !profileSetupComplete || isLocked) return;
     void nativeCrossBeam.getAlwaysReady().then((status) => {
-      if (status.enabled && !status.running) return configureAlwaysReady(true);
+      if (status.enabled && !status.running) return configureAlwaysReady(true, false);
     }).catch((error) => console.warn("[AlwaysReady] Restore failed", error));
   }, [settingsLoaded, profileSetupComplete, isLocked]);
 

@@ -9,11 +9,34 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.net.LinkProperties
 import androidx.core.app.NotificationCompat
 
 /** Keeps the existing native receiver process important while the TV UI is minimized.
  * Intentionally not sticky: the Expo module still owns the socket engine. */
 class AlwaysReadyService : Service() {
+    private val handler = Handler(Looper.getMainLooper())
+    private var watching = false
+    private val refresh = Runnable { if (running && enabled(this)) CrossBeamNativeModule.refreshAlwaysReadyNetwork() }
+    private fun scheduleRefresh() { handler.removeCallbacks(refresh); handler.postDelayed(refresh, 1200) }
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) = scheduleRefresh()
+        override fun onLost(network: Network) = scheduleRefresh()
+        override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) = scheduleRefresh()
+    }
+    private fun watchNetwork() {
+        if (watching) return
+        val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val request = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET).build()
+        runCatching { manager.registerNetworkCallback(request, networkCallback); watching = true }
+            .onFailure { android.util.Log.w("CrossBeamNative", "Network watcher unavailable", it) }
+    }
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -36,6 +59,7 @@ class AlwaysReadyService : Service() {
                 startForeground(ID, builder.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
             } else startForeground(ID, builder.build())
             running = true
+            watchNetwork()
         } catch (error: Exception) {
             android.util.Log.e("CrossBeamNative", "Always Ready service failed", error)
             running = false
@@ -46,6 +70,9 @@ class AlwaysReadyService : Service() {
 
     override fun onDestroy() {
         running = false
+        handler.removeCallbacks(refresh)
+        if (watching) runCatching { (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(networkCallback) }
+        watching = false
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }

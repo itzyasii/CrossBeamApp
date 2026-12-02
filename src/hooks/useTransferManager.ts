@@ -118,7 +118,7 @@ export const useTransferManager = (
       (event) => {
         const existing = jobs.get(event.transferId);
         const peerName =
-          incomingNames.get(event.transferId) ??
+          event.peerName ?? incomingNames.get(event.transferId) ??
           knownDevicesRef.current.find((device) => device.id === event.peerId)
             ?.name ??
           event.peerId;

@@ -66,6 +66,7 @@ export type NativeIncomingTransferRequest = {
 export type NativeTransferEvent = {
   transferId: string;
   peerId: string;
+  peerName?: string;
   fileName?: string;
   fileIndex?: number;
   fileSize?: number;

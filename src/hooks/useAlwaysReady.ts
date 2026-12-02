@@ -3,9 +3,9 @@ import { AppState, Platform, Alert, PermissionsAndroid } from "react-native";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
 import { initDatabase } from "@/store/database";
 
-export async function configureAlwaysReady(enabled: boolean) {
+export async function configureAlwaysReady(enabled: boolean, requestPermission = true) {
   if (!Platform.isTV || Platform.OS !== "android") return;
-  if (enabled && Number(Platform.Version) >= 33) {
+  if (enabled && requestPermission && Number(Platform.Version) >= 33) {
     const permission = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
     if (permission !== PermissionsAndroid.RESULTS.GRANTED) {
       Alert.alert("Notifications unavailable", "Trusted transfers can still work, but incoming requests and progress may not be visible outside CrossBeam.");
@@ -27,7 +27,7 @@ export function useAlwaysReady() {
     }).catch(() => {});
     refresh();
     const subscription = AppState.addEventListener("change", (state) => { if (state === "active") refresh(); });
-    const timer = setInterval(refresh, 2000);
+    const timer = setInterval(() => { if (AppState.currentState === "active") refresh(); }, 2000);
     return () => { mounted = false; subscription.remove(); clearInterval(timer); };
   }, []);
   const change = async (enabled: boolean) => {

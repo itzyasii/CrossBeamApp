@@ -30,7 +30,6 @@ import { formatSize } from "@/services/transferService";
 import { RADIUS, SPACING } from "@/theme/colors";
 import { Device, SelectedFile, TransferJob } from "@/types/domain";
 import { isActiveTransfer } from "@/utils/transferProgress";
-import { IncomingApprovalRequest } from "@/services/platformFeatureService";
 import { deviceReadinessLabel } from "@/utils/deviceReadiness";
 import { transferPhaseLabel } from "@/utils/transferCopy";
 import { getTransferHistory } from "@/store/database";
@@ -47,13 +46,6 @@ const TvPairingPanel = React.lazy(() =>
     default: DevicePairingCode,
   })),
 );
-
-const approvalStatusLabel: Record<IncomingApprovalRequest["status"], string> = {
-  pending: "Waiting",
-  accepted: "Accepted",
-  rejected: "Declined",
-  trusted: "Saved",
-};
 
 type Props = {
   devices: Device[];
@@ -77,11 +69,7 @@ type Props = {
   discoveryError?: string | null;
   nearbyAccessMissing?: boolean;
   onEnableReceiving: () => void;
-  approvals?: IncomingApprovalRequest[];
-  onApprovalAction?: (
-    id: string,
-    action: "accepted" | "rejected" | "trusted",
-  ) => void;
+  incomingApprovalPending?: boolean;
   onCreateClipboardBeam?: (text: string) => void;
   onSaveCollection?: () => void;
   receiverDeviceName?: string;
@@ -118,8 +106,7 @@ export function HomeScreen({
   discoveryError,
   nearbyAccessMissing = false,
   onEnableReceiving,
-  approvals = [],
-  onApprovalAction,
+  incomingApprovalPending = false,
   receiverDeviceName = "Android TV",
   preferTVHistoryControl,
 }: Props) {
@@ -148,7 +135,7 @@ export function HomeScreen({
     isActiveTransfer(job.status),
   );
   const receiving = activeTransfers.some((job) => job.toDeviceName === "This Device") ||
-    approvals.some((approval) => approval.status === "pending");
+    incomingApprovalPending;
   React.useEffect(() => {
     if (!Platform.isTV || !qrVisible || receiving) return;
     let timer: ReturnType<typeof setTimeout>;
@@ -218,9 +205,6 @@ export function HomeScreen({
       Alert.alert("Couldn't open folder", "Open a file manager and browse Download/CrossBeam. Some TVs do not include a file manager.");
     }
   };
-  const pendingApprovals = approvals.filter(
-    (approval) => approval.status === "pending",
-  );
   const totalSelectedBytes = selectedFiles.reduce(
     (total, file) => total + file.sizeBytes,
     0,
@@ -422,98 +406,7 @@ export function HomeScreen({
         )}
       </View>
 
-      {pendingApprovals.length > 0 && (
-        <View style={S.section}>
-          <Text style={[S.sectionTitle, { color: colors.textPrimary }]}>
-            Files waiting for you
-          </Text>
-          {pendingApprovals.map((approval) => {
-            const pending = approval.status === "pending";
-            return (
-              <GlassCard
-                key={approval.id}
-                style={S.approvalCard}
-                accentBorder={pending}
-              >
-                <View style={S.approvalTop}>
-                  <View style={S.approvalCopy}>
-                    <Text
-                      style={[S.approvalTitle, { color: colors.textPrimary }]}
-                    >
-                      {approval.fromDevice.name}
-                    </Text>
-                    <Text
-                      style={[S.approvalMeta, { color: colors.textSecondary }]}
-                    >
-                      {approval.fileNames.join(", ")} -{" "}
-                      {formatSize(approval.sizeBytes)}
-                    </Text>
-                    <Text
-                      style={[
-                        S.approvalStorage,
-                        {
-                          color:
-                            approval.storageOk === false
-                              ? colors.error
-                              : colors.success,
-                        },
-                      ]}
-                    >
-                      {approval.storageOk === false
-                        ? "Not enough free space"
-                        : "Enough space available"}
-                    </Text>
-                  </View>
-                  <Text
-                    style={[
-                      S.approvalStatus,
-                      { color: pending ? colors.warning : colors.success },
-                    ]}
-                  >
-                    {approvalStatusLabel[approval.status]}
-                  </Text>
-                </View>
-                {pending && (
-                  <View style={S.approvalActions}>
-                    <FocusablePressable
-                      onPress={() =>
-                        onApprovalAction?.(approval.id, "accepted")
-                      }
-                      style={[
-                        S.approvalBtn,
-                        { backgroundColor: colors.success },
-                      ]}
-                    >
-                      <Text style={S.approvalBtnText}>Accept</Text>
-                    </FocusablePressable>
-                    {approval.fromDevice.deviceKey && (
-                      <FocusablePressable
-                        onPress={() =>
-                          onApprovalAction?.(approval.id, "trusted")
-                        }
-                        style={[
-                          S.approvalBtn,
-                          { backgroundColor: colors.accent },
-                        ]}
-                      >
-                        <Text style={S.approvalBtnText}>Trust this device</Text>
-                      </FocusablePressable>
-                    )}
-                    <FocusablePressable
-                      onPress={() =>
-                        onApprovalAction?.(approval.id, "rejected")
-                      }
-                      style={[S.approvalBtn, { backgroundColor: colors.error }]}
-                    >
-                      <Text style={S.approvalBtnText}>Reject</Text>
-                    </FocusablePressable>
-                  </View>
-                )}
-              </GlassCard>
-            );
-          })}
-        </View>
-      )}
+
 
       {(!Platform.isTV || hasFiles) && (
         <View style={S.section}>
@@ -891,18 +784,7 @@ const S = StyleSheet.create({
   },
   clipboardBtnText: { color: "#FFF", fontSize: 13, fontWeight: "900" },
 
-  approvalCard: { gap: SPACING.md },
-  approvalTop: { flexDirection: "row", gap: SPACING.md },
   approvalCopy: { flex: 1 },
-  approvalTitle: { fontSize: 15, fontWeight: "900" },
-  approvalMeta: { fontSize: 12, lineHeight: 18, marginTop: 3 },
-  approvalStorage: { fontSize: 11, fontWeight: "800", marginTop: 5 },
-  approvalStatus: {
-    fontSize: 11,
-    fontWeight: "900",
-    textTransform: "uppercase",
-  },
-  approvalActions: { flexDirection: "row", gap: SPACING.xs, flexWrap: "wrap" },
   approvalBtn: {
     minHeight: 38,
     borderRadius: RADIUS.sm,

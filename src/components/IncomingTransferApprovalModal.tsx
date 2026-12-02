@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Modal,
   Platform,
@@ -21,9 +21,9 @@ import { useMotion } from "@/theme/motion";
 
 type Props = {
   approval: IncomingApprovalRequest | null;
-  onAccept: () => void;
-  onReject: () => void;
-  onTrust: () => void;
+  onAccept: () => void | Promise<void>;
+  onReject: () => void | Promise<void>;
+  onTrust: () => void | Promise<void>;
 };
 
 export function IncomingTransferApprovalModal({
@@ -35,6 +35,15 @@ export function IncomingTransferApprovalModal({
   const { colors } = useTheme();
   const { reduceMotion } = useMotion();
 
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  useEffect(() => { busyRef.current = false; setBusy(false); }, [approval?.transferId]);
+  const respond = async (action: () => void | Promise<void>) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try { await action(); } finally { busyRef.current = false; setBusy(false); }
+  };
   if (!approval) return null;
 
   const fileLabel =
@@ -48,7 +57,7 @@ export function IncomingTransferApprovalModal({
       transparent
       animationType={reduceMotion ? "none" : "fade"}
       statusBarTranslucent
-      onRequestClose={onReject}
+      onRequestClose={() => void respond(onReject)}
     >
       <View style={S.overlay}>
         {!Platform.isTV && (
@@ -85,7 +94,7 @@ export function IncomingTransferApprovalModal({
             </View>
             <FocusablePressable
               accessibilityLabel="Decline transfer"
-              onPress={onReject}
+              disabled={busy} onPress={() => void respond(onReject)}
               style={S.closeBtn}
               hitSlop={8}
             >
@@ -138,6 +147,7 @@ export function IncomingTransferApprovalModal({
             </ScrollView>
           )}
 
+          {approval.storageOk === true && <Text style={[S.warningText, { color: colors.success }]}>Enough space available</Text>}
           {approval.storageOk === false && (
             <View
               style={[
@@ -157,7 +167,7 @@ export function IncomingTransferApprovalModal({
           <View style={[S.actions, Platform.isTV && S.tvActions]}>
             <FocusablePressable
               hasTVPreferredFocus={Platform.isTV}
-              onPress={onAccept}
+              disabled={busy} onPress={() => void respond(onAccept)}
               style={[S.primaryBtn, Platform.isTV && S.tvButton, { backgroundColor: colors.accent }]}
               focusedStyle={{ borderColor: colors.accentLight, borderWidth: 3, elevation: 6 }}
             >
@@ -167,7 +177,7 @@ export function IncomingTransferApprovalModal({
 
             {approval.fromDevice.trustedFingerprint && (
               <FocusablePressable
-                onPress={onTrust}
+                disabled={busy} onPress={() => void respond(onTrust)}
                 style={[
                   S.secondaryBtn,
                   Platform.isTV && S.tvButton,
@@ -183,7 +193,7 @@ export function IncomingTransferApprovalModal({
                   strokeWidth={2.4}
                 />
                 <Text
-                  style={[S.secondaryBtnText, { color: colors.textPrimary }]}
+                  style={[S.secondaryBtnText, { color: colors.textPrimary, flexShrink: 1, textAlign: "center" }]}
                 >
                   Accept & always allow
                 </Text>
@@ -191,7 +201,7 @@ export function IncomingTransferApprovalModal({
             )}
 
             <FocusablePressable
-              onPress={onReject}
+              disabled={busy} onPress={() => void respond(onReject)}
               style={[
                 S.secondaryBtn,
                 Platform.isTV && S.tvButton,
@@ -232,7 +242,7 @@ const S = StyleSheet.create({
   },
   tvModal: { maxWidth: 620, padding: 24, gap: 16 },
   tvActions: { flexDirection: "row", flexWrap: "wrap" },
-  tvButton: { flex: 1, minWidth: 120, minHeight: 48 },
+  tvButton: { flex: 1, minWidth: 140, minHeight: 48, paddingHorizontal: 8 },
   header: {
     flexDirection: "row",
     alignItems: "flex-start",

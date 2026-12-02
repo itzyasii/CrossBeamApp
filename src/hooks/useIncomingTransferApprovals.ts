@@ -1,4 +1,4 @@
-import { Alert, Platform } from "react-native";
+import { Alert, AppState, Platform } from "react-native";
 import { isActiveTransfer } from "@/utils/transferProgress";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -18,8 +18,14 @@ type ApprovalAction = "accepted" | "rejected" | "trusted";
 
 export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
   const [approvals, setApprovals] = useState<IncomingApprovalRequest[]>([]);
-  const [activeApproval, setActiveApproval] =
-    useState<IncomingApprovalRequest | null>(null);
+  const [manualQueue, setManualQueue] = useState<IncomingApprovalRequest[]>([]);
+  const activeApproval = manualQueue[0] ?? null;
+  const dismissApproval = useCallback((transferId: string) => {
+    setManualQueue((current) => current.filter((item) => item.transferId !== transferId));
+  }, []);
+  const enqueueApproval = useCallback((approval: IncomingApprovalRequest) => {
+    setManualQueue((current) => current.some((item) => item.transferId === approval.transferId) ? current : [...current, approval]);
+  }, []);
   const knownDevicesRef = useRef(knownDevices);
   knownDevicesRef.current = knownDevices;
   const respondingRef = useRef<Set<string>>(new Set());
@@ -74,7 +80,7 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
           approval.transferId,
           accepted,
         );
-        setActiveApproval((current) => current?.transferId === approval.transferId ? null : current);
+        dismissApproval(approval.transferId);
         const storedApproval = await persistence;
         const updated = await platformFeatureService.updateApproval(
           storedApproval?.id ?? approval.id,
@@ -88,9 +94,7 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
               nativeRequests.current.has(item.transferId),
           ),
         );
-        setActiveApproval((current) =>
-          current?.id === approval.id ? null : current,
-        );
+
         await notificationService.dismissIncomingTransferRequest(
           approval.transferId,
         );
@@ -105,22 +109,22 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
       } catch (error) {
         trustOnCompletion.current.delete(approval.transferId);
         console.warn("[Approvals] Could not respond", error);
+        if (!options?.silent) Alert.alert("Could not respond", "Try again if the sender is still waiting.");
       } finally {
         respondingRef.current.delete(approval.transferId);
       }
     },
-    [],
+    [dismissApproval],
   );
 
   const handleApprovalAction = useCallback(
     async (id: string, action: ApprovalAction) => {
       const approval =
-        approvals.find((item) => item.id === id) ??
-        (activeApproval?.id === id ? activeApproval : null);
+        manualQueue.find((item) => item.id === id);
       if (!approval) return;
       await respondToTransfer(approval, action);
     },
-    [activeApproval, approvals, respondToTransfer],
+    [manualQueue, respondToTransfer],
   );
 
   useEffect(() => {
@@ -175,7 +179,7 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
           }
         }
         if (!nativeRequests.current.has(request.transferId)) return;
-        setActiveApproval(approval);
+        enqueueApproval(approval);
         void haptics.warning();
         if (Platform.isTV && useAppStore.getState().tvIncomingSound) {
           void nativeCrossBeam.playIncomingTransferSound().catch((error) => console.warn("[Approvals] TV sound unavailable", error));
@@ -183,11 +187,11 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
         // Storage and notifications must never gate the receiver dialog.
         void platformFeatureService.getFreeDiskBytes().then((freeDiskBytes) => {
           const storageOk = freeDiskBytes <= 0 || freeDiskBytes > request.sizeBytes;
-          setActiveApproval((current) => current?.transferId === request.transferId ? { ...current, storageOk } : current);
+          setManualQueue((current) => current.map((item) => item.transferId === request.transferId ? { ...item, storageOk } : item));
         }).catch(() => {});
         void pending.then(async (stored) => {
           if (!nativeRequests.current.has(request.transferId) || respondingRef.current.has(request.transferId)) return;
-          if (useAppStore.getState().enableNotifications && !Platform.isTV) {
+          if (useAppStore.getState().enableNotifications && !Platform.isTV && AppState.currentState !== "active") {
             await notificationService.showIncomingTransferRequest(stored);
           }
         }).catch((error) => console.warn("[Approvals] Notification unavailable", error));
@@ -209,12 +213,11 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
           Platform.OS === "android" && event.status === "in-progress";
         if (!pending || (!accepted && isActiveTransfer(event.status))) return;
         nativeRequests.current.delete(event.transferId);
+        dismissApproval(event.transferId);
         if (respondingRef.current.has(event.transferId)) return;
         void pending
           .then(async (approval) => {
-            setActiveApproval((current) =>
-              current?.transferId === approval.transferId ? null : current,
-            );
+
             await platformFeatureService.updateApproval(
               approval.id,
               accepted ? "accepted" : "rejected",
@@ -251,7 +254,7 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
         } else if (action === "reject") {
           await respondToTransfer(approval, "rejected");
         } else {
-          setActiveApproval(approval);
+          enqueueApproval(approval);
         }
       },
     );
@@ -265,12 +268,14 @@ export const useIncomingTransferApprovals = (knownDevices: Device[] = []) => {
     refreshApprovals,
     resolveDevice,
     respondToTransfer,
+    dismissApproval,
+    enqueueApproval,
   ]);
 
   return {
     approvals,
     activeApproval,
-    setActiveApproval,
+    hasPendingApproval: approvals.some((item) => item.status === "pending") || manualQueue.length > 0,
     handleApprovalAction,
     refreshApprovals,
   };

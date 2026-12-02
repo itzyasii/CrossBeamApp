@@ -446,7 +446,7 @@ export default function App() {
     refreshDevices,
     reportDiscoveryProblem,
   } = useDeviceDiscovery(discoveryEnabled);
-  const { approvals, activeApproval, handleApprovalAction } =
+  const { activeApproval, hasPendingApproval, handleApprovalAction } =
     useIncomingTransferApprovals(devices);
   const { sharedFiles, setSharedFiles, shareError } = useShareIntent();
   const {
@@ -1261,8 +1261,7 @@ export default function App() {
                       onEnableReceiving={
                         ANDROID_NAVIGATION ? openReceive : handleStartDiscovery
                       }
-                      approvals={activeApproval ? [] : approvals}
-                      onApprovalAction={handleApprovalAction}
+                      incomingApprovalPending={hasPendingApproval}
                       onCreateClipboardBeam={handleCreateClipboardBeam}
                       onSaveCollection={handleSaveCollection}
                       receiverDeviceName={getDefaultDeviceName()}
@@ -2030,7 +2029,7 @@ export default function App() {
 
           <LegalDocumentModal
             kind={documentModal.kind}
-            visible={documentModal.visible}
+            visible={documentModal.visible && !activeApproval}
             sections={DOCUMENT_SECTIONS[documentModal.kind]}
             version={DISPLAY_VERSION}
             onClose={closeDocument}
@@ -2040,22 +2039,13 @@ export default function App() {
           <IncomingTransferApprovalModal
             approval={activeApproval}
             onAccept={() =>
-              void (
-                activeApproval &&
-                handleApprovalAction(activeApproval.id, "accepted")
-              )
+              activeApproval ? handleApprovalAction(activeApproval.id, "accepted") : undefined
             }
             onReject={() =>
-              void (
-                activeApproval &&
-                handleApprovalAction(activeApproval.id, "rejected")
-              )
+              activeApproval ? handleApprovalAction(activeApproval.id, "rejected") : undefined
             }
             onTrust={() =>
-              void (
-                activeApproval &&
-                handleApprovalAction(activeApproval.id, "trusted")
-              )
+              activeApproval ? handleApprovalAction(activeApproval.id, "trusted") : undefined
             }
           />
         </View>

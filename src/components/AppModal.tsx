@@ -1,11 +1,10 @@
-import React from "react";
-import { Modal, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, Modal, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { BlurView } from "expo-blur";
 import { Info, X } from "lucide-react-native";
 import { useTheme } from "@/hooks/useTheme";
 import { FocusablePressable } from "@/components/FocusablePressable";
-import { MotionView } from "@/components/MotionView";
-import { useMotion } from "@/theme/motion";
+import { easeIn, easeOut, MOTION, useMotion } from "@/theme/motion";
 
 type Props = {
   visible: boolean;
@@ -27,17 +26,37 @@ export function AppModal({
   const { colors } = useTheme();
   const { reduceMotion } = useMotion();
 
+  const [mounted, setMounted] = useState(visible);
+  const progress = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (visible) setMounted(true);
+    if (reduceMotion) {
+      progress.setValue(visible ? 1 : 0);
+      if (!visible) setMounted(false);
+      return;
+    }
+    const animation = Animated.timing(progress, {
+      toValue: visible ? 1 : 0,
+      duration: visible ? MOTION.modalIn : MOTION.modalOut,
+      easing: visible ? easeOut : easeIn,
+      useNativeDriver: true,
+    });
+    animation.start(({ finished }) => { if (finished && !visible) setMounted(false); });
+    return () => animation.stop();
+  }, [visible, reduceMotion, progress]);
+
   return (
-    <Modal visible={visible} transparent
-      animationType={reduceMotion ? "none" : "fade"}
+    <Modal visible={mounted || visible} transparent
+      animationType="none"
       onRequestClose={onClose}>
-      <View style={S.scrim}>
+      <Animated.View style={[S.scrim, { opacity: progress }]} pointerEvents={visible ? "auto" : "none"}>
         <BlurView intensity={80} tint="dark" style={S.overlay}>
-          {visible && (
-            <MotionView accessibilityViewIsModal
+          {(mounted || visible) && (
+            <Animated.View accessibilityViewIsModal
               style={[S.card, Platform.isTV && S.tvCard, {
                 backgroundColor: colors.backgroundElevated,
                 borderColor: colors.borderStrong,
+                transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
               }]}>
               <View style={S.header}>
                 <Icon size={24} color={colors.accent} />
@@ -61,10 +80,10 @@ export function AppModal({
                 {children}
               </ScrollView>
               {footer != null && <View style={S.footer}>{footer}</View>}
-            </MotionView>
+            </Animated.View>
           )}
         </BlurView>
-      </View>
+      </Animated.View>
     </Modal>
   );
 }

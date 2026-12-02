@@ -58,6 +58,9 @@ export type NativeIncomingTransferRequest = {
   fileNames: string[];
   sizeBytes: number;
   requestedAt: number;
+  verifiedDeviceKey?: string;
+  verifiedFingerprint?: string;
+  verifiedPlatform?: NativePeerPlatform;
 };
 
 export type NativeTransferEvent = {

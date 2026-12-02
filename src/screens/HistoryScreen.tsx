@@ -377,6 +377,7 @@ export function HistoryScreen({
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       contentContainerStyle={S.container}
+      {...brandedRefresh.scrollProps}
       refreshControl={brandedRefresh.control}
       ListHeaderComponent={
         <>

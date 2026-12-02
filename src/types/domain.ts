@@ -19,6 +19,7 @@ export type Device = {
   availableConnections?: ConnectionType[];
   lastSeenAt: number;
   isTrusted?: boolean;
+  trustedFingerprint?: string;
 };
 
 export type TransferHistory = TransferJob;

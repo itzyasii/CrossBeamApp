@@ -172,6 +172,12 @@ export const nativeCrossBeam = {
     await CrossBeamNative.openTransferFile(uri, mimeType ?? "");
   },
 
+  async openReceivedDirectory(savedUri: string): Promise<void> {
+    if (!CrossBeamNative?.openReceivedDirectory)
+      throw new Error("Folder viewer unavailable in this build.");
+    await CrossBeamNative.openReceivedDirectory(savedUri);
+  },
+
   async isTransferRouteMetered(peerId: string): Promise<boolean | undefined> {
     return CrossBeamNative?.isTransferRouteMetered?.(peerId);
   },

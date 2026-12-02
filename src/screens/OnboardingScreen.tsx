@@ -1,10 +1,10 @@
-import React, { useMemo, useRef, useState } from "react";
-import { Alert, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Alert, Keyboard, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { ArrowRight, ArrowLeft, Send, Download, ScanLine, Bookmark, History, Tv, ShieldCheck, UserRound } from "lucide-react-native";
-import Animated, { FadeInDown, FadeInLeft, FadeInRight, ReduceMotion } from "react-native-reanimated";
-import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
+import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
+import { useMotion } from "@/theme/motion";
 import { LinearGradient } from "expo-linear-gradient";
 import { CrossBeamWordmark } from "@/components/CrossBeamLogo";
 import { CrossBeamActivity } from "@/components/CrossBeamActivity";
@@ -49,7 +49,10 @@ export const OnboardingScreen = () => {
   const [photoUri, setPhotoUri] = useState(currentPhotoUri);
   const [visible, setVisible] = useState(currentVisibility);
   const [step, setStep] = useState(0);
-  const [direction, setDirection] = useState<"forward" | "backward">("forward");
+  const { reduceMotion } = useMotion();
+  const pager = useRef<ScrollView>(null);
+  const pendingStep = useRef<number | null>(null);
+  const pagerOffset = useRef(0);
   const stepRef = useRef(0);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
@@ -58,7 +61,7 @@ export const OnboardingScreen = () => {
   const wide = Platform.isTV || (width > 720 && width > height);
   const steps = Platform.isTV ? tvSteps : mobileSteps;
   const profileStep = step === steps.length;
-  const page = steps[step];
+
 
   const finish = async (skip = false) => {
     if (savingRef.current) return;
@@ -80,38 +83,47 @@ export const OnboardingScreen = () => {
     }
   };
 
-  const navigate = React.useCallback((next: number) => {
-    const previous = stepRef.current;
-    if (savingRef.current || next < 0 || next > steps.length || next === previous) return;
-    setDirection(next > previous ? "forward" : "backward");
-    stepRef.current = next;
-    setStep(next);
-    scroll.current?.scrollTo({ y: 0, animated: false });
-  }, [steps.length]);
+  const commitStep = (next: number) => {
+    const bounded = Math.max(0, Math.min(steps.length, next));
+    stepRef.current = bounded;
+    setStep(bounded);
+  };
 
-  // Recognize horizontal swipes without stealing vertical scrolling or taps.
-  const swipeGesture = useMemo(() => Gesture.Simultaneous(
-    Gesture.Native(),
-    Gesture.Pan()
-      .enabled(!Platform.isTV && !saving)
-      .runOnJS(true)
-      .activeOffsetX([-18, 18])
-      .failOffsetY([-16, 16])
-      .maxPointers(1)
-      .onEnd(({ translationX, translationY, velocityX }) => {
-        if (Math.abs(translationX) <= Math.abs(translationY) * 1.5) return;
-        if (Math.abs(translationX) < 54 && !(Math.abs(translationX) > 22 && Math.abs(velocityX) > 650)) return;
-        navigate(stepRef.current + (translationX < 0 ? 1 : -1));
-      }),
-  ), [navigate, saving]);
+  useEffect(() => {
+    if (Platform.isTV) return;
+    pendingStep.current = null;
+    pagerOffset.current = stepRef.current * width;
+    pager.current?.scrollTo({ x: pagerOffset.current, animated: false });
+  }, [width]);
 
-  const content = (
-    <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[S.content, wide && S.wideContent]}>
-        <Animated.View key={step} entering={(Platform.isTV ? FadeInDown : direction === "forward" ? FadeInRight : FadeInLeft).duration(240).reduceMotion(ReduceMotion.System)} style={[S.page, wide && S.widePage]}>
+  const navigate = (next: number) => {
+    if (savingRef.current || next < 0 || next > steps.length || next === stepRef.current || pendingStep.current !== null) return;
+    Keyboard.dismiss();
+    if (Platform.isTV) {
+      commitStep(next);
+      scroll.current?.scrollTo({ y: 0, animated: false });
+      return;
+    }
+    pendingStep.current = reduceMotion ? null : next;
+    commitStep(next);
+    pager.current?.scrollTo({ x: width * next, animated: !reduceMotion });
+  };
 
+  const settlePager = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const offset = event.nativeEvent.contentOffset.x;
+    pagerOffset.current = offset;
+    pendingStep.current = null;
+    commitStep(Math.round(offset / width));
+  };
+
+  const renderPage = (index: number) => {
+    const profileStep = index === steps.length;
+    const page = steps[index];
+    return (
+      <Animated.View entering={Platform.isTV ? FadeInDown.duration(240).reduceMotion(ReduceMotion.System) : undefined} style={[S.page, wide && S.widePage]}>
           <View style={[S.intro, wide && S.wideColumn]}>
-            {profileStep ? <View style={[S.profileIcon, { backgroundColor: colors.accentHighlight }]}><UserRound size={34} color={colors.accentLight} /></View> : <CrossBeamActivity size={wide ? 90 : 112} mode={step === 0 ? "sending" : "waiting"} />}
-            <Text style={[S.eyebrow, { color: colors.accentLight }]}>{profileStep ? "OPTIONAL SETUP" : step === 0 ? "WELCOME TO CROSSBEAM" : "QUICK GUIDE"}</Text>
+            {profileStep ? <View style={[S.profileIcon, { backgroundColor: colors.accentHighlight }]}><UserRound size={34} color={colors.accentLight} /></View> : <CrossBeamActivity size={wide ? 90 : 112} active={index === step} mode={index === 0 ? "sending" : "waiting"} />}
+            <Text style={[S.eyebrow, { color: colors.accentLight }]}>{profileStep ? "OPTIONAL SETUP" : index === 0 ? "WELCOME TO CROSSBEAM" : "QUICK GUIDE"}</Text>
             <Text accessibilityRole="header" style={[S.title, { color: colors.textPrimary }, wide && { textAlign: "left" }]}>{profileStep ? "Make this device yours." : page.title}</Text>
             <Text style={[S.subtitle, { color: colors.textSecondary }, wide && { textAlign: "left" }]}>{profileStep ? Platform.isTV ? "Give your TV a recognizable name, or use its default name. Change it anytime in Settings." : "Add a device name or photo, or leave both blank. Change them anytime in Settings." : page.subtitle}</Text>
           </View>
@@ -132,12 +144,11 @@ export const OnboardingScreen = () => {
               ))}
             </View>
           )}
-        </Animated.View>
-      </ScrollView>
-  );
+      </Animated.View>
+    );
+  };
 
   return (
-    <GestureHandlerRootView style={S.safeArea}>
     <SafeAreaView style={[S.safeArea, { backgroundColor: colors.background }]}>
       <StatusBar style={isDark ? "light" : "dark"} />
       <LinearGradient pointerEvents="none" colors={[colors.accentHighlight, "transparent"]} style={StyleSheet.absoluteFill} />
@@ -147,7 +158,53 @@ export const OnboardingScreen = () => {
           <Text style={[S.skipText, { color: colors.accentLight }]}>Skip</Text>
         </FocusablePressable>
       </View>
-      {Platform.isTV ? content : <GestureDetector gesture={swipeGesture}>{content}</GestureDetector>}
+      {Platform.isTV ? (
+        <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[S.content, S.wideContent]}>
+          <React.Fragment key={step}>{renderPage(step)}</React.Fragment>
+        </ScrollView>
+      ) : (
+        <ScrollView
+          ref={pager}
+          horizontal
+          pagingEnabled
+          directionalLockEnabled
+          disableIntervalMomentum
+          nestedScrollEnabled
+          showsHorizontalScrollIndicator={false}
+          scrollEnabled={!saving}
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
+          style={S.pager}
+          scrollEventThrottle={16}
+          onScroll={(event) => {
+            pagerOffset.current = event.nativeEvent.contentOffset.x;
+            const target = pendingStep.current;
+            if (target !== null && Math.abs(pagerOffset.current - target * width) < 1) pendingStep.current = null;
+          }}
+          onScrollBeginDrag={() => {
+            pendingStep.current = null;
+            Keyboard.dismiss();
+          }}
+          onScrollEndDrag={(event) => {
+            const offset = event.nativeEvent.contentOffset.x;
+            const projected = event.nativeEvent.targetContentOffset?.x;
+            if (typeof projected === "number") {
+              commitStep(Math.round(projected / width));
+            } else if (Math.abs(offset - Math.round(offset / width) * width) < 1) {
+              commitStep(Math.round(offset / width));
+            }
+          }}
+          onMomentumScrollEnd={settlePager}
+        >
+          {Array.from({ length: steps.length + 1 }, (_, index) => (
+            <View key={index} style={{ width, flex: 1 }} accessibilityElementsHidden={index !== step} importantForAccessibility={index === step ? "auto" : "no-hide-descendants"}>
+              <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[S.content, wide && S.wideContent]}>
+                {renderPage(index)}
+              </ScrollView>
+            </View>
+          ))}
+        </ScrollView>
+      )}
 
       <View style={[S.footer, wide && S.wideTop]}>
         <View style={S.dots} accessibilityLabel={`Step ${step + 1} of ${steps.length + 1}`}>
@@ -161,10 +218,9 @@ export const OnboardingScreen = () => {
             {!saving && <ArrowRight size={20} color="#FFFFFF" />}
           </FocusablePressable>
         </View>
-        {profileStep && <FocusablePressable disabled={saving} onPress={() => void finish(true)} style={S.skipButton}><Text style={[S.skipText, { color: colors.textSecondary }]}>Set up later</Text></FocusablePressable>}
+        {profileStep ? <FocusablePressable disabled={saving} onPress={() => void finish(true)} style={S.skipButton}><Text style={[S.skipText, { color: colors.textSecondary }]}>Set up later</Text></FocusablePressable> : !Platform.isTV ? <View style={{ height: 44 }} /> : null}
       </View>
     </SafeAreaView>
-    </GestureHandlerRootView>
   );
 };
 
@@ -172,6 +228,7 @@ const S = StyleSheet.create({
   safeArea: { flex: 1 },
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 24, paddingVertical: 8 },
   wideTop: { paddingHorizontal: 40 },
+  pager: { flex: 1 },
   content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 24, paddingVertical: 12 },
   wideContent: { paddingHorizontal: 40 },
   page: { gap: 24, width: "100%", maxWidth: 480, alignSelf: "center" },

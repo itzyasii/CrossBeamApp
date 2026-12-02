@@ -3,6 +3,7 @@ import {
   Animated,
   GestureResponderEvent,
   Pressable,
+  Platform,
   PressableProps,
   StyleSheet,
   ViewStyle,
@@ -43,10 +44,15 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
   const touchSounds = useAppStore((state) => state.touchSounds);
   const { reduceMotion } = useMotion();
   const feedback = useRef(new Animated.Value(1)).current;
+  const focusScale = useRef(new Animated.Value(1)).current;
   const pressableRef = useRef<React.ElementRef<typeof Pressable>>(null);
 
+  const baseStyle = typeof style === "function" ? style({ pressed: isPressed }) : style;
+  const flatBase = StyleSheet.flatten(baseStyle) ?? {};
+  const focusBorderWidth = focusedStyle?.borderWidth ?? 2;
   const combinedStyle = [
-    typeof style === "function" ? style({ pressed: isPressed }) : style,
+    baseStyle,
+    Platform.isTV && { borderWidth: Math.max(flatBase.borderWidth ?? 0, focusBorderWidth), borderColor: flatBase.borderColor ?? "transparent" },
     isFocused &&
       (focusedStyle || {
         borderColor: colors.accent,
@@ -59,6 +65,14 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
       }),
   ];
   const baseOpacity = StyleSheet.flatten(combinedStyle)?.opacity ?? 1;
+  const scale = useMemo(() => Animated.multiply(feedback.interpolate({ inputRange: [0.84, 1], outputRange: [0.97, 1] }), focusScale), [feedback, focusScale]);
+  useEffect(() => {
+    const target = Platform.isTV && isFocused && !disabled && !reduceMotion ? 1.025 : 1;
+    if (reduceMotion) { focusScale.setValue(target); return; }
+    const animation = Animated.timing(focusScale, { toValue: target, duration: MOTION.focus, easing: easeOut, useNativeDriver: true, isInteraction: false });
+    animation.start();
+    return () => animation.stop();
+  }, [isFocused, disabled, reduceMotion, focusScale]);
   const opacity = useMemo(
     () => Animated.multiply(feedback, baseOpacity),
     [feedback, baseOpacity],
@@ -116,7 +130,7 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
         setIsFocused(false);
         onBlur?.(event);
       }}
-      style={[combinedStyle, { opacity }]}
+      style={[combinedStyle, { opacity, transform: [...(flatBase.transform ?? []), ...(reduceMotion ? [] : [{ scale }])] }]}
     >
       {children}
     </AnimatedPressable>

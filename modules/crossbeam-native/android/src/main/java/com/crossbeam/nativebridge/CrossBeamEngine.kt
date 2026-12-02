@@ -1226,7 +1226,6 @@ internal object CrossBeamEngine {
     return deleted
   }
   @Synchronized
-  @Synchronized
   internal fun startTransferServer() {
     if (serverSocket?.isClosed == false) return
     val socket = ServerSocket().apply {
@@ -1337,7 +1336,6 @@ internal object CrossBeamEngine {
     }
   }
 
-  @Synchronized
   @Synchronized
   internal fun stopTransferServer() {
     try {

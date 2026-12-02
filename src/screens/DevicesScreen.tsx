@@ -151,6 +151,99 @@ export function DevicesScreen({
     );
   };
 
+  if (Platform.isTV) {
+    const peers = (nearby?.devices ?? []).filter(
+      (peer) => !devices.some((saved) => saved.id === peer.id ||
+        Boolean(saved.deviceKey && saved.deviceKey === peer.deviceKey)),
+    );
+    const focus = { borderColor: colors.accentLight, borderWidth: 3,
+      backgroundColor: colors.accentHighlight };
+    const action = (label: string, onPress: () => void, preferred = false) => (
+      <FocusablePressable
+        onPress={onPress}
+        hasTVPreferredFocus={preferred}
+        style={[TV.action, { backgroundColor: colors.surfaceHover, borderColor: colors.borderStrong }]}
+        focusedStyle={focus}
+      >
+        <Text style={[TV.actionText, { color: colors.textPrimary }]}>{label}</Text>
+      </FocusablePressable>
+    );
+    const renderDevice = (device: Device, saved: boolean) => {
+      const live = saved ? nearby?.devices.find((peer) => peer.id === device.id ||
+        Boolean(device.deviceKey && peer.deviceKey === device.deviceKey)) : device;
+      const name = live?.name ?? device.name;
+      const photo = live?.profilePhoto ?? device.profilePhoto;
+      const canSave = !saved && Boolean(device.deviceKey) && device.id === `peer-${device.deviceKey}`;
+      return (
+        <View key={device.id} style={[TV.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={TV.deviceRow}>
+            {photo ? <ProfileAvatar photoBase64={photo} name={name} size={42} /> :
+              <DeviceIcon platform={device.platform} />}
+            <View style={TV.copy}>
+              <Text numberOfLines={1} style={[TV.name, { color: colors.textPrimary }]}>{name}</Text>
+              <Text numberOfLines={2} style={[TV.meta, { color: colors.textSecondary }]}>
+                {platformLabel[device.platform]} · {live ? deviceReadinessLabel(live) : "Not seen nearby"}
+              </Text>
+            </View>
+          </View>
+          <View style={TV.actions}>
+            {live && nearby?.onSelectDevice && canSendTo(live) &&
+              action("Send", () => nearby.onSelectDevice?.(live.id))}
+            {canSave && action("Save", () => { void saveNearbyDevice(device); })}
+            {saved && action("Remove", () => confirmRemove(device))}
+          </View>
+        </View>
+      );
+    };
+    return (
+      <View style={TV.screen}>
+        <View style={TV.header}>
+          <View style={TV.copy}>
+            <Text style={[TV.title, { color: colors.textPrimary }]}>Devices</Text>
+            <Text style={[TV.meta, { color: colors.textSecondary }]}>Find and manage devices on your network.</Text>
+          </View>
+          {nearby && action(nearby.isRefreshing ? "Searching…" : "Search nearby", () => {
+            if (!nearby.isRefreshing) handleRefresh();
+          }, true)}
+        </View>
+        <View style={TV.columns}>
+          <View style={TV.column}>
+            <View style={TV.sectionHeader}>
+              <Text style={[TV.heading, { color: colors.textPrimary }]}>Nearby</Text>
+              <Text style={[TV.meta, { color: colors.textMuted }]}>{peers.length} found</Text>
+            </View>
+            <ScrollView style={TV.list} contentContainerStyle={TV.listContent} showsVerticalScrollIndicator>
+              {peers.length ? peers.map((device) => renderDevice(device, false)) :
+                <View style={[TV.empty, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                  <Smartphone size={30} color={colors.accentLight} />
+                  <Text style={[TV.name, { color: colors.textPrimary }]}>
+                    {nearby?.isRefreshing ? "Looking for devices…" : "No new devices nearby"}
+                  </Text>
+                  <Text style={[TV.emptyText, { color: colors.textSecondary }]}>
+                    {nearby?.discoveryError ?? "Open CrossBeam on your phone to find it here."}
+                  </Text>
+                </View>}
+            </ScrollView>
+          </View>
+          <View style={TV.column}>
+            <View style={TV.sectionHeader}>
+              <Text style={[TV.heading, { color: colors.textPrimary }]}>Saved</Text>
+              <Text style={[TV.meta, { color: colors.textMuted }]}>{devices.length} saved</Text>
+            </View>
+            <ScrollView ref={scrollView} style={TV.list} contentContainerStyle={TV.listContent} showsVerticalScrollIndicator>
+              {devices.length ? devices.map((device) => renderDevice(device, true)) :
+                <View style={[TV.empty, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                  <ShieldCheck size={30} color={colors.accentLight} />
+                  <Text style={[TV.name, { color: colors.textPrimary }]}>{refreshing ? "Loading devices…" : "Nothing saved yet"}</Text>
+                  <Text style={[TV.emptyText, { color: colors.textSecondary }]}>Save a nearby device for quick access next time.</Text>
+                </View>}
+            </ScrollView>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <ScrollView
       ref={scrollView}
@@ -454,4 +547,28 @@ const S = StyleSheet.create({
     fontSize: FONT_SIZE.sm,
     lineHeight: 19,
   },
+});
+
+const TV = StyleSheet.create({
+  screen: { flex: 1, minHeight: 0, paddingHorizontal: 12, paddingTop: 4, paddingBottom: 8, gap: 12 },
+  header: { flexDirection: "row", alignItems: "center", gap: 20 },
+  copy: { flex: 1, minWidth: 0, gap: 3 },
+  title: { fontSize: 30, fontWeight: "800" },
+  meta: { fontSize: 13, lineHeight: 18 },
+  columns: { flex: 1, minHeight: 0, flexDirection: "row", gap: 20 },
+  column: { flex: 1, minWidth: 0, minHeight: 0, gap: 8 },
+  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  heading: { fontSize: 20, fontWeight: "700" },
+  list: { flex: 1 },
+  listContent: { gap: 10, padding: 4, paddingBottom: 12 },
+  card: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 8 },
+  deviceRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  name: { fontSize: 17, fontWeight: "700" },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  action: { minHeight: 44, minWidth: 100, borderWidth: 3, borderRadius: 12,
+    paddingHorizontal: 16, alignItems: "center", justifyContent: "center" },
+  actionText: { fontSize: 15, fontWeight: "700" },
+  empty: { minHeight: 132, borderWidth: 1, borderRadius: 16, padding: 16,
+    justifyContent: "center", alignItems: "center", gap: 8 },
+  emptyText: { fontSize: 13, lineHeight: 18, textAlign: "center" },
 });

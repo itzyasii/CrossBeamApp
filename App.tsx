@@ -760,9 +760,10 @@ export default function App() {
     goToTab(DISCOVERY_TAB_INDEX);
   };
 
-  const handleDiscoveryPress = () => {
+  const handleScanPress = () => {
     void haptics.medium();
-    openNearbyDevices();
+    pairingForPicker.current = false;
+    setShowQrPairing(true);
   };
 
   const cancelPairing = () => {
@@ -999,25 +1000,21 @@ export default function App() {
               </Text>
             </View>
             <FocusablePressable
-              accessibilityLabel="Find nearby devices"
-              onPress={handleDiscoveryPress}
+              accessibilityLabel="Scan QR code"
+              onPress={handleScanPress}
               style={[
                 S.headerIcon,
                 {
-                  backgroundColor: discoveryEnabled
-                    ? colors.successMuted
-                    : colors.surfaceHover,
-                  borderColor: discoveryEnabled
-                    ? `${colors.success}55`
-                    : colors.borderStrong,
+                  backgroundColor: colors.surfaceHover,
+                  borderColor: colors.borderStrong,
                 },
                 Platform.isTV && { display: "none" },
               ]}
             >
-              <Radar
+              <ScanLine
                 size={22}
-                color={discoveryEnabled ? colors.success : colors.textPrimary}
-                strokeWidth={1.5}
+                color={colors.textPrimary}
+                strokeWidth={1.8}
               />
             </FocusablePressable>
           </View>

@@ -146,6 +146,8 @@ export type CrossBeamNativeModule = {
   >;
   getPlatformCapabilities(): Promise<string[]>;
   getChunkProtocol(): Promise<NativeChunkProtocol>;
+  getAlwaysReady?(): Promise<{ enabled: boolean; running: boolean }>;
+  setAlwaysReady?(enabled: boolean, databasePath: string): Promise<boolean>;
   startDiscovery(): Promise<void>;
   stopDiscovery(): Promise<void>;
   getDiscoveredPeers(): Promise<NativePeer[]>;

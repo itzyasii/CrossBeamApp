@@ -87,6 +87,15 @@ export const nativeCrossBeam = {
     }
   },
 
+  async getAlwaysReady(): Promise<{ enabled: boolean; running: boolean }> {
+    return (await CrossBeamNative?.getAlwaysReady?.()) ?? { enabled: false, running: false };
+  },
+
+  async setAlwaysReady(enabled: boolean, databasePath: string): Promise<void> {
+    if (!CrossBeamNative?.setAlwaysReady) throw new Error("Always Ready requires the updated Android build.");
+    await CrossBeamNative.setAlwaysReady(enabled, databasePath);
+  },
+
   async startDiscovery(): Promise<void> {
     if (!CrossBeamNative || !this.isRuntimeSupported()) {
       throw new Error(

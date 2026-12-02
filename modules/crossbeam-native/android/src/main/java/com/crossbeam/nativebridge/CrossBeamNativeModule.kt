@@ -122,6 +122,8 @@ class CrossBeamNativeModule : Module() {
   private var registrationListener: NsdManager.RegistrationListener? = null
   @Volatile private var refreshLocalServiceWhenUnregistered = false
   @Volatile private var discoveryActive = false
+  @Volatile private var tvForeground = true
+  private val alwaysReadyIncoming = ConcurrentHashMap.newKeySet<String>()
   private var multicastLock: WifiManager.MulticastLock? = null
   private var serverSocket: ServerSocket? = null
   private var serverThread: Thread? = null
@@ -725,6 +727,7 @@ class CrossBeamNativeModule : Module() {
     }
 
     OnDestroy {
+      appContext()?.let { it.stopService(Intent(it, AlwaysReadyService::class.java)) }
       try {
         stopWifiP2pDiscovery()
         stopNsdDiscovery()
@@ -749,7 +752,10 @@ class CrossBeamNativeModule : Module() {
       if (shareInbox.enqueue(intent)) sendEvent("onAndroidShareReceived", emptyMap<String, Any>())
     }
 
+    OnActivityEntersBackground { tvForeground = false }
+
     OnActivityEntersForeground {
+      tvForeground = true
       val intent = appContext.currentActivity?.intent
       if (intent != null && shareInbox.enqueue(intent)) {
         sendEvent("onAndroidShareReceived", emptyMap<String, Any>())
@@ -837,6 +843,31 @@ class CrossBeamNativeModule : Module() {
       }
     }
 
+    AsyncFunction("getAlwaysReady") {
+      val context = appContext() ?: throw IllegalStateException("App context unavailable")
+      mapOf("enabled" to (isAndroidTv(context) && AlwaysReadyService.enabled(context)), "running" to AlwaysReadyService.running)
+    }
+
+    AsyncFunction("setAlwaysReady") { enabled: Boolean, databasePath: String ->
+      val context = appContext() ?: throw IllegalStateException("App context unavailable")
+      require(isAndroidTv(context)) { "Always Ready is TV only" }
+      val prefs = AlwaysReadyService.prefs(context)
+      if (enabled) {
+        val file = File(databasePath).canonicalFile
+        require(file.path.startsWith(context.applicationInfo.dataDir + File.separator) && file.name == "crossbeam.db" && file.isFile) { "Invalid trust database" }
+        startTransferServer()
+        discoveryActive = true
+        registerLocalService()
+        prefs.edit().putBoolean("enabled", true).putString("databasePath", file.path).commit()
+        try { ContextCompat.startForegroundService(context, Intent(context, AlwaysReadyService::class.java)) }
+        catch (error: Exception) { prefs.edit().putBoolean("enabled", false).commit(); throw error }
+      } else {
+        prefs.edit().putBoolean("enabled", false).remove("databasePath").commit()
+        context.stopService(Intent(context, AlwaysReadyService::class.java))
+      }
+      true
+    }
+
     AsyncFunction("startDiscovery") {
       Log.i("CrossBeamNative", "startDiscovery invoked; active=$discoveryActive")
       discoveryActive = true
@@ -889,6 +920,7 @@ class CrossBeamNativeModule : Module() {
     }
 
     AsyncFunction("stopDiscovery") {
+      if (AlwaysReadyService.running && appContext()?.let { AlwaysReadyService.enabled(it) } == true) return@AsyncFunction Unit
       discoveryActive = false
       refreshLocalServiceWhenUnregistered = false
       stopWifiP2pDiscovery()
@@ -1185,6 +1217,16 @@ class CrossBeamNativeModule : Module() {
     if (activeTransferCount.decrementAndGet() == 0) {
       context.stopService(Intent(context, CrossBeamTransferService::class.java))
     }
+  }
+
+  private fun isNativeTrusted(context: Context, key: String?, fingerprint: String?): Boolean {
+    if (key == null || fingerprint == null || !Regex("[a-f0-9]{64}").matches(fingerprint)) return false
+    val path = AlwaysReadyService.prefs(context).getString("databasePath", null) ?: return false
+    return runCatching {
+      android.database.sqlite.SQLiteDatabase.openDatabase(path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY).use { db ->
+        db.rawQuery("SELECT 1 FROM devices WHERE id = ? AND isTrusted = 1 AND trustedFingerprint = ? LIMIT 1", arrayOf("peer-$key", fingerprint)).use { it.moveToFirst() }
+      }
+    }.getOrDefault(false)
   }
 
   private fun emitIncomingTransferRequest(
@@ -2489,10 +2531,19 @@ class CrossBeamNativeModule : Module() {
             val deadline = android.os.SystemClock.elapsedRealtime() + 120_000L
             val accepted = try {
               Log.i("CrossBeamNative", "Incoming transfer awaiting approval: $transferId")
-              emitIncomingTransferRequest(
-                transferId, peerId, pendingFiles.map { it.name }, batchTotal,
-                verifiedKey, fingerprint, verifiedName, verifiedPlatform
-              )
+              val ready = isAndroidTv(context) && AlwaysReadyService.running && AlwaysReadyService.enabled(context)
+              if (ready) alwaysReadyIncoming.add(transferId)
+              if (ready && isNativeTrusted(context, verifiedKey, fingerprint)) {
+                decision.complete(true)
+              } else {
+                emitIncomingTransferRequest(
+                  transferId, peerId, pendingFiles.map { it.name }, batchTotal,
+                  verifiedKey, fingerprint, verifiedName, verifiedPlatform
+                )
+                if (ready && !tvForeground) runCatching {
+                  postIncomingNotification(transferId, "Incoming CrossBeam transfer", "${verifiedName ?: resolvePeerDisplayName(peerId)} · ${pendingFiles.size} file(s)")
+                }
+              }
               client.soTimeout = 250
               while (!decision.isDone && android.os.SystemClock.elapsedRealtime() < deadline) {
                 try {
@@ -2526,8 +2577,10 @@ class CrossBeamNativeModule : Module() {
               return@transfer
             }
 
-            beginForegroundTransfer(context)
-            foregroundStarted = true
+            if (!alwaysReadyIncoming.contains(transferId)) {
+              beginForegroundTransfer(context)
+              foregroundStarted = true
+            }
             emitTransfer(
               transferId, peerId, null, 0, batchTotal, "in-progress", null,
               batchFileNames = pendingFiles.map { it.name }
@@ -2588,7 +2641,8 @@ class CrossBeamNativeModule : Module() {
                     if (now - lastNotification >= 500) {
                       lastNotification = now
                       val percent = (batchTransferred * 100 / max(batchTotal, 1L)).toInt().coerceIn(0, 99)
-                      CrossBeamTransferService.updateNotification(context, "Receiving files", "Progress: $percent%", percent, 100)
+                      if (alwaysReadyIncoming.contains(transferId)) AlwaysReadyService.notifyProgress(context, batchTransferred, batchTotal, "in-progress")
+                      else CrossBeamTransferService.updateNotification(context, "Receiving files", "Progress: $percent%", percent, 100)
                     }
                     if (now - lastProgressEvent >= progressEventIntervalMs) {
                       lastProgressEvent = now
@@ -2664,6 +2718,7 @@ class CrossBeamNativeModule : Module() {
           cancelledTransfers.remove(it)
           pausedTransfers.remove(it)
           pendingIncomingApprovals.remove(it)?.complete(false)
+          alwaysReadyIncoming.remove(it)
         }
         if (foregroundStarted) endForegroundTransfer(context)
       }
@@ -2821,6 +2876,10 @@ class CrossBeamNativeModule : Module() {
     phase: String? = null,
     batchFileNames: List<String>? = null
   ) {
+    if (alwaysReadyIncoming.contains(transferId) && status in listOf("completed", "failed", "cancelled", "rejected")) {
+      appContext()?.let { AlwaysReadyService.notifyProgress(it, bytesTransferred, totalBytes, status) }
+      alwaysReadyIncoming.remove(transferId)
+    }
     sendEvent(
       "onTransferProgress",
       mapOf(

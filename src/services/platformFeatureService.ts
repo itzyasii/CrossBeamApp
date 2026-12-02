@@ -85,6 +85,7 @@ export const platformFeatureService = {
 
   async queueApproval(
     request: Omit<IncomingApprovalRequest, "id" | "requestedAt" | "status">,
+    requestId?: string,
   ): Promise<IncomingApprovalRequest> {
     const approvals = await this.getApprovals();
     const existingPending = approvals.find(
@@ -96,7 +97,7 @@ export const platformFeatureService = {
 
     const approval: IncomingApprovalRequest = {
       ...request,
-      id: generateId(),
+      id: requestId ?? generateId(),
       requestedAt: Date.now(),
       status: "pending",
     };

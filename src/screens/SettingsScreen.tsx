@@ -10,6 +10,8 @@ import {
 } from "react-native";
 import {
   Activity,
+  FolderOpen,
+  QrCode,
   ChevronDown,
   Bell,
   Database,
@@ -42,6 +44,7 @@ import {
 } from "@/services/platformFeatureService";
 import { formatBytes } from "@/utils/helpers";
 import { getDefaultDeviceName } from "@/utils/platform";
+import { nativeCrossBeam } from "@/native/crossbeamNative";
 
 const SettingRow = ({
   icon: Icon,
@@ -107,6 +110,11 @@ export const SettingsScreen = ({
   const { colors, themePreference } = useTheme();
   const {
     setThemePreference,
+    tvKeepAwake,
+    tvReceiptTimeout,
+    setTvReceiptTimeout,
+    tvShowPairingQr,
+    tvIncomingSound,
     biometricLockEnabled,
     setBiometricLock,
     enableNotifications,
@@ -262,6 +270,43 @@ export const SettingsScreen = ({
         </View>
       </GlassCard>
 
+      {Platform.isTV && (
+        <View style={S.section}>
+          <Text style={[S.sectionLabel, { color: colors.textMuted }]}>TV RECEIVING</Text>
+          <GlassCard padding={0}>
+            <SettingRow icon={Monitor} title="Keep screen awake" description="Keep this TV awake while CrossBeam is open." value={tvKeepAwake} onValueChange={(value) => void updateSettings("tvKeepAwake", value)} />
+            <View style={[S.divider, { backgroundColor: colors.border }]} />
+            <SettingRow icon={QrCode} title="Show pairing QR on Home" description="Display the pairing code automatically. You can still reveal it manually." value={tvShowPairingQr} onValueChange={(value) => void updateSettings("tvShowPairingQr", value)} />
+            <View style={[S.divider, { backgroundColor: colors.border }]} />
+            <SettingRow icon={Bell} title="Incoming transfer sounds" description="Play a short notification sound when a transfer requests approval." value={tvIncomingSound} onValueChange={(value) => void updateSettings("tvIncomingSound", value)} />
+            <View style={[S.divider, { backgroundColor: colors.border }]} />
+            <View style={{ padding: SPACING.lg, gap: SPACING.sm }}>
+              <Text style={[S.settingTitle, { color: colors.textPrimary }]}>Recent receipt timeout</Text>
+              <Text style={[S.settingDescription, { color: colors.textSecondary }]}>How long newly received files stay visible on Home.</Text>
+              <View style={S.themeToggleContainer}>
+                {([5, 10, 15, 30] as const).map((seconds) => {
+                  const selected = tvReceiptTimeout === seconds;
+                  return <FocusablePressable key={seconds} accessibilityRole="button" accessibilityState={{ selected }}
+                    onPress={() => void setTvReceiptTimeout(seconds).catch(() => Alert.alert("Couldn't save preference", "Try again."))}
+                    style={[S.themeOption, { minHeight: 44, backgroundColor: selected ? colors.accent : colors.surfaceHover }]}>
+                    <Text style={[S.themeOptionText, { color: selected ? "#FFFFFF" : colors.textPrimary }]}>{seconds} sec</Text>
+                  </FocusablePressable>;
+                })}
+              </View>
+            </View>
+            <View style={[S.divider, { backgroundColor: colors.border }]} />
+            <FocusablePressable accessibilityRole="button" accessibilityLabel="Open received files folder" style={S.settingRow}
+              onPress={() => void nativeCrossBeam.openReceivedDirectory("").catch(() => Alert.alert("Folder unavailable", "Use a file manager to open Download/CrossBeam, or open individual files from History."))}>
+              <View style={[S.iconBox, { backgroundColor: colors.accentHighlight }]}><FolderOpen size={18} color={colors.accent} /></View>
+              <View style={S.settingCopy}>
+                <Text style={[S.settingTitle, { color: colors.textPrimary }]}>Received files folder</Text>
+                <Text style={[S.settingDescription, { color: colors.textSecondary }]}>Download/CrossBeam</Text>
+              </View>
+              <Text style={{ color: colors.accent, fontWeight: "800" }}>Open</Text>
+            </FocusablePressable>
+          </GlassCard>
+        </View>
+      )}
       <View style={S.section}>
         <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
           {Platform.isTV ? "TV IDENTITY" : "YOUR PROFILE"}

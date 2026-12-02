@@ -874,16 +874,27 @@ export default function App() {
       const device = deviceId
         ? devices.find((item) => item.id === deviceId)
         : undefined;
-      if (!selectedFiles.length) {
-        if (ANDROID_NAVIGATION && device) setTargetDevice(device);
-        goToTab(HOME_TAB_INDEX);
-        if (!Platform.isTV) void pickFilesForSend();
+      if (deviceId) {
+        // A device-row Send action already chose the recipient. Never reopen
+        // the generic picker or silently switch to a different recipient.
+        if (!device || !canSendTo(device)) {
+          Alert.alert("Device unavailable", "Open CrossBeam on the selected device and try again.");
+          return;
+        }
+        if (selectedFiles.length) {
+          void sendToDevice(device, selectedFiles, openTransferHistory);
+        } else if (!Platform.isTV) {
+          void (async () => {
+            const files = await pickFiles();
+            if (!files?.length) return;
+            await sendToDevice(device, files, openTransferHistory);
+          })();
+        }
         return;
       }
-      if (deviceId) {
-        if (device && (!ANDROID_NAVIGATION || canSendTo(device)))
-          void sendToDevice(device);
-        else if (ANDROID_NAVIGATION) openDevicePicker();
+      if (!selectedFiles.length) {
+        goToTab(HOME_TAB_INDEX);
+        if (!Platform.isTV) void pickFilesForSend();
         return;
       }
       if (ANDROID_NAVIGATION) {
@@ -902,9 +913,11 @@ export default function App() {
       devices,
       goToTab,
       openDevicePicker,
+      openTransferHistory,
+      pickFiles,
       pickFilesForSend,
       searchNearby,
-      selectedFiles.length,
+      selectedFiles,
       sendToDevice,
     ],
   );

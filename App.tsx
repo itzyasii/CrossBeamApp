@@ -152,6 +152,7 @@ const TABS = ANDROID_NAVIGATION
 const DRAWER_ITEMS = ANDROID_NAVIGATION
   ? NAVIGATION_ITEMS.filter(({ id }) => id !== "discover")
   : NAVIGATION_ITEMS;
+const TV_RAIL_ITEMS = ["home", "devices", "history", "settings"].flatMap((id) => DRAWER_ITEMS.filter((item) => item.id === id));
 const HOME_TAB_INDEX = TABS.findIndex((tab) => tab.id === "home");
 
 const BOTTOM_TABS: Tab[] = ANDROID_NAVIGATION
@@ -1134,7 +1135,7 @@ export default function App() {
           {Platform.isTV && (
             <View style={[S.tvRail, { width: tvRailWidth, backgroundColor: colors.backgroundElevated, borderRightColor: colors.border, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 12 }]}>
               <CrossBeamWordmark width={Math.min(140, tvRailWidth - 28)} />
-              {DRAWER_ITEMS.map((item) => {
+              {TV_RAIL_ITEMS.map((item) => {
                 const index = TABS.findIndex((tab) => tab.id === item.id);
                 const active = index === tabIndex;
                 const Icon = item.icon;
@@ -1146,6 +1147,7 @@ export default function App() {
                   <Text style={{ flex: 1, fontSize: 14, fontWeight: active ? "800" : "600", color: colors.textPrimary }}>{item.label}</Text>
                 </FocusablePressable>;
               })}
+              <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 4 }} />
               <FocusablePressable onPress={() => setShowBugReport(true)} style={S.tvRailItem}>
                 <Bug size={19} color={colors.textSecondary}/><Text style={{ flex: 1, color: colors.textPrimary, fontSize: 14 }}>Report a bug</Text>
               </FocusablePressable>
@@ -1224,7 +1226,7 @@ export default function App() {
                       onEnableReceiving={
                         ANDROID_NAVIGATION ? openReceive : handleStartDiscovery
                       }
-                      approvals={approvals}
+                      approvals={activeApproval ? [] : approvals}
                       onApprovalAction={handleApprovalAction}
                       onCreateClipboardBeam={handleCreateClipboardBeam}
                       onSaveCollection={handleSaveCollection}

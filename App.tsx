@@ -1310,9 +1310,13 @@ export default function App() {
             )}
             <View
               pointerEvents="box-none"
-              style={[S.tabBar, ANDROID_NAVIGATION && S.androidTabBarSpacing]}
+              style={[
+                S.tabBar,
+                ANDROID_NAVIGATION && S.androidTabBarSpacing,
+                Platform.isTV && S.tvTabBar,
+              ]}
             >
-              {ANDROID_NAVIGATION && !Platform.isTV && (
+              {ANDROID_NAVIGATION && (
                 <View
                   pointerEvents="none"
                   style={[
@@ -2021,6 +2025,11 @@ const S = StyleSheet.create({
     shadowOpacity: 0.22,
     shadowRadius: 18,
     elevation: 16,
+  },
+  tvTabBar: {
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
   },
   androidTabBarSpacing: {
     height: "auto",

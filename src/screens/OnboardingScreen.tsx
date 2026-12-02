@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Alert, Keyboard, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { ArrowRight, ArrowLeft, Send, Download, ScanLine, Bookmark, History, Tv, ShieldCheck, UserRound } from "lucide-react-native";
+import { ArrowRight, ArrowLeft, Smartphone, Download, ScanLine, Bookmark, History, Tv, ShieldCheck, UserRound } from "lucide-react-native";
 import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
 import { useMotion } from "@/theme/motion";
 import { LinearGradient } from "expo-linear-gradient";
@@ -16,13 +16,13 @@ import { useTheme } from "@/hooks/useTheme";
 import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
 
 const mobileSteps = [
-  { title: "Share in a beam.", subtitle: "Send files directly to nearby devices. No cloud needed.", features: [
-    { icon: Send, title: "Send files", detail: "Pick your files and a nearby device." },
-    { icon: Download, title: "Receive files", detail: "Open CrossBeam and accept the request." },
+  { title: "From your phone to the big screen.", subtitle: "Beam files to your TV or another Android phone. No cloud needed.", features: [
+    { icon: Tv, title: "Phone to TV", detail: "Send photos, videos and files to Android TV or Google TV." },
+    { icon: Smartphone, title: "Phone to phone", detail: "Send and receive files directly between Android phones." },
   ] },
-  { title: "Connect your way.", subtitle: "Discover nearby devices or scan to connect.", features: [
-    { icon: ScanLine, title: "Scan to pair", detail: "Scan a CrossBeam pairing code." },
-    { icon: Bookmark, title: "Save familiar devices", detail: "Bookmark devices for quick access." },
+  { title: "Connect in seconds.", subtitle: "Find nearby phones and TVs, or pair using a QR code.", features: [
+    { icon: ScanLine, title: "Scan to pair", detail: "Scan the code on your TV or another phone." },
+    { icon: Bookmark, title: "Save familiar devices", detail: "Save your TV and familiar phones for quick access." },
     { icon: History, title: "Find your transfers", detail: "Track progress and find received files." },
   ] },
 ];
@@ -124,7 +124,11 @@ export const OnboardingScreen = () => {
     return (
       <Animated.View entering={Platform.isTV ? FadeInDown.duration(240).reduceMotion(ReduceMotion.System) : undefined} style={[S.page, wide && S.widePage, compact && S.compactPage]}>
           <View style={[S.intro, wide && S.wideColumn, compact && S.compactIntro]}>
-            {welcome && <View style={[S.welcomeMark, { backgroundColor: colors.accentHighlight }]}><CrossBeamActivity size={height < 650 ? 64 : 88} repeat={index === step} mode="sending" /></View>}
+            {welcome && <View accessibilityLabel="CrossBeam phone to TV sharing" style={[S.welcomeMark, { backgroundColor: colors.accentHighlight, borderColor: colors.border }]}>
+              <Smartphone size={32} color={colors.textPrimary} strokeWidth={1.7} />
+              <CrossBeamActivity size={height < 650 ? 44 : 56} repeat={index === step} mode="sending" />
+              <Tv size={48} color={colors.accentLight} strokeWidth={1.7} />
+            </View>}
             {!welcome && (profileStep ? (!compact && <View style={[S.profileIcon, { backgroundColor: colors.accentHighlight }]}><UserRound size={34} color={colors.accentLight} /></View>) : <CrossBeamActivity size={wide ? 90 : 72} repeat={index === step} mode={index === 0 ? "sending" : "waiting"} />)}
             <Text style={[S.eyebrow, { color: colors.accentLight }]}>{profileStep ? "OPTIONAL SETUP" : index === 0 ? "WELCOME TO CROSSBEAM" : "QUICK GUIDE"}</Text>
             <Text accessibilityRole="header" style={[S.title, { color: colors.textPrimary }, (wide || compact) && { textAlign: "left" }, compact && S.compactTitle, welcome && S.welcomeTitle]}>{profileStep ? compact ? "Your device." : "Make this device yours." : page.title}</Text>
@@ -250,7 +254,7 @@ const S = StyleSheet.create({
   footer: { paddingHorizontal: 24, paddingVertical: 12, gap: 12 },
   tvFooter: { paddingBottom: 32, paddingTop: 12, gap: 14 },
   compactContent: { justifyContent: "flex-start", paddingTop: 16, paddingBottom: 16 },
-  welcomeMark: { alignSelf: "flex-start", borderRadius: 22, padding: 12, marginBottom: 10 },
+  welcomeMark: { alignSelf: "stretch", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 22, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 16, paddingHorizontal: 12, marginBottom: 10 },
   welcomeTitle: { fontSize: 30 },
   compactFeatures: { gap: 4 },
   compactPage: { gap: 20 },

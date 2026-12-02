@@ -9,6 +9,8 @@ import {
   useWindowDimensions,
 } from "react-native";
 import QRCode from "react-native-qrcode-svg";
+import { BlurView } from "expo-blur";
+import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
 import { ArrowLeft } from "lucide-react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { CrossBeamWordmark } from "@/components/CrossBeamLogo";
@@ -45,11 +47,13 @@ export const DevicePairingCode = ({
   footer,
   receivingStatus,
   mobile = false,
+  hidden = false,
 }: {
   onBack?: () => void;
   footer?: React.ReactNode;
   receivingStatus?: string;
   mobile?: boolean;
+  hidden?: boolean;
 }) => {
   const { colors } = useTheme();
   const [qrData, setQrData] = useState<string | null>(null);
@@ -110,6 +114,7 @@ export const DevicePairingCode = ({
 
   const pairingFrame = (
     <PairingFrame size={frameSize}>
+      <View style={{ width: qrSize, height: qrSize, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
       {qrData ? (
         <QRCode
           value={qrData}
@@ -126,6 +131,15 @@ export const DevicePairingCode = ({
       ) : pairingError ? null : (
         <CrossBeamActivity size={Math.min(qrSize * 0.42, 92)} />
       )}
+      {hidden && (
+        <Animated.View pointerEvents="none" entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)} exiting={FadeOut.duration(180).reduceMotion(ReduceMotion.System)} style={[StyleSheet.absoluteFill, { overflow: "hidden", backgroundColor: "rgba(220,235,240,0.92)" }]}>
+          <BlurView intensity={100} tint="light" style={StyleSheet.absoluteFill} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(220,235,240,0.45)", alignItems: "center", justifyContent: "center" }]}>
+            <CrossBeamActivity size={64} active={false} />
+          </View>
+        </Animated.View>
+      )}
+      </View>
     </PairingFrame>
   );
 
@@ -180,7 +194,7 @@ export const DevicePairingCode = ({
           {onBack ? "Pair with this TV" : "Receive on this TV"}
         </Text>
         <Text style={[S.tvSub, { color: colors.textSecondary }]}>
-          Open the scanner in CrossBeam on your phone and aim it at this code.
+          {hidden ? "Reveal the pairing code to scan it from your phone." : "Open the scanner in CrossBeam on your phone and aim it at this code."}
         </Text>
 
         <View style={S.tvStatusRow}>
@@ -191,7 +205,7 @@ export const DevicePairingCode = ({
             ]}
           />
           <Text style={[S.statusText, { color: colors.textSecondary }]}>
-            {qrData
+            {hidden ? "Pairing code hidden" : qrData
               ? (receivingStatus ?? "Ready to scan")
               : pairingError
                 ? "Code unavailable"

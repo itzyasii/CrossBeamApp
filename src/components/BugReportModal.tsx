@@ -1,12 +1,12 @@
 import React, { useState } from "react";
-import { Alert, Linking, Modal, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, Platform, StyleSheet, Text, View } from "react-native";
 import * as Application from "expo-application";
 import * as Clipboard from "expo-clipboard";
-import { Bug, Mail, X } from "lucide-react-native";
+import { Bug, Mail } from "lucide-react-native";
 import QRCode from "react-native-qrcode-svg";
 import { FocusablePressable } from "@/components/FocusablePressable";
 import { useTheme } from "@/hooks/useTheme";
-import { useMotion } from "@/theme/motion";
+import { AppModal } from "@/components/AppModal";
 
 export const BUG_REPORT_EMAIL = "e.williamsmarks2000@gmail.com";
 export const REPORT_TYPES = [
@@ -44,7 +44,6 @@ export function BugReportModal({ visible, onClose, fallbackVersion }: {
   visible: boolean; onClose: () => void; fallbackVersion: string;
 }) {
   const { colors } = useTheme();
-  const { reduceMotion } = useMotion();
   const [selected, setSelected] = useState<ReportType | null>(null);
   const [opening, setOpening] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -81,20 +80,16 @@ export function BugReportModal({ visible, onClose, fallbackVersion }: {
   };
 
   return (
-    <Modal visible={visible} transparent animationType={reduceMotion ? "none" : "fade"} onRequestClose={close}>
-      <View style={S.overlay}>
-        <View style={[S.card, Platform.isTV && S.tvCard, { backgroundColor: colors.backgroundElevated, borderColor: colors.borderStrong }]}>
-          <View style={S.header}>
-            <Bug size={24} color={colors.accentLight} />
-            <View style={{ flex: 1 }}>
-              <Text style={[S.title, { color: colors.textPrimary }]}>Report a bug</Text>
-              <Text style={{ color: colors.textSecondary }}>CrossBeam {version}</Text>
-            </View>
-            <FocusablePressable accessibilityLabel="Close bug report" onPress={close} style={S.close}>
-              <X size={22} color={colors.textPrimary} />
-            </FocusablePressable>
-          </View>
-          <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={S.content}>
+    <AppModal visible={visible} onClose={close} title="Report a bug" icon={Bug}
+      subtitle={`CrossBeam ${version}`} preferCloseFocus={false}
+      footer={
+          <FocusablePressable disabled={!report || opening} onPress={openMail}
+            style={[S.send, { backgroundColor: colors.accent, opacity: !report || opening ? 0.5 : 1 }]}
+            focusedStyle={{ borderColor: colors.textPrimary, borderWidth: 3 }}>
+            <Mail size={20} color="#FFFFFF" />
+            <Text style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 16 }}>{opening ? "Opening…" : "Open email app"}</Text>
+          </FocusablePressable>
+      }>
             <Text style={{ color: colors.textSecondary }}>Choose the type of problem you experienced.</Text>
             <View style={Platform.isTV ? S.tvOptions : S.options}>
               {REPORT_TYPES.map((type, index) => (
@@ -128,27 +123,11 @@ export function BugReportModal({ visible, onClose, fallbackVersion }: {
               </View>
             )}
             <Text style={{ color: colors.textMuted, fontSize: 12 }}>Only app version, build and platform details are prefilled. You review and send the email yourself.</Text>
-          </ScrollView>
-          <FocusablePressable disabled={!report || opening} onPress={openMail}
-            style={[S.send, { backgroundColor: colors.accent, opacity: !report || opening ? 0.5 : 1 }]}
-            focusedStyle={{ borderColor: colors.textPrimary, borderWidth: 3 }}>
-            <Mail size={20} color="#FFFFFF" />
-            <Text style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 16 }}>{opening ? "Opening…" : "Open email app"}</Text>
-          </FocusablePressable>
-        </View>
-      </View>
-    </Modal>
+    </AppModal>
   );
 }
 
 const S = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: "#0009", alignItems: "center", justifyContent: "center", padding: 20 },
-  card: { width: "100%", maxWidth: 480, maxHeight: "90%", borderWidth: 1, borderRadius: 24, padding: 20, gap: 16 },
-  tvCard: { maxWidth: 760, padding: 20 },
-  header: { flexDirection: "row", alignItems: "center", gap: 12 },
-  title: { fontSize: 22, fontWeight: "800" },
-  close: { width: 44, height: 44, borderWidth: 2, borderColor: "transparent", borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  content: { gap: 12, paddingBottom: 4 },
   options: { gap: 8 },
   tvOptions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   option: { minHeight: 46, borderWidth: 3, borderRadius: 12, justifyContent: "center", paddingHorizontal: 12, paddingVertical: 8 },

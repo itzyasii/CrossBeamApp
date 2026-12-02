@@ -43,6 +43,9 @@ class AlwaysReadyService : Service() {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(NotificationChannel(CHANNEL, "Always Ready", NotificationManager.IMPORTANCE_LOW))
+            manager.createNotificationChannel(NotificationChannel(RESULT_CHANNEL, "Transfer results", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Alerts when background file transfers complete or fail"
+            })
         }
         val builder = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)
@@ -80,6 +83,7 @@ class AlwaysReadyService : Service() {
 
     companion object {
         const val CHANNEL = "crossbeam_always_ready"
+        const val RESULT_CHANNEL = "crossbeam_transfer_results"
         const val ID = 4102
         @Volatile var running = false
             private set
@@ -98,15 +102,18 @@ class AlwaysReadyService : Service() {
             if (!terminal) builder.setProgress(100, percent, total <= 0)
             runCatching { manager.notify(ID, builder.build()) }
             if (terminal && status != "rejected") {
-                val result = NotificationCompat.Builder(context, CHANNEL)
+                val result = NotificationCompat.Builder(context, RESULT_CHANNEL)
                     .setSmallIcon(android.R.drawable.stat_sys_download_done)
                     .setContentTitle(if (status == "completed") "Files received" else "Transfer $status")
                     .setContentText("Open CrossBeam to view History")
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setCategory(NotificationCompat.CATEGORY_STATUS)
                     .setAutoCancel(true)
                 val launch = context.packageManager.getLeanbackLaunchIntentForPackage(context.packageName)
                     ?: context.packageManager.getLaunchIntentForPackage(context.packageName)
                 if (launch != null) result.setContentIntent(PendingIntent.getActivity(context, 1, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
                 runCatching { manager.notify(4103, result.build()) }
+                    .onFailure { android.util.Log.w("CrossBeamNative", "Unable to post transfer result notification", it) }
             }
         }
     }

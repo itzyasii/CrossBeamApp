@@ -861,6 +861,40 @@ class CrossBeamNativeModule : Module() {
       context.startActivity(view)
     }
 
+    AsyncFunction("openReceivedDirectory") { savedUri: String ->
+      val context = appContext() ?: throw IllegalStateException("App context is unavailable")
+      val root = "${Environment.DIRECTORY_DOWNLOADS}/CrossBeam"
+      val uri = Uri.parse(savedUri)
+      val relative = if (Build.VERSION.SDK_INT >= 29 && uri.scheme == "content" && uri.authority == "media") {
+        context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.RELATIVE_PATH), null, null, null)?.use { cursor ->
+          if (cursor.moveToFirst()) cursor.getString(0)?.trimEnd('/') else null
+        }
+      } else if (uri.scheme == "file" || uri.scheme == null) {
+        val parent = File(uri.path ?: savedUri).canonicalFile.parentFile
+        val base = Environment.getExternalStorageDirectory().canonicalFile
+        parent?.absolutePath?.takeIf { it.startsWith(base.absolutePath + "/") }?.removePrefix(base.absolutePath + "/")
+      } else null
+      val folder = relative?.takeIf { it == root || it.startsWith(root + "/") } ?: root
+      require(folder.split('/').none { it == ".." || it == "." }) { "Invalid folder" }
+      val directoryUri = android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$folder")
+      val view = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(directoryUri, android.provider.DocumentsContract.Document.MIME_TYPE_DIR)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      }
+      try {
+        context.startActivity(view)
+      } catch (_: android.content.ActivityNotFoundException) {
+        val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+          addCategory(Intent.CATEGORY_OPENABLE)
+          type = "*/*"
+          if (Build.VERSION.SDK_INT >= 26) putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, directoryUri)
+          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(picker)
+      }
+      Unit
+    }
+
     AsyncFunction("isTransferRouteMetered") { peerId: String ->
       val context = appContext() ?: throw IllegalStateException("App context is unavailable")
       val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager

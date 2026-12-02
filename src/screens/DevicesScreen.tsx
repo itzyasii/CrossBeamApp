@@ -129,7 +129,7 @@ export function DevicesScreen({
   const confirmRemove = (device: Device) => {
     Alert.alert(
       "Remove saved device?",
-      `Remove ${device.name} from your saved devices.`,
+      `Remove ${device.name} from your saved devices and revoke any automatic receiving permission.`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -183,7 +183,7 @@ export function DevicesScreen({
             <View style={TV.copy}>
               <Text numberOfLines={1} style={[TV.name, { color: colors.textPrimary }]}>{name}</Text>
               <Text numberOfLines={2} style={[TV.meta, { color: colors.textSecondary }]}>
-                {platformLabel[device.platform]} · {live ? deviceReadinessLabel(live) : "Not seen nearby"}
+                {platformLabel[device.platform]} · {live ? deviceReadinessLabel(live) : "Not seen nearby"}{saved && device.trustedFingerprint ? " · Auto-accept" : ""}
               </Text>
             </View>
           </View>
@@ -372,7 +372,7 @@ export function DevicesScreen({
                       style={[S.deviceStatus, { color: colors.textMuted }]}
                       numberOfLines={1}
                     >
-                      {readiness}
+                      {readiness}{device.trustedFingerprint ? " · Auto-accept" : ""}
                     </Text>
 
                   </View>

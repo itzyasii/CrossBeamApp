@@ -1,0 +1,27 @@
+/** Urdu navigation and drawer copy. */
+export const URDU_DRAWER: Readonly<Record<string, string>> = {
+  "Nearby and saved devices": "قریبی اور محفوظ ڈیوائسز",
+  "Remembered devices": "محفوظ ڈیوائسز",
+  "Send and receive": "فائلیں بھیجیں اور وصول کریں",
+  "Past transfers": "فائلوں کے تبادلے کی تاریخ",
+  "Preferences": "اپنی پسند کی ترتیبات",
+  "Finding devices": "ڈیوائسز کی تلاش جاری ہے",
+  "Not looking": "تلاش بند ہے",
+  "Report a bug": "خرابی کی اطلاع دیں",
+  "Send feedback by email": "ای میل کے ذریعے رائے بھیجیں",
+  "AT A GLANCE": "ایک نظر میں",
+  "NEARBY": "قریبی ڈیوائسز",
+  "SENDING": "جاری تبادلے",
+  "About": "تعارف",
+  "Privacy": "رازداری",
+  "Terms": "شرائط",
+  "Light Mode": "روشن موڈ",
+  "Dark Mode": "گہرا موڈ",
+  "Version {version}": "ورژن {version}",
+  "HOME": "ہوم",
+  "DEVICES": "ڈیوائسز",
+  "HISTORY": "ہسٹری",
+  "SETTINGS": "ترتیبات",
+  "SAVED": "محفوظ ڈیوائسز",
+  "FIND": "تلاش"
+};

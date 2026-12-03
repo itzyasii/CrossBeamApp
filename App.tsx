@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import {
   Animated,
+  AppState,
   Alert,
   useWindowDimensions,
   FlatList,
@@ -147,7 +148,7 @@ const NAVIGATION_ITEMS: TabConfig[] = [
   },
 ];
 const TABS = ANDROID_NAVIGATION
-  ? NAVIGATION_ITEMS.filter(({ id }) => id !== "discover" && id !== "settings")
+  ? NAVIGATION_ITEMS.filter(({ id }) => id !== "discover" && (Platform.isTV || id !== "settings"))
   : NAVIGATION_ITEMS;
 const DRAWER_ITEMS = ANDROID_NAVIGATION
   ? NAVIGATION_ITEMS.filter(({ id }) => id !== "discover")
@@ -408,6 +409,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
 
   const goToTab = useCallback(
     (idx: number, historyFilter?: "all" | "active") => {
+      if (idx < 0 || idx >= TABS.length) return;
       pairingForPicker.current = false;
       setShowQrPairing(false);
       setHistoryView(historyFilter ? { filter: historyFilter } : null);
@@ -507,11 +509,23 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
 
   useEffect(() => {
     if (!Platform.isTV) return;
-    void ScreenOrientation.lockAsync(
-      ScreenOrientation.OrientationLock.LANDSCAPE,
-    ).catch((error) => {
-      console.warn("[App] Unable to lock Android TV orientation:", error);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let disposed = false;
+    const lock = (attempt = 0) => {
+      if (disposed || AppState.currentState !== "active") return;
+      void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch((error) => {
+        if (disposed) return;
+        if (/activity is no longer available/i.test(String(error)) && attempt < 3) {
+          timer = setTimeout(() => lock(attempt + 1), 350);
+        } else console.warn("[App] Unable to lock Android TV orientation:", error);
+      });
+    };
+    const subscription = AppState.addEventListener("change", (state) => {
+      clearTimeout(timer);
+      if (state === "active") lock();
     });
+    lock();
+    return () => { disposed = true; clearTimeout(timer); subscription.remove(); };
   }, []);
 
   // Handle Back Button for TV and Android
@@ -613,14 +627,29 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
   }, [activeTransferExists]);
 
   useEffect(() => {
-    if (Platform.OS === "android") {
-      void NavigationBar.setVisibilityAsync("hidden").catch((error) => {
-        console.warn("[App] Navigation bar update failed:", error);
-      });
-    }
-    void SystemUI.setBackgroundColorAsync(colors.background).catch((error) => {
-      console.warn("[App] System UI update failed:", error);
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const apply = async (attempt = 0) => {
+      if (disposed || (Platform.OS === "android" && AppState.currentState !== "active")) return;
+      const results = await Promise.allSettled([
+        ...(Platform.OS === "android" ? [NavigationBar.setVisibilityAsync("hidden")] : []),
+        SystemUI.setBackgroundColorAsync(colors.background),
+      ]);
+      if (disposed) return;
+      const errors = results.flatMap((result) => result.status === "rejected" ? [result.reason] : []);
+      const unavailable = errors.some((error) => /activity is no longer available/i.test(String(error)));
+      if (unavailable && attempt < 3 && AppState.currentState === "active") {
+        timer = setTimeout(() => void apply(attempt + 1), 350);
+      }
+      errors.filter((error) => !/activity is no longer available/i.test(String(error)) || attempt >= 3)
+        .forEach((error) => console.warn("[App] System UI update failed:", error));
+    };
+    const subscription = AppState.addEventListener("change", (state) => {
+      clearTimeout(timer);
+      if (state === "active") void apply();
     });
+    void apply();
+    return () => { disposed = true; clearTimeout(timer); subscription.remove(); };
   }, [colors.background]);
 
   useEffect(() => {
@@ -1180,7 +1209,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                 </React.Suspense>
               </Modal>
             )}
-          {showSettings &&
+          {!Platform.isTV && showSettings &&
             !isLocked &&
             !activeApproval &&
             !showQrPairing &&
@@ -1246,8 +1275,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                       accessibilityState={{ selected: active }}
                       accessibilityLabel={item.label}
                       onPress={() => {
-                        if (item.id === "settings") setShowSettings(true);
-                        else if (index >= 0) goToTab(index);
+                        if (index >= 0) goToTab(index);
                       }}
                       style={[
                         S.tvRailItem,

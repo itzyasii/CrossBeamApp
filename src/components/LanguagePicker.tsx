@@ -1,5 +1,5 @@
 import { layoutDirection } from "@/i18n/rtl";
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useCallback } from "react";
 import { Alert, Keyboard, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Check, ChevronDown, Globe, Search, X } from "lucide-react-native";
 import { FocusablePressable } from "@/components/FocusablePressable";
@@ -10,6 +10,7 @@ import { useAppStore } from "@/store";
 import { useTheme } from "@/hooks/useTheme";
 
 const fold = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
+const searchIndex = LANGUAGES.map(item => ({ item, terms: [item.name, item.englishName, item.id].map(fold) }));
 
 export function LanguagePicker() {
   const { colors } = useTheme();
@@ -23,15 +24,17 @@ export function LanguagePicker() {
   const selectedName = preference === "system" ? t("System language") : selected?.name ?? "English";
   const matches = useMemo(() => {
     const q = fold(query.trim());
-    return [...LANGUAGES].filter(item => [item.name, item.englishName, item.id, item.id === "system" ? t("System language") : ""].some(value => fold(value).includes(q)))
+    const systemName = fold(t("System language"));
+    return searchIndex.filter(({ item, terms }) => terms.some(term => term.includes(q)) || (item.id === "system" && systemName.includes(q)))
       .sort((a, b) => {
-        if (a.id === "system") return -1;
-        if (b.id === "system") return 1;
-        const rank = (item: typeof a) => [item.name, item.englishName, item.id].some(value => fold(value).startsWith(q)) ? 0 : 1;
-        return rank(a) - rank(b) || a.englishName.localeCompare(b.englishName);
-      });
+        if (a.item.id === "system") return b.item.id === "system" ? 0 : -1;
+        if (b.item.id === "system") return 1;
+        const rank = (entry: typeof a) => entry.terms.some(term => term.startsWith(q)) ? 0 : 1;
+        return rank(a) - rank(b) || a.item.englishName.localeCompare(b.item.englishName);
+      }).map(({ item }) => item);
   }, [query, t]);
-  const close = () => { Keyboard.dismiss(); setOpen(false); setQuery(""); };
+  const close = useCallback(() => { Keyboard.dismiss(); setOpen(false); setQuery(""); }, []);
+
   return (
     <View style={[S.root, layoutDirection(rtl)]}>
       <FocusablePressable accessibilityRole="button" accessibilityLabel={t("Language")} accessibilityState={{ expanded: open }} onPress={() => open ? close() : setOpen(true)}
@@ -39,7 +42,7 @@ export function LanguagePicker() {
         <Globe size={22} color={colors.accentLight} />
         <View style={S.copy}>
           <Text style={[S.title, { color: colors.textPrimary }]}>{selectedName}</Text>
-          <Text style={[S.subtitle, { color: colors.textSecondary }]}>{isPreview(preference) ? t("Partial translation · English fallback") : t("Choose your app language.")}</Text>
+          <Text style={[S.subtitle, { color: colors.textSecondary }]}>{t("Choose your app language.")}</Text>
         </View>
         <ChevronDown size={22} color={colors.textSecondary} style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }} />
       </FocusablePressable>
@@ -53,7 +56,7 @@ export function LanguagePicker() {
               placeholderTextColor={colors.textMuted}
               value={query}
               onChangeText={setQuery}
-              autoFocus={!Platform.isTV}
+              autoFocus={false}
               autoCorrect={false}
               autoCapitalize="none"
               style={[S.input, { color: colors.textPrimary, textAlign: rtl ? "right" : "left" }]}
@@ -73,13 +76,13 @@ export function LanguagePicker() {
                 <View style={S.copy}>
                   <Text style={[S.title, { color: colors.textPrimary }]}>{item.id === "system" ? t("System language") : item.name}</Text>
                   {item.id !== "system" && item.name !== item.englishName && <Text style={[S.subtitle, { color: colors.textSecondary }]}>{item.englishName}</Text>}
-                  {isPreview(item.id) && <Text style={[S.subtitle, { color: colors.textMuted }]}>{t("Partial translation · English fallback")}</Text>}
                 </View>
                 {preference === item.id && <Check size={22} color={colors.accentLight} />}
               </FocusablePressable>
             ))}
             {!matches.length && <Text style={[S.empty, { color: colors.textSecondary }]}>{t("No languages found")}</Text>}
           </ScrollView>
+          {matches.some(item => isPreview(item.id)) && <Text style={[S.notice, { color: colors.textMuted }]}>{t("Partial translation · English fallback")}</Text>}
         </View>
       )}
     </View>
@@ -96,7 +99,8 @@ const S = StyleSheet.create({
   search: { minHeight: Platform.isTV ? 58 : 48, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 9 },
   input: { flex: 1, minWidth: 0, fontSize: Platform.isTV ? 20 : 16, paddingVertical: 8 },
   clear: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  results: { maxHeight: Platform.isTV ? 270 : 300 },
+  results: { maxHeight: Platform.isTV ? 300 : 320 },
+  notice: { fontSize: Platform.isTV ? 15 : 12, paddingHorizontal: 8, paddingBottom: 4, textAlign: "center" },
   option: { minHeight: Platform.isTV ? 64 : 52, padding: 12, borderRadius: 10, flexDirection: "row", alignItems: "center", gap: 10 },
   empty: { padding: 16, textAlign: "center" },
 });

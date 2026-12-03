@@ -1,3 +1,4 @@
+import { layoutDirection, LTR_LAYOUT } from "@/i18n/rtl";
 import { useLanguage } from "@/i18n/useLanguage";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -88,7 +89,7 @@ function ScannerSession({
   isCurrent,
 }: Props & { isCurrent: () => boolean }) {
   const { colors } = useTheme();
-  const { t, count } = useLanguage();
+  const { t, count, rtl } = useLanguage();
   const [phase, setPhase] = useState<Phase>("checking");
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
@@ -203,7 +204,7 @@ function ScannerSession({
 
   return (
     <GestureDetector gesture={swipe}>
-      <View style={styles.screen}>
+      <View style={[styles.screen, layoutDirection(rtl)]}>
         {phase === "preview" && (
           <CameraView
             facing="back"
@@ -248,7 +249,7 @@ function ScannerSession({
             contentContainerStyle={styles.center}
             keyboardShouldPersistTaps="handled"
           >
-            {phase === "preview" && <PairingFrame size={size} scanner scanning={ready} />}
+            {phase === "preview" && <View style={LTR_LAYOUT}><PairingFrame size={size} scanner scanning={ready} /></View>}
             <View
               style={[styles.panel, phase === "error" && styles.errorPanel]}
             >

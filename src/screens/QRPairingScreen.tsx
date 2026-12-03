@@ -17,7 +17,7 @@ import Animated, {
   FadeIn,
   ReduceMotion,
 } from "react-native-reanimated";
-import { ArrowLeft, ArrowRight, EyeOff } from "lucide-react-native";
+import { ArrowLeft, EyeOff } from "lucide-react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { CrossBeamWordmark } from "@/components/CrossBeamLogo";
 import { CrossBeamActivity } from "@/components/CrossBeamActivity";
@@ -214,18 +214,18 @@ export const DevicePairingCode = ({
         <SafeAreaView
           style={[S.container, layoutDirection(rtl), { backgroundColor: colors.background }]}
         >
-          <View style={S.mobileHeader}>
+          <View style={[S.mobileHeader, LTR_LAYOUT]}>
             <FocusablePressable
               accessibilityLabel={t("Back")}
               onPress={onBack}
               style={S.mobileBack}
             >
-              {rtl ? <ArrowRight size={24} color={colors.textPrimary} /> : <ArrowLeft size={24} color={colors.textPrimary} />}
+              <ArrowLeft size={24} color={colors.textPrimary} />
             </FocusablePressable>
             <Message style={[S.mobileTitle, { color: colors.textPrimary }]} message="Receive files" />
           </View>
           <ScrollView contentContainerStyle={S.mobileScroll}>
-            {!pairingError && pairingFrame}
+            {!pairingError && <View style={LTR_LAYOUT}>{pairingFrame}</View>}
             <Message
               accessibilityLiveRegion="polite"
               style={[S.mobileHint, { color: colors.textSecondary }]}
@@ -361,7 +361,7 @@ const S = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 24,
   },
-  mobileTitle: { flex: 1, fontSize: 20, fontWeight: "800" },
+  mobileTitle: { flex: 1, fontSize: 20, lineHeight: 32, fontWeight: "700" },
   mobileScroll: {
     alignItems: "center",
     gap: 16,
@@ -373,7 +373,7 @@ const S = StyleSheet.create({
     maxWidth: 320,
     textAlign: "center",
     fontSize: 15,
-    lineHeight: 21,
+    lineHeight: 26,
   },
   tvTitle: { fontSize: TV_UI.heading, fontWeight: "900", letterSpacing: 0 },
   tvSub: { fontSize: TV_UI.body, lineHeight: 28 },

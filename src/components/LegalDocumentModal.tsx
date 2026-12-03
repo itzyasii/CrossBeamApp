@@ -41,24 +41,29 @@ export const LegalDocumentModal = ({
       visible={visible}
       inline={inline}
       onClose={onClose}
-      title={t(title)}
+      title={title}
       icon={Icon}
       subtitle={
         kind === "about"
           ? t("Version {version}", { version })
-          : t("Last updated {date}", { date: LEGAL_LAST_UPDATED })
+          : t("Last updated {date}", { date: "\u2066" + LEGAL_LAST_UPDATED + "\u2069" })
       }
       contentKey={kind}
     >
       {language !== "en" && kind !== "about" && <Message message="The official legal document is provided in English." style={[S.body, { color: colors.textMuted }]} />}
       {sections.map((section) => (
         <View key={section.title} style={[S.section, kind !== "about" && S.englishSection]}>
-          <Text style={[S.sectionTitle, kind !== "about" && S.englishText, { color: colors.textPrimary }]}>
-            {kind === "about" ? t(section.title) : section.title}
-          </Text>
-          <Text style={[S.body, kind !== "about" && S.englishText, { color: colors.textSecondary }]}>
-            {kind === "about" ? t(section.body) : section.body}
-          </Text>
+          {kind === "about" ? (
+            <>
+              <Message style={[S.sectionTitle, { color: colors.textPrimary }]} message={section.title} />
+              <Message style={[S.body, { color: colors.textSecondary }]} message={section.body} />
+            </>
+          ) : (
+            <>
+              <Text style={[S.sectionTitle, { color: colors.textPrimary }, S.englishText]}>{section.title}</Text>
+              <Text style={[S.body, { color: colors.textSecondary }, S.englishText]}>{section.body}</Text>
+            </>
+          )}
         </View>
       ))}
       {kind === "about" && [
@@ -67,12 +72,12 @@ export const LegalDocumentModal = ({
       ].map((document) => (
         <View key={document.title} style={[S.document, { borderTopColor: colors.borderStrong }]}>
           <Message accessibilityRole="header" style={[S.documentTitle, { color: colors.textPrimary }]} message={document.title} />
-          <Text style={[S.body, { color: colors.textMuted }]}>{t("Last updated {date}", { date: LEGAL_LAST_UPDATED })}</Text>
+          <Text style={[S.body, { color: colors.textMuted }]}>{t("Last updated {date}", { date: "\u2066" + LEGAL_LAST_UPDATED + "\u2069" })}</Text>
           {language !== "en" && <Message message="The official legal document is provided in English." style={[S.body, { color: colors.textMuted }]} />}
           {document.sections.map((section) => (
-            <View key={section.title} style={S.section}>
-              <Text style={[S.sectionTitle, { color: colors.textPrimary }]}>{section.title}</Text>
-              <Text style={[S.body, { color: colors.textSecondary }]}>{section.body}</Text>
+            <View key={section.title} style={[S.section, S.englishSection]}>
+              <Text style={[S.sectionTitle, { color: colors.textPrimary }, S.englishText]}>{section.title}</Text>
+              <Text style={[S.body, { color: colors.textSecondary }, S.englishText]}>{section.body}</Text>
             </View>
           ))}
         </View>
@@ -86,7 +91,7 @@ const S = StyleSheet.create({
   documentTitle: { fontSize: Platform.isTV ? 28 : 21, fontWeight: "900" },
   section: { gap: 7 },
   englishSection: { direction: "ltr" },
-  englishText: { textAlign: "left", writingDirection: "ltr" },
-  sectionTitle: { fontSize: Platform.isTV ? 23 : 15, fontWeight: "900", letterSpacing: 0.4 },
-  body: { fontSize: Platform.isTV ? 20 : 14, lineHeight: Platform.isTV ? 29 : 22, fontWeight: "500" },
+  englishText: { direction: "ltr", textAlign: "left", writingDirection: "ltr", letterSpacing: 0, alignSelf: "stretch" },
+  sectionTitle: { fontSize: Platform.isTV ? 23 : 16, lineHeight: Platform.isTV ? 34 : 25, fontWeight: "700" },
+  body: { fontSize: Platform.isTV ? 20 : 14, lineHeight: Platform.isTV ? 32 : 24, fontWeight: "500" },
 });

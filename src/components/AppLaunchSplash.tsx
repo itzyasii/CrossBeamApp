@@ -6,7 +6,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { getLaunchLayout } from "@/utils/launchLayout";
 import portrait from "../../assets/splash/launch-mobile.webp";
 import landscape from "../../assets/splash/launch-tv.webp";
-import nativeMark from "../../assets/splash/native-splash-mark.png";
+import nativeMark from "../../assets/AppIcon.png";
 
 interface Props {
   shouldStart: boolean;
@@ -82,7 +82,7 @@ export const AppLaunchSplash = ({ shouldStart, onReady, onFinish }: Props) => {
     >
       <LinearGradient colors={["#0A0A0F", "#071A2C", colors.background]} style={StyleSheet.absoluteFillObject} />
       <Animated.View style={[styles.center, { opacity: showArtwork ? reveal.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) : 1 }]}>
-        <Image source={nativeMark} resizeMode="contain" fadeDuration={0} style={{ width: markSize, height: markSize }} />
+        <Image source={nativeMark} resizeMode="contain" fadeDuration={0} style={{ width: markSize, height: markSize, borderRadius: markSize * 0.22 }} />
         {!showArtwork && <Text style={styles.wordmark}>CrossBeam</Text>}
       </Animated.View>
       {showArtwork && (

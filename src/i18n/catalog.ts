@@ -30,3 +30,23 @@ export function translate(language: Language, source: string): string {
   return lookup(source) ?? lookup(alternate) ?? source;
 }
 export const isRtl = (language: Language) => available.some(item => item.id === language && item.rtl);
+
+export type MessageValues = Readonly<Record<string, string | number>>;
+
+/** Interpolate after translation, never translate user-owned values. */
+export function formatMessage(language: Language, source: string, values: MessageValues = {}): string {
+  const numberFormat = new Intl.NumberFormat(language);
+  return translate(language, source).replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g, (token, key: string) => {
+    if (!Object.prototype.hasOwnProperty.call(values, key)) return token;
+    const value = values[key];
+    return typeof value === "number" ? numberFormat.format(value) : value;
+  });
+}
+
+/** Locale-specific plural variants use source + "#category"; missing variants use the base message. */
+export function formatCount(language: Language, source: string, count: number, values: MessageValues = {}): string {
+  const category = new Intl.PluralRules(language).select(count);
+  const variant = source + "#" + category;
+  const selected = translate(language, variant) === variant ? source : variant;
+  return formatMessage(language, selected, { ...values, count });
+}

@@ -1908,6 +1908,10 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
               style={[S.drawer, { start: 0, transform: [{ translateX: drawerX }] }]}
             >
               <ScrollView
+                showsVerticalScrollIndicator={false}
+                bounces={false}
+                overScrollMode="never"
+                contentInsetAdjustmentBehavior="never"
                 style={{
                   flex: 1,
                   backgroundColor: DRAWER_BACKGROUND,
@@ -1916,13 +1920,13 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                 }}
                 contentContainerStyle={[
                   S.drawerInner, layoutDirection(rtl),
-                  { paddingTop: insets.top + 24, paddingBottom: insets.bottom },
+                  { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 8 },
                 ]}
               >
                 {/* Header */}
                 <View style={S.drawerHeader}>
                   <View style={[S.drawerHeaderTop, { alignItems: "center" }]}>
-                    <CrossBeamWordmark width={220} />
+                    <CrossBeamWordmark width={196} />
                     <Text
                       style={[S.drawerVersion, { color: DRAWER_TEXT_MUTED, textAlign: rtl ? "right" : "left", writingDirection: rtl ? "rtl" : "ltr", letterSpacing: rtl ? 0 : 1 }]}
                     >
@@ -2399,9 +2403,9 @@ const S = StyleSheet.create({
     width: DRAWER_W,
     zIndex: 200,
   },
-  drawerInner: { flexGrow: 1, paddingHorizontal: SPACING.xl, gap: 24 },
-  drawerHeader: { gap: 16 },
-  drawerHeaderTop: { gap: 8 },
+  drawerInner: { flexGrow: 1, paddingHorizontal: SPACING.lg, gap: 12 },
+  drawerHeader: { gap: 8 },
+  drawerHeaderTop: { gap: 4 },
   drawerVersion: {
     fontSize: 10,
     fontWeight: "700",
@@ -2422,7 +2426,7 @@ const S = StyleSheet.create({
   statusDot: { width: 6, height: 6, borderRadius: 3 },
   statusText: { fontSize: 11, fontWeight: "800" },
 
-  drawerSection: { gap: 16 },
+  drawerSection: { gap: 8 },
   sectionLabel: {
     fontSize: 10,
     fontWeight: "900",
@@ -2430,13 +2434,15 @@ const S = StyleSheet.create({
     opacity: 0.7,
   },
 
-  drawerList: { gap: 12 },
+  drawerList: { gap: 4 },
   drawerItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
-    padding: 12,
-    borderRadius: 16,
+    gap: 10,
+    minHeight: 48,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: "transparent",
   },
@@ -2460,48 +2466,51 @@ const S = StyleSheet.create({
     zIndex: 1000,
   },
 
-  statsRow: { flexDirection: "row", gap: 12 },
+  statsRow: { flexDirection: "row", gap: 8 },
   statBox: {
     flex: 1,
-    padding: 16,
-    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 16,
     alignItems: "center",
-    gap: 4,
+    gap: 2,
   },
   statVal: { fontSize: 18, fontWeight: "900" },
   statLabel: { fontSize: 11, fontWeight: "800", textAlign: "center" },
 
   drawerFooter: {
-    paddingTop: 24,
+    paddingTop: 8,
     marginTop: "auto",
-    paddingBottom: 24,
+    paddingBottom: 4,
     borderTopWidth: 1,
-    gap: 16,
+    gap: 6,
   },
-  legalLinks: { flexDirection: "row", gap: 10 },
+  legalLinks: { flexDirection: "row", gap: 4 },
   legalLink: {
     flex: 1,
-    minHeight: 42,
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 4,
     borderRadius: 12,
   },
   legalLinkText: { fontSize: 12, fontWeight: "800", flexShrink: 1, textAlign: "center" },
   themeSwitch: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    padding: 14,
-    borderRadius: 16,
+    gap: 10,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 14,
     borderWidth: 1,
   },
   themeSwitchText: {
     fontSize: 14,
     fontWeight: "800",
   },
-  itemTextWrap: { flex: 1, minWidth: 0, gap: 4 },
+  itemTextWrap: { flex: 1, minWidth: 0, gap: 2 },
   itemName: { fontSize: 15, fontWeight: "800" },
   itemDesc: { fontSize: 12, lineHeight: 18, fontWeight: "600" },
 

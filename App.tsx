@@ -211,7 +211,7 @@ const DOCUMENT_SECTIONS = {
 
 export default function App({ launchSplashVisible = false }: { launchSplashVisible?: boolean } = {}) {
   const { colors, isDark } = useTheme();
-  const { t: tr } = useLanguage();
+  const { t: tr, count: trCount } = useLanguage();
   const { reduceMotion } = useMotion();
   const screenLoading = (label: string, fullScreen = false) => (
     <View
@@ -1559,7 +1559,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                       style={{ color: colors.textSecondary }}
                     >
                       {activeJobs.length > 1
-                        ? tr("{count} active transfers", { count: activeJobs.length })
+                        ? trCount("{count} active transfers", activeJobs.length, {}, "{count} active transfer")
                         : (activeJob.fileNames[0] ?? tr("Transfer"))}
                     </Text>
                   </View>

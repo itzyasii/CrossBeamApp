@@ -661,7 +661,7 @@ export function HomeScreen({
                     style={[S.emptyButton, { backgroundColor: colors.accent }]}
                   >
                     <RefreshCcw size={14} color="#FFFFFF" strokeWidth={4} />
-                    <Text style={S.emptyButtonText}>{t(t("Find devices"))}</Text>
+                    <Text style={S.emptyButtonText}>{t("Find devices")}</Text>
                   </FocusablePressable>
                 )}
               </View>

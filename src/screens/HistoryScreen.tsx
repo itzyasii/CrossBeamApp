@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n/useLanguage";
 import { Message } from "@/i18n/Message";
 import React, {
   useCallback,
@@ -87,6 +88,7 @@ function HistoryAction({
   expanded,
   preferredFocus,
   accessibilityLabel,
+  literal = false,
 }: {
   label: string;
   icon?: typeof Send;
@@ -95,6 +97,7 @@ function HistoryAction({
   expanded?: boolean;
   preferredFocus?: boolean;
   accessibilityLabel?: string;
+  literal?: boolean;
 }) {
   const { colors } = useTheme();
   const color = tone === "danger" ? colors.error : colors.accentLight;
@@ -110,7 +113,7 @@ function HistoryAction({
       ]}
     >
       {Icon && <Icon size={15} color={color} strokeWidth={2.2} />}
-      <Message style={[S.actionText, { color }]} message={label} />
+      {literal ? <Text style={[S.actionText, { color }]}>{label}</Text> : <Message style={[S.actionText, { color }]} message={label} />}
     </FocusablePressable>
   );
 }
@@ -124,6 +127,7 @@ export function HistoryScreen({
   viewRequest = null,
 }: HistoryScreenProps) {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const [, setRefreshing] = useState(false);
   const [expandedJob, setExpandedJob] = useState<string | null>(null);
   const [showCollections, setShowCollections] = useState(false);
@@ -233,12 +237,12 @@ export function HistoryScreen({
 
   const clearHistory = () => {
     Alert.alert(
-      "Clear transfer history?",
-      "This only clears local history records. It does not delete files.",
+      t("Clear transfer history?"),
+      t("This only clears local history records. It does not delete files."),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("Cancel"), style: "cancel" },
         {
-          text: "Clear",
+          text: t("Clear"),
           style: "destructive",
           onPress: async () => {
             await onClearHistory();
@@ -337,7 +341,7 @@ export function HistoryScreen({
 
       if (!foundUri) {
         openedFileControl.current = null;
-        Alert.alert("File not found", "File moved or deleted.");
+        Alert.alert(t("File not found"), t("File moved or deleted."));
         return;
       }
 
@@ -363,7 +367,7 @@ export function HistoryScreen({
     } catch (err) {
       openedFileControl.current = null;
       console.warn(err);
-      Alert.alert("Couldn't open file", "Try the Files app.");
+      Alert.alert(t("Couldn't open file"), t("Try the Files app."));
     }
   };
 
@@ -409,14 +413,14 @@ export function HistoryScreen({
                     <TextInput
                       value={query}
                       onChangeText={setQuery}
-                      accessibilityLabel="Search sharing history"
-                      placeholder="Search files or devices"
+                      accessibilityLabel={t("Search sharing history")}
+                      placeholder={t("Search files or devices")}
                       placeholderTextColor={colors.textMuted}
                       style={[S.searchInput, { color: colors.textPrimary }]}
                     />
                     {query !== "" && (
                       <FocusablePressable
-                        accessibilityLabel="Clear search"
+                        accessibilityLabel={t("Clear search")}
                         onPress={() => setQuery("")}
                         style={S.clearSearch}
                       >
@@ -543,10 +547,10 @@ export function HistoryScreen({
                     strokeWidth={2.1}
                   />
                   <Text style={[S.emptyTitle, { color: colors.textPrimary }]}>
-                    No history yet
+                    {t("No history yet")}
                   </Text>
                   <Text style={[S.emptyText, { color: colors.textSecondary }]}>
-                    Files you send or receive will appear here.
+                    {t("Files you send or receive will appear here.")}
                   </Text>
                 </View>
               </GlassCard>
@@ -554,12 +558,12 @@ export function HistoryScreen({
               <View style={S.empty}>
                 <Text style={[S.emptyText, { color: colors.textSecondary }]}>
                   {query.trim()
-                    ? "No matches. Try another file or device name."
+                    ? t("No matches. Try another file or device name.")
                     : filter === "active"
-                      ? "No active transfers."
+                      ? t("No active transfers.")
                       : filter === "sent"
-                        ? "No sent files yet."
-                        : "No received files yet."}
+                        ? t("No sent files yet.")
+                        : t("No received files yet.")}
                 </Text>
               </View>
             )
@@ -654,7 +658,7 @@ export function HistoryScreen({
                     <View style={S.metadata}>
                       {(received || job.status !== "completed") && (
                         <Text style={[S.statusText, { color }]}>
-                          {statusLabel}
+                          {t(statusLabel)}
                         </Text>
                       )}
                       <Text style={[S.metaText, { color: colors.textMuted }]}>
@@ -672,7 +676,7 @@ export function HistoryScreen({
                 {job.status === "in-progress" && (
                   <View
                     accessibilityRole="progressbar"
-                    accessibilityLabel="Transfer progress"
+                    accessibilityLabel={t("Transfer progress")}
                     accessibilityValue={{ min: 0, max: 100, now: progress }}
                     style={[
                       S.progressTrack,
@@ -692,7 +696,7 @@ export function HistoryScreen({
                 )}
                 {job.errorMessage && (
                   <Text style={[S.extraLine, { color: colors.textSecondary }]}>
-                    {transferErrorSummary(job.errorMessage)}
+                    {t(transferErrorSummary(job.errorMessage))}
                   </Text>
                 )}
                 {partial && !active && (
@@ -750,7 +754,7 @@ export function HistoryScreen({
                   {active && onCancel && (
                     <HistoryAction
                       label="Cancel"
-                      accessibilityLabel="Cancel transfer"
+                      accessibilityLabel={t("Cancel transfer")}
                       tone="danger"
                       onPress={() => onCancel(job.id)}
                     />
@@ -768,7 +772,7 @@ export function HistoryScreen({
                   <View style={[S.details, { borderColor: colors.border }]}>
                     {verified && (
                       <Text style={[S.metaText, { color: colors.success }]}>
-                        SHA-256 verified
+                        {t("SHA-256 verified")}
                       </Text>
                     )}
                     {canOpen &&
@@ -778,6 +782,7 @@ export function HistoryScreen({
                           <HistoryAction
                             key={file.savedUri}
                             label={file.name}
+                            literal
                             icon={Folder}
                             accessibilityLabel={"Open " + file.name}
                             preferredFocus={

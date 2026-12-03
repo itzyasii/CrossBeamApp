@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { useMotion } from "@/theme/motion";
 import { LinearGradient } from "expo-linear-gradient";
+import { StatusBar } from "expo-status-bar";
 
 const portrait = require("../../assets/splash/launch-mobile.webp");
 const landscape = require("../../assets/splash/launch-tv.webp");
@@ -42,6 +43,10 @@ export const AppLaunchSplash = ({ shouldStart, onReady, onFinish }: Props) => {
   const ratio = asset?.width && asset?.height ? asset.width / asset.height : wide ? 16 / 9 : 9 / 16;
   const artWidth = Math.min(viewportWidth, viewportHeight * ratio);
   const artHeight = artWidth / ratio;
+  const insetX = (viewportWidth - artWidth) / 2;
+  const insetY = (viewportHeight - artHeight) / 2;
+  // Extend the artwork edges instead of magnifying the central branding.
+  const feather = Math.min(32, artHeight * 0.045, artWidth * 0.08);
 
   // A failed image decode or unusually slow device cannot hold the OS splash forever.
   useEffect(() => {
@@ -90,9 +95,17 @@ export const AppLaunchSplash = ({ shouldStart, onReady, onFinish }: Props) => {
       onLayout={({ nativeEvent: { layout: next } }) => setLayout({ width: next.width, height: next.height })}
       style={[styles.overlay, { opacity }]}
     >
+      {!Platform.isTV && <StatusBar hidden />}
       <Image source={nativeMark} resizeMode="contain" style={{ width: markSize, height: markSize }} />
       {!imageFailed && (
-        <Animated.View style={[styles.artwork, { width: artWidth, height: artHeight, left: (viewportWidth - artWidth) / 2, top: (viewportHeight - artHeight) / 2, opacity: artwork }]}>
+        <Animated.View style={[StyleSheet.absoluteFillObject, { opacity: artwork }]}>
+          {(insetX > 1 || insetY > 1) && (
+            <>
+              <Image source={source} resizeMode="cover" blurRadius={28} fadeDuration={0} style={StyleSheet.absoluteFillObject} />
+              <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, styles.backgroundTint]} />
+            </>
+          )}
+          <View style={[styles.artwork, { width: artWidth, height: artHeight, left: insetX, top: insetY }]}>
           <Image
             source={source}
             resizeMode="contain"
@@ -110,6 +123,13 @@ export const AppLaunchSplash = ({ shouldStart, onReady, onFinish }: Props) => {
           }]}>
             <LinearGradient colors={["transparent", "#8CEBFF", "transparent"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFillObject} />
           </Animated.View>
+          </View>
+          {insetY > 1 && (
+            <>
+              <LinearGradient pointerEvents="none" colors={["#0A101A55", "transparent"]} style={[styles.edge, { top: insetY, left: insetX, width: artWidth, height: feather }]} />
+              <LinearGradient pointerEvents="none" colors={["transparent", "#0A101A55"]} style={[styles.edge, { top: insetY + artHeight - feather, left: insetX, width: artWidth, height: feather }]} />
+            </>
+          )}
         </Animated.View>
       )}
     </Animated.View>
@@ -125,6 +145,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: "#0A0A0F",
   },
+  backgroundTint: { backgroundColor: "#07111C55" },
+  edge: { position: "absolute" },
   artwork: { position: "absolute", overflow: "hidden" },
   sweep: { position: "absolute", left: 0 },
 });

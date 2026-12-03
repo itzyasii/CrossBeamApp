@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n/useLanguage";
 import { Message } from "@/i18n/Message";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -42,6 +43,7 @@ export function AppModal({
   inline = false,
 }: Props) {
   const { colors } = useTheme();
+  const { t, rtl } = useLanguage();
   const { reduceMotion } = useMotion();
 
   const [mounted, setMounted] = useState(visible);
@@ -70,7 +72,7 @@ export function AppModal({
     if (!visible) return null;
     return (
       <View style={S.inline}>
-        <View style={S.header}>
+        <View style={[S.header, rtl && { flexDirection: "row-reverse" }]}>
           <Icon size={30} color={colors.accentLight} />
           <View style={S.headerText}>
             <Message accessibilityRole="header" style={[S.title, { color: colors.textPrimary }]} message={title} />
@@ -117,7 +119,7 @@ export function AppModal({
                 },
               ]}
             >
-              <View style={S.header}>
+              <View style={[S.header, rtl && { flexDirection: "row-reverse" }]}>
                 <Icon size={24} color={colors.accent} />
                 <View style={S.headerText}>
                   <Message
@@ -131,7 +133,7 @@ export function AppModal({
                   )}
                 </View>
                 <FocusablePressable
-                  accessibilityLabel={`Close ${title}`}
+                  accessibilityLabel={t("Close {title}", { title: t(title) })}
                   hasTVPreferredFocus={Platform.isTV && preferCloseFocus}
                   onPress={onClose}
                   style={S.close}

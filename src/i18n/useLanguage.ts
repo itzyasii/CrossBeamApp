@@ -37,5 +37,5 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 }
 export function useLanguage() {
   const { preference, language } = useContext(LanguageContext);
-  return { preference, language, rtl: isRtl(language), t: (source: string, values?: MessageValues) => values ? formatMessage(language, source, values) : translate(language, source), count: (source: string, count: number, values?: MessageValues) => formatCount(language, source, count, values) };
+  return { preference, language, rtl: isRtl(language), t: (source: string, values?: MessageValues) => values ? formatMessage(language, source, values) : translate(language, source), count: (source: string, count: number, values?: MessageValues, singularSource?: string) => formatCount(language, source, count, values, singularSource) };
 }

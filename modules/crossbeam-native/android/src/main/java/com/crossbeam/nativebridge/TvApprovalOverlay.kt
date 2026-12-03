@@ -69,6 +69,7 @@ internal object TvApprovalOverlay {
     }
 
     private fun show(context: Context, id: String, request: Map<String, Any?>) {
+        val localized = NativeLanguage.context(context)
         fun dp(value: Int): Int = (value * context.resources.displayMetrics.density + 0.5f).toInt()
         fun background(color: Int, focused: Boolean = false) = GradientDrawable().apply {
             setColor(color)
@@ -89,13 +90,13 @@ internal object TvApprovalOverlay {
                 maxLines = 2; ellipsize = TextUtils.TruncateAt.END
                 setPadding(0, 0, 0, dp(8))
             }.also { root.addView(it) }
-        label("CROSSBEAM  ·  INCOMING TRANSFER", 16f, "#8ADCF2", true)
-        label((request["peerName"] as? String ?: "Nearby device").take(80), 27f, "#FDFDFE", true)
+        label("CrossBeam · " + localized.getString(R.string.cb_lang_incoming), 16f, "#8ADCF2", true)
+        label((request["peerName"] as? String ?: localized.getString(R.string.cb_lang_nearby)).take(80), 27f, "#FDFDFE", true)
         val names = (request["fileNames"] as? List<*>)?.filterIsInstance<String>().orEmpty()
         val bytes = (request["sizeBytes"] as? Number)?.toLong() ?: 0L
         label("${names.size} file(s) · ${android.text.format.Formatter.formatFileSize(context, bytes)}", 20f, "#D1DADD")
         label(names.take(2).joinToString("\n").take(180) + if (names.size > 2) "\n+${names.size - 2} more" else "", 18f, "#B9C5C9")
-        val countdown = label("Waiting for approval", 18f, "#B9C5C9")
+        val countdown = label(localized.getString(R.string.cb_lang_waiting), 18f, "#B9C5C9")
         val buttons = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         root.addView(buttons)
         fun action(title: String, accept: Boolean): Button = Button(context).apply {
@@ -119,8 +120,8 @@ internal object TvApprovalOverlay {
             val params = LinearLayout.LayoutParams(0, dp(60), 1f).apply { marginEnd = dp(8) }
             buttons.addView(button, params)
         }
-        val decline = action("Decline", false)
-        val accept = action("Accept", true)
+        val decline = action(localized.getString(R.string.cb_lang_decline), false)
+        val accept = action(localized.getString(R.string.cb_lang_accept), true)
         decline.id = View.generateViewId(); accept.id = View.generateViewId()
         decline.nextFocusRightId = accept.id; accept.nextFocusLeftId = decline.id
         val manager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -144,7 +145,7 @@ internal object TvApprovalOverlay {
                 }
                 val seconds = ((deadline - System.currentTimeMillis()).coerceAtLeast(0L) + 999) / 1000
                 if (seconds == 0L) { remove(); return }
-                countdown.text = "Expires in %d:%02d".format(seconds / 60, seconds % 60)
+                countdown.text = localized.getString(R.string.cb_lang_waiting) + " · " + "%d:%02d".format(seconds / 60, seconds % 60)
                 main.postDelayed(this, 1000)
             }
         }.also { main.post(it) }

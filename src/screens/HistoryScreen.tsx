@@ -1,3 +1,4 @@
+import { Message } from "@/i18n/Message";
 import React, {
   useCallback,
   useEffect,
@@ -109,7 +110,7 @@ function HistoryAction({
       ]}
     >
       {Icon && <Icon size={15} color={color} strokeWidth={2.2} />}
-      <Text style={[S.actionText, { color }]}>{label}</Text>
+      <Message style={[S.actionText, { color }]} message={label} />
     </FocusablePressable>
   );
 }
@@ -384,12 +385,10 @@ export function HistoryScreen({
           {...brandedRefresh.scrollProps}
           ListHeaderComponent={
             <>
-              <Text
+              <Message
                 accessibilityRole="header"
                 style={[S.title, { color: colors.textPrimary }]}
-              >
-                Sharing
-              </Text>
+               message="Sharing" />
 
               {transfers.length > 0 && (
                 <View style={S.searchArea}>
@@ -448,7 +447,7 @@ export function HistoryScreen({
                             },
                           ]}
                         >
-                          <Text
+                          <Message
                             style={[
                               S.filterText,
                               {
@@ -457,9 +456,7 @@ export function HistoryScreen({
                                   : colors.textSecondary,
                               },
                             ]}
-                          >
-                            {item}
-                          </Text>
+                           message={item} />
                         </FocusablePressable>
                       );
                     })}

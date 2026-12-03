@@ -1,3 +1,4 @@
+import { Message } from "@/i18n/Message";
 import React from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
 import { FileText, Info, ShieldCheck } from "lucide-react-native";
@@ -62,9 +63,7 @@ export const LegalDocumentModal = ({
         { title: "Terms of Service", sections: TERMS_SECTIONS },
       ].map((document) => (
         <View key={document.title} style={[S.document, { borderTopColor: colors.borderStrong }]}>
-          <Text accessibilityRole="header" style={[S.documentTitle, { color: colors.textPrimary }]}>
-            {document.title}
-          </Text>
+          <Message accessibilityRole="header" style={[S.documentTitle, { color: colors.textPrimary }]} message={document.title} />
           <Text style={[S.body, { color: colors.textMuted }]}>Last updated {LEGAL_LAST_UPDATED}</Text>
           {document.sections.map((section) => (
             <View key={section.title} style={S.section}>

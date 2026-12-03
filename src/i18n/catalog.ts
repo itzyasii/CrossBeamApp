@@ -574,6 +574,429 @@ const rows: readonly (readonly string[])[] = [
     "منظوری کا انتظار",
     "स्वीकृति की प्रतीक्षा",
     "等待批准"
+  ],
+  [
+    "Sharing",
+    "Compartir",
+    "Compartilhamento",
+    "المشاركة",
+    "شیئرنگ",
+    "शेयरिंग",
+    "共享"
+  ],
+  [
+    "all",
+    "todos",
+    "todos",
+    "الكل",
+    "تمام",
+    "सभी",
+    "全部"
+  ],
+  [
+    "active",
+    "activos",
+    "ativos",
+    "نشط",
+    "فعال",
+    "सक्रिय",
+    "进行中"
+  ],
+  [
+    "completed",
+    "completados",
+    "concluídos",
+    "مكتمل",
+    "مکمل",
+    "पूर्ण",
+    "已完成"
+  ],
+  [
+    "failed",
+    "fallidos",
+    "com falha",
+    "فشل",
+    "ناکام",
+    "विफल",
+    "失败"
+  ],
+  [
+    "cancelled",
+    "cancelados",
+    "cancelados",
+    "ملغى",
+    "منسوخ",
+    "रद्द",
+    "已取消"
+  ],
+  [
+    "Search files or devices",
+    "Buscar archivos o dispositivos",
+    "Buscar arquivos ou dispositivos",
+    "ابحث عن ملفات أو أجهزة",
+    "فائلیں یا ڈیوائسز تلاش کریں",
+    "फ़ाइलें या डिवाइस खोजें",
+    "搜索文件或设备"
+  ],
+  [
+    "Clear history",
+    "Borrar historial",
+    "Limpar histórico",
+    "مسح السجل",
+    "ہسٹری صاف کریں",
+    "इतिहास साफ़ करें",
+    "清除历史"
+  ],
+  [
+    "Saved groups",
+    "Grupos guardados",
+    "Grupos salvos",
+    "المجموعات المحفوظة",
+    "محفوظ گروپس",
+    "सहेजे गए समूह",
+    "已保存分组"
+  ],
+  [
+    "Reveal the pairing code to scan it from your phone.",
+    "Muestra el código para escanearlo desde tu teléfono.",
+    "Mostre o código para escaneá-lo com seu celular.",
+    "أظهر رمز الإقران لمسحه من هاتفك.",
+    "فون سے اسکین کرنے کے لیے پیئرنگ کوڈ دکھائیں۔",
+    "फ़ोन से स्कैन करने के लिए पेयरिंग कोड दिखाएँ।",
+    "显示配对码以便用手机扫描。"
+  ],
+  [
+    "Pairing code hidden",
+    "Código de vinculación oculto",
+    "Código de pareamento oculto",
+    "رمز الإقران مخفي",
+    "پیئرنگ کوڈ پوشیدہ ہے",
+    "पेयरिंग कोड छिपा है",
+    "配对码已隐藏"
+  ],
+  [
+    "Code unavailable",
+    "Código no disponible",
+    "Código indisponível",
+    "الرمز غير متاح",
+    "کوڈ دستیاب نہیں",
+    "कोड उपलब्ध नहीं",
+    "二维码不可用"
+  ],
+  [
+    "Creating code…",
+    "Creando código…",
+    "Criando código…",
+    "جارٍ إنشاء الرمز…",
+    "کوڈ بن رہا ہے…",
+    "कोड बनाया जा रहा है…",
+    "正在生成二维码…"
+  ],
+  [
+    "Creating pairing code…",
+    "Creando código de vinculación…",
+    "Criando código de pareamento…",
+    "جارٍ إنشاء رمز الإقران…",
+    "پیئرنگ کوڈ بن رہا ہے…",
+    "पेयरिंग कोड बनाया जा रहा है…",
+    "正在生成配对码…"
+  ],
+  [
+    "Connect this phone to Wi-Fi.",
+    "Conecta este teléfono a Wi-Fi.",
+    "Conecte este celular ao Wi-Fi.",
+    "صِل هذا الهاتف بشبكة Wi-Fi.",
+    "اس فون کو Wi-Fi سے جوڑیں۔",
+    "इस फ़ोन को Wi-Fi से जोड़ें।",
+    "请将此手机连接到 Wi-Fi。"
+  ],
+  [
+    "Connect the TV to Wi-Fi or Ethernet.",
+    "Conecta el TV a Wi-Fi o Ethernet.",
+    "Conecte a TV ao Wi-Fi ou Ethernet.",
+    "صِل التلفاز بشبكة Wi-Fi أو Ethernet.",
+    "ٹی وی کو Wi-Fi یا Ethernet سے جوڑیں۔",
+    "टीवी को Wi-Fi या Ethernet से जोड़ें।",
+    "请将电视连接到 Wi-Fi 或以太网。"
+  ],
+  [
+    "Ask the sender to scan this code in CrossBeam on the same network.",
+    "Pide al remitente que escanee este código con CrossBeam en la misma red.",
+    "Peça ao remetente para escanear este código com o CrossBeam na mesma rede.",
+    "اطلب من المرسل مسح هذا الرمز في CrossBeam على الشبكة نفسها.",
+    "بھیجنے والے سے کہیں کہ اسی نیٹ ورک پر CrossBeam سے کوڈ اسکین کرے۔",
+    "प्रेषक से उसी नेटवर्क पर CrossBeam में यह कोड स्कैन करने को कहें।",
+    "请发送方在同一网络中使用 CrossBeam 扫描此二维码。"
+  ],
+  [
+    "Enough space available",
+    "Espacio suficiente",
+    "Espaço suficiente",
+    "مساحة كافية متاحة",
+    "کافی جگہ دستیاب ہے",
+    "पर्याप्त जगह उपलब्ध है",
+    "存储空间充足"
+  ],
+  [
+    "You may not have enough space for these files.",
+    "Puede que no tengas espacio suficiente para estos archivos.",
+    "Talvez não haja espaço suficiente para esses arquivos.",
+    "قد لا تتوفر مساحة كافية لهذه الملفات.",
+    "ان فائلوں کے لیے ممکن ہے کافی جگہ نہ ہو۔",
+    "इन फ़ाइलों के लिए पर्याप्त जगह नहीं हो सकती।",
+    "可能没有足够空间保存这些文件。"
+  ],
+  [
+    "Your TV, connected.",
+    "Tu TV, conectado.",
+    "Sua TV, conectada.",
+    "تلفازك متصل.",
+    "آپ کا ٹی وی، منسلک۔",
+    "आपका टीवी, कनेक्टेड।",
+    "连接您的电视。"
+  ],
+  [
+    "Receive files from nearby phones running CrossBeam.",
+    "Recibe archivos de teléfonos cercanos con CrossBeam.",
+    "Receba arquivos de celulares próximos com CrossBeam.",
+    "استقبل الملفات من الهواتف القريبة التي تستخدم CrossBeam.",
+    "قریبی فونز سے CrossBeam کے ذریعے فائلیں وصول کریں۔",
+    "CrossBeam वाले पास के फ़ोन से फ़ाइलें प्राप्त करें।",
+    "接收附近运行 CrossBeam 的手机发送的文件。"
+  ],
+  [
+    "From your phone to the big screen.",
+    "De tu teléfono a la pantalla grande.",
+    "Do celular para a tela grande.",
+    "من هاتفك إلى الشاشة الكبيرة.",
+    "آپ کے فون سے بڑی اسکرین تک۔",
+    "आपके फ़ोन से बड़ी स्क्रीन तक।",
+    "从手机到大屏幕。"
+  ],
+  [
+    "Beam files to your TV or another Android phone. No cloud needed.",
+    "Envía archivos a tu TV u otro teléfono Android. Sin nube.",
+    "Envie arquivos para sua TV ou outro celular Android. Sem nuvem.",
+    "أرسل الملفات إلى التلفاز أو هاتف Android آخر دون سحابة.",
+    "ٹی وی یا دوسرے Android فون پر فائلیں بھیجیں، کلاؤڈ کے بغیر۔",
+    "टीवी या दूसरे Android फ़ोन पर फ़ाइलें भेजें। क्लाउड की ज़रूरत नहीं।",
+    "将文件发送到电视或其他 Android 手机，无需云端。"
+  ],
+  [
+    "Connect in seconds.",
+    "Conecta en segundos.",
+    "Conecte em segundos.",
+    "اتصل خلال ثوانٍ.",
+    "چند سیکنڈ میں جڑیں۔",
+    "सेकंडों में कनेक्ट करें।",
+    "秒速连接。"
+  ],
+  [
+    "Find nearby phones and TVs, or pair using a QR code.",
+    "Encuentra teléfonos y TV cercanos o vincula con un código QR.",
+    "Encontre celulares e TVs próximos ou pareie por QR.",
+    "اعثر على الهواتف والتلفازات القريبة أو أقرن برمز QR.",
+    "قریبی فون اور ٹی وی تلاش کریں یا QR کوڈ سے جوڑیں۔",
+    "आसपास के फ़ोन और टीवी खोजें या QR कोड से जोड़ें।",
+    "查找附近的手机和电视，或扫描二维码配对。"
+  ],
+  [
+    "Simple by design.",
+    "Diseño sencillo.",
+    "Simples por design.",
+    "بساطة في التصميم.",
+    "سادگی کے ساتھ۔",
+    "सरल डिज़ाइन।",
+    "简洁设计。"
+  ],
+  [
+    "Navigate with your remote, without leaving your local network.",
+    "Navega con el mando sin salir de tu red local.",
+    "Navegue com o controle sem sair da rede local.",
+    "تنقل بجهاز التحكم دون مغادرة شبكتك المحلية.",
+    "اپنے ریموٹ سے مقامی نیٹ ورک پر ہی استعمال کریں۔",
+    "स्थानीय नेटवर्क पर रिमोट से नेविगेट करें।",
+    "使用遥控器操作，无需离开本地网络。"
+  ],
+  [
+    "Ready, even when you’re away.",
+    "Listo, incluso cuando no estás.",
+    "Pronto, mesmo quando você não está.",
+    "جاهز حتى عندما تكون بعيدًا.",
+    "آپ کی غیر موجودگی میں بھی تیار۔",
+    "आप दूर हों तब भी तैयार।",
+    "即使您不在，也随时就绪。"
+  ],
+  [
+    "Receive files while using other apps on this TV. Optional, and you can turn it off in Settings.",
+    "Recibe archivos mientras usas otras apps del TV. Puedes desactivarlo en Ajustes.",
+    "Receba arquivos enquanto usa outros apps na TV. Opcional, desative em Configurações.",
+    "استقبل الملفات أثناء استخدام تطبيقات أخرى. خيار يمكنك إيقافه في الإعدادات.",
+    "ٹی وی پر دوسری ایپس استعمال کرتے ہوئے فائلیں وصول کریں۔ ترتیبات سے بند کر سکتے ہیں۔",
+    "टीवी पर अन्य ऐप इस्तेमाल करते हुए फ़ाइलें प्राप्त करें। सेटिंग्स में बंद कर सकते हैं।",
+    "使用电视上的其他应用时也能接收文件，可在设置中关闭。"
+  ],
+  [
+    "Phone to TV",
+    "Teléfono a TV",
+    "Celular para TV",
+    "من الهاتف إلى التلفاز",
+    "فون سے ٹی وی",
+    "फ़ोन से टीवी",
+    "手机到电视"
+  ],
+  [
+    "Phone to phone",
+    "Teléfono a teléfono",
+    "Celular para celular",
+    "من هاتف إلى هاتف",
+    "فون سے فون",
+    "फ़ोन से फ़ोन",
+    "手机到手机"
+  ],
+  [
+    "Scan to pair",
+    "Escanea para vincular",
+    "Escaneie para parear",
+    "امسح للإقران",
+    "جوڑنے کے لیے اسکین کریں",
+    "जोड़ने के लिए स्कैन करें",
+    "扫码配对"
+  ],
+  [
+    "Pair from your phone",
+    "Vincula desde tu teléfono",
+    "Pareie pelo celular",
+    "أقرن من هاتفك",
+    "فون سے جوڑیں",
+    "फ़ोन से जोड़ें",
+    "通过手机配对"
+  ],
+  [
+    "Stay discoverable",
+    "Mantente visible",
+    "Mantenha-se visível",
+    "ابقَ قابلاً للاكتشاف",
+    "دریافت کے لیے دستیاب رہیں",
+    "खोज के लिए उपलब्ध रहें",
+    "保持可发现"
+  ],
+  [
+    "Transfer notifications",
+    "Notificaciones de transferencias",
+    "Notificações de transferências",
+    "إشعارات النقل",
+    "منتقلی کی اطلاعات",
+    "ट्रांसफ़र सूचनाएँ",
+    "传输通知"
+  ],
+  [
+    "File transfer",
+    "Transferencia de archivos",
+    "Transferência de arquivos",
+    "نقل الملفات",
+    "فائل منتقلی",
+    "फ़ाइल ट्रांसफ़र",
+    "文件传输"
+  ],
+  [
+    "Device discovery / QR pairing",
+    "Detección / vinculación QR",
+    "Descoberta / pareamento QR",
+    "اكتشاف الأجهزة / إقران QR",
+    "ڈیوائس دریافت / QR پیئرنگ",
+    "डिवाइस खोज / QR पेयरिंग",
+    "设备发现 / 二维码配对"
+  ],
+  [
+    "UI / navigation",
+    "Interfaz / navegación",
+    "Interface / navegação",
+    "الواجهة / التنقل",
+    "انٹرفیس / نیویگیشن",
+    "इंटरफ़ेस / नेविगेशन",
+    "界面 / 导航"
+  ],
+  [
+    "Crash / performance",
+    "Fallo / rendimiento",
+    "Falha / desempenho",
+    "تعطل / أداء",
+    "کریش / کارکردگی",
+    "क्रैश / प्रदर्शन",
+    "崩溃 / 性能"
+  ],
+  [
+    "Other",
+    "Otro",
+    "Outro",
+    "أخرى",
+    "دیگر",
+    "अन्य",
+    "其他"
+  ],
+  [
+    "Opening…",
+    "Abriendo…",
+    "Abrindo…",
+    "جارٍ الفتح…",
+    "کھل رہا ہے…",
+    "खोल रहा है…",
+    "正在打开…"
+  ],
+  [
+    "Scan with your phone to open a prepared email.",
+    "Escanea con tu teléfono para abrir un correo preparado.",
+    "Escaneie com o celular para abrir um e-mail preparado.",
+    "امسح بهاتفك لفتح بريد إلكتروني جاهز.",
+    "تیار ای میل کھولنے کے لیے فون سے اسکین کریں۔",
+    "तैयार ईमेल खोलने के लिए फ़ोन से स्कैन करें।",
+    "用手机扫描以打开预填邮件。"
+  ],
+  [
+    "Nearby device",
+    "Dispositivo cercano",
+    "Dispositivo próximo",
+    "جهاز قريب",
+    "قریبی ڈیوائس",
+    "पास का डिवाइस",
+    "附近设备"
+  ],
+  [
+    "Transfer results",
+    "Resultados de transferencias",
+    "Resultados de transferências",
+    "نتائج النقل",
+    "منتقلی کے نتائج",
+    "ट्रांसफ़र परिणाम",
+    "传输结果"
+  ],
+  [
+    "Reject",
+    "Rechazar",
+    "Recusar",
+    "رفض",
+    "مسترد کریں",
+    "अस्वीकार करें",
+    "拒绝"
+  ],
+  [
+    "Transfer failed",
+    "Transferencia fallida",
+    "Transferência falhou",
+    "فشل النقل",
+    "منتقلی ناکام",
+    "ट्रांसफ़र विफल",
+    "传输失败"
+  ],
+  [
+    "Transfer cancelled",
+    "Transferencia cancelada",
+    "Transferência cancelada",
+    "تم إلغاء النقل",
+    "منتقلی منسوخ",
+    "ट्रांसफ़र रद्द",
+    "传输已取消"
   ]
 ];
 const catalog = new Map(rows.map(row => [row[0], row]));

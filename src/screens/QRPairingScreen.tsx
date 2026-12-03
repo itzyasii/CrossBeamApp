@@ -223,15 +223,13 @@ export const DevicePairingCode = ({
           </View>
           <ScrollView contentContainerStyle={S.mobileScroll}>
             {!pairingError && pairingFrame}
-            <Text
+            <Message
               accessibilityLiveRegion="polite"
               style={[S.mobileHint, { color: colors.textSecondary }]}
-            >
-              {pairingError ??
+             message={pairingError ??
                 (qrData
                   ? "Ask the sender to scan this code in CrossBeam on the same network."
-                  : "Creating pairing code…")}
-            </Text>
+                  : "Creating pairing code…")} />
             {pairingError && (
               <FocusablePressable
                 onPress={refreshQr}
@@ -251,11 +249,9 @@ export const DevicePairingCode = ({
       <View style={S.tvContent}>
         {onBack && <CrossBeamWordmark width={168} />}
         <Message style={[S.tvTitle, { color: colors.textPrimary }]} message={onBack ? "Pair with this TV" : "Receive on this TV"} />
-        <Text style={[S.tvSub, { color: colors.textSecondary }]}>
-          {hidden
+        <Message style={[S.tvSub, { color: colors.textSecondary }]} message={hidden
             ? "Reveal the pairing code to scan it from your phone."
-            : "Scan this code with CrossBeam on your phone."}
-        </Text>
+            : "Scan this code with CrossBeam on your phone."} />
 
         <View style={S.tvStatusRow}>
           <View
@@ -264,19 +260,15 @@ export const DevicePairingCode = ({
               { backgroundColor: qrData ? colors.success : colors.warning },
             ]}
           />
-          <Text style={[S.statusText, { color: colors.textSecondary }]}>
-            {hidden
+          <Message style={[S.statusText, { color: colors.textSecondary }]} message={hidden
               ? "Pairing code hidden"
               : qrData
                 ? (receivingStatus ?? "Ready to scan")
                 : pairingError
                   ? "Code unavailable"
-                  : "Creating code…"}
-          </Text>
+                  : "Creating code…"} />
         </View>
-        <Text style={[S.tvSub, { color: colors.textSecondary }]}>
-          {pairingError ?? "Use the same local network on both devices."}
-        </Text>
+        <Message style={[S.tvSub, { color: colors.textSecondary }]} message={pairingError ?? "Use the same local network on both devices."} />
         <View style={S.actions}>
           {pairingError && (
             <FocusablePressable

@@ -151,6 +151,8 @@ export type CrossBeamNativeModule = {
   getNativeActiveReceiptIds?(): Promise<string[]>;
   getPendingIncomingRequests?(): Promise<NativeIncomingTransferRequest[]>;
   isIncomingPending?(id: string): Promise<boolean>;
+  getDeviceLocale?(): Promise<string>;
+  setLanguagePreference?(preference: string): Promise<void>;
   getAlwaysReady?(): Promise<{
     enabled: boolean;
     running: boolean;

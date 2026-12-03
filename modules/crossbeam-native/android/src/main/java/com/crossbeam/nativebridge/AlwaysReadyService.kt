@@ -42,15 +42,15 @@ class AlwaysReadyService : Service() {
         if (!enabled(this)) { stopSelf(); return START_NOT_STICKY }
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, "Always Ready", NotificationManager.IMPORTANCE_LOW))
-            manager.createNotificationChannel(NotificationChannel(RESULT_CHANNEL, "Transfer results", NotificationManager.IMPORTANCE_HIGH).apply {
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, NativeLanguage.text(this, R.string.cb_lang_ready), NotificationManager.IMPORTANCE_LOW))
+            manager.createNotificationChannel(NotificationChannel(RESULT_CHANNEL, NativeLanguage.text(this, R.string.cb_lang_results), NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "Alerts when background file transfers complete or fail"
             })
         }
         val builder = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("CrossBeam · Always Ready")
-            .setContentText("Available to nearby devices")
+            .setContentTitle("CrossBeam · " + NativeLanguage.text(this, R.string.cb_lang_ready))
+            .setContentText(NativeLanguage.text(this, R.string.cb_lang_available))
             .setOngoing(true).setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
         val launch = packageManager.getLeanbackLaunchIntentForPackage(packageName)
@@ -97,16 +97,16 @@ class AlwaysReadyService : Service() {
             val percent = if (total > 0) (transferred.toDouble() * 100 / total).toInt().coerceIn(0, 100) else 0
             val builder = NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_sys_download)
-                .setContentTitle(if (terminal) "CrossBeam · Always Ready" else "CrossBeam · Receiving files")
-                .setContentText(if (terminal) "Available to nearby devices" else "$percent% received")
+                .setContentTitle("CrossBeam · " + NativeLanguage.text(context, if (terminal) R.string.cb_lang_ready else R.string.cb_lang_receiving))
+                .setContentText(if (terminal) NativeLanguage.text(context, R.string.cb_lang_available) else "$percent%")
                 .setOngoing(true).setOnlyAlertOnce(true)
             if (!terminal) builder.setProgress(100, percent, total <= 0)
             runCatching { manager.notify(ID, builder.build()) }
             if (terminal && status != "rejected") {
                 val result = NotificationCompat.Builder(context, RESULT_CHANNEL)
                     .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                    .setContentTitle(if (status == "completed") "Files received" else "Transfer $status")
-                    .setContentText("Open CrossBeam to view History")
+                    .setContentTitle(NativeLanguage.text(context, when (status) { "completed" -> R.string.cb_lang_received; "cancelled" -> R.string.cb_lang_cancelled; else -> R.string.cb_lang_failed }))
+                    .setContentText(NativeLanguage.text(context, R.string.cb_lang_history))
                     .setPriority(NotificationCompat.PRIORITY_HIGH)
                     .setCategory(NotificationCompat.CATEGORY_STATUS)
                     .setAutoCancel(true)

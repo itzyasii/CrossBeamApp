@@ -219,12 +219,10 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
       ]}
     >
       <CrossBeamActivity size={fullScreen ? 78 : 40} />
-      <Text
+      <Message
         accessibilityLiveRegion="polite"
         style={{ color: colors.textSecondary }}
-      >
-        {label}
-      </Text>
+       message={label} />
     </View>
   );
   const { width: windowWidth } = useWindowDimensions();
@@ -1670,7 +1668,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         strokeWidth={isActive ? 2.5 : 1.8}
                       />
                       {ANDROID_NAVIGATION && (
-                        <Text
+                        <Message
                           numberOfLines={1}
                           style={[
                             S.tabLabel,
@@ -1680,9 +1678,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                                 : colors.textMuted,
                             },
                           ]}
-                        >
-                          {label}
-                        </Text>
+                         message={label} />
                       )}
                       {!movingDot && (
                         <View

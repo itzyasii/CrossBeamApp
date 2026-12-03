@@ -246,11 +246,9 @@ export const SettingsScreen = ({
     >
       <View style={S.header}>
         <Message style={[S.title, { color: colors.textPrimary }]} message="Settings" />
-        <Text style={[S.subtitle, { color: colors.textSecondary }]}>
-          {Platform.isTV
+        <Message style={[S.subtitle, { color: colors.textSecondary }]} message={Platform.isTV
             ? "Manage sharing and preferences on this TV."
-            : "Make CrossBeam work your way."}
-        </Text>
+            : "Make CrossBeam work your way."} />
       </View>
 
       {Platform.isTV && (
@@ -648,14 +646,12 @@ export const SettingsScreen = ({
                     color={active ? "#FFFFFF" : colors.textSecondary}
                     strokeWidth={2.5}
                   />
-                  <Text
+                  <Message
                     style={[
                       S.themeOptionText,
                       { color: active ? "#FFFFFF" : colors.textSecondary },
                     ]}
-                  >
-                    {t.label}
-                  </Text>
+                   message={t.label} />
                 </FocusablePressable>
               );
             })}

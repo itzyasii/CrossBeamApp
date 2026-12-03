@@ -141,6 +141,13 @@ class CrossBeamNativeModule : Module() {
       shareInbox.consume(context.contentResolver)
     }
 
+    AsyncFunction("getDeviceLocale") {
+      NativeLanguage.deviceLocale(runtimeContext() ?: throw IllegalStateException("App context unavailable"))
+    }
+    AsyncFunction("setLanguagePreference") { preference: String ->
+      NativeLanguage.setPreference(runtimeContext() ?: throw IllegalStateException("App context unavailable"), preference)
+    }
+
     AsyncFunction("isAvailable") {
       true
     }

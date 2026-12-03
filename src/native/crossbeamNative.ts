@@ -96,6 +96,12 @@ export const nativeCrossBeam = {
   async isIncomingPending(id: string): Promise<boolean> {
     return (await CrossBeamNative?.isIncomingPending?.(id)) ?? true;
   },
+  async getDeviceLocale(): Promise<string | null> {
+    return (await CrossBeamNative?.getDeviceLocale?.()) ?? null;
+  },
+  async setLanguagePreference(preference: string): Promise<void> {
+    await CrossBeamNative?.setLanguagePreference?.(preference);
+  },
   async getAlwaysReady(): Promise<{
     enabled: boolean;
     running: boolean;

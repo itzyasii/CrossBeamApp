@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cb_lang_ready">جاهز دائمًا</string>
+    <string name="cb_lang_available">متاح للأجهزة القريبة</string>
+    <string name="cb_lang_receiving">جارٍ استقبال الملفات</string>
+    <string name="cb_lang_received">تم استقبال الملفات</string>
+    <string name="cb_lang_history">افتح CrossBeam لعرض السجل</string>
+    <string name="cb_lang_incoming">نقل وارد</string>
+    <string name="cb_lang_waiting">بانتظار الموافقة</string>
+    <string name="cb_lang_accept">قبول</string>
+    <string name="cb_lang_decline">رفض</string>
+    <string name="cb_lang_reject">رفض</string>
+    <string name="cb_lang_nearby">جهاز قريب</string>
+    <string name="cb_lang_results">نتائج النقل</string>
+    <string name="cb_lang_failed">فشل النقل</string>
+    <string name="cb_lang_cancelled">تم إلغاء النقل</string>
+</resources>

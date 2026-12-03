@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cb_lang_ready">Always Ready</string>
+    <string name="cb_lang_available">Available to nearby devices</string>
+    <string name="cb_lang_receiving">Receiving files</string>
+    <string name="cb_lang_received">Files received</string>
+    <string name="cb_lang_history">Open CrossBeam to view History</string>
+    <string name="cb_lang_incoming">Incoming transfer</string>
+    <string name="cb_lang_waiting">Waiting for approval</string>
+    <string name="cb_lang_accept">Accept</string>
+    <string name="cb_lang_decline">Decline</string>
+    <string name="cb_lang_reject">Reject</string>
+    <string name="cb_lang_nearby">Nearby device</string>
+    <string name="cb_lang_results">Transfer results</string>
+    <string name="cb_lang_failed">Transfer failed</string>
+    <string name="cb_lang_cancelled">Transfer cancelled</string>
+</resources>

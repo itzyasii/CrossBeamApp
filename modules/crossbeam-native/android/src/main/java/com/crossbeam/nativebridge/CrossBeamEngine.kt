@@ -743,7 +743,7 @@ internal object CrossBeamEngine {
       if (existingChannel == null) {
         val channel = NotificationChannel(
           channelId,
-          "Incoming Transfers",
+          NativeLanguage.text(context, R.string.cb_lang_incoming),
           NotificationManager.IMPORTANCE_HIGH
         ).apply {
           vibrationPattern = longArrayOf(0, 250, 180, 250)
@@ -776,8 +776,8 @@ internal object CrossBeamEngine {
       .setSmallIcon(android.R.drawable.stat_sys_upload)
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setAutoCancel(true)
-      .addAction(0, "Accept", acceptPending)
-      .addAction(0, "Reject", rejectPending)
+      .addAction(0, NativeLanguage.text(context, R.string.cb_lang_accept), acceptPending)
+      .addAction(0, NativeLanguage.text(context, R.string.cb_lang_reject), rejectPending)
 
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
       builder.setDefaults(Notification.DEFAULT_SOUND or Notification.DEFAULT_VIBRATE)

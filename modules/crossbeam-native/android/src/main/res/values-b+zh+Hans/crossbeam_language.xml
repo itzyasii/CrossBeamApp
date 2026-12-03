@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cb_lang_ready">始终就绪</string>
+    <string name="cb_lang_available">附近设备可连接</string>
+    <string name="cb_lang_receiving">正在接收文件</string>
+    <string name="cb_lang_received">文件已接收</string>
+    <string name="cb_lang_history">打开 CrossBeam 查看历史</string>
+    <string name="cb_lang_incoming">传入传输</string>
+    <string name="cb_lang_waiting">等待批准</string>
+    <string name="cb_lang_accept">接受</string>
+    <string name="cb_lang_decline">拒绝</string>
+    <string name="cb_lang_reject">拒绝</string>
+    <string name="cb_lang_nearby">附近设备</string>
+    <string name="cb_lang_results">传输结果</string>
+    <string name="cb_lang_failed">传输失败</string>
+    <string name="cb_lang_cancelled">传输已取消</string>
+</resources>

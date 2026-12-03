@@ -6,6 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import App from "./App";
 import { AppLaunchSplash } from "./src/components/AppLaunchSplash";
+import { LanguageProvider } from "./src/i18n/useLanguage";
 import { MotionProvider } from "./src/theme/motion";
 
 // Keep the native launch screen in place until the animated splash has loaded
@@ -32,6 +33,7 @@ function Root() {
   }, []);
 
   return (
+    <LanguageProvider>
     <MotionProvider>
       <SafeAreaProvider>
         <View
@@ -49,6 +51,7 @@ function Root() {
         </View>
       </SafeAreaProvider>
     </MotionProvider>
+    </LanguageProvider>
   );
 }
 

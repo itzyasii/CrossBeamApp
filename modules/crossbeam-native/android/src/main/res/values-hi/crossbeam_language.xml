@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cb_lang_ready">हमेशा तैयार</string>
+    <string name="cb_lang_available">आसपास के डिवाइस के लिए उपलब्ध</string>
+    <string name="cb_lang_receiving">फ़ाइलें प्राप्त हो रही हैं</string>
+    <string name="cb_lang_received">फ़ाइलें प्राप्त हुईं</string>
+    <string name="cb_lang_history">इतिहास देखने के लिए CrossBeam खोलें</string>
+    <string name="cb_lang_incoming">आने वाला ट्रांसफ़र</string>
+    <string name="cb_lang_waiting">स्वीकृति की प्रतीक्षा</string>
+    <string name="cb_lang_accept">स्वीकार करें</string>
+    <string name="cb_lang_decline">अस्वीकार करें</string>
+    <string name="cb_lang_reject">अस्वीकार करें</string>
+    <string name="cb_lang_nearby">पास का डिवाइस</string>
+    <string name="cb_lang_results">ट्रांसफ़र परिणाम</string>
+    <string name="cb_lang_failed">ट्रांसफ़र विफल</string>
+    <string name="cb_lang_cancelled">ट्रांसफ़र रद्द</string>
+</resources>

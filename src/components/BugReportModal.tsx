@@ -119,9 +119,7 @@ export function BugReportModal({
           focusedStyle={{ borderColor: colors.textPrimary, borderWidth: 3 }}
         >
           <Mail size={20} color="#FFFFFF" />
-          <Text style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 16 }}>
-            {opening ? "Opening…" : "Open email app"}
-          </Text>
+          <Message style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 16 }} message={opening ? "Opening…" : "Open email app"} />
         </FocusablePressable>
       }
     >
@@ -147,15 +145,13 @@ export function BugReportModal({
             ]}
             focusedStyle={{ borderColor: colors.accentLight, borderWidth: 3 }}
           >
-            <Text
+            <Message
               style={{
                 color: colors.textPrimary,
                 fontSize: Platform.isTV ? 18 : 15,
                 fontWeight: "600",
               }}
-            >
-              {type}
-            </Text>
+             message={type} />
           </FocusablePressable>
         ))}
       </View>
@@ -169,9 +165,7 @@ export function BugReportModal({
               <View style={S.qr}>
                 <QRCode value={report.url} size={Platform.isTV ? 220 : 148} />
               </View>
-              <Text style={{ flex: 1, color: colors.textSecondary }}>
-                Scan with your phone to open a prepared email.
-              </Text>
+              <Message style={{ flex: 1, color: colors.textSecondary }} message="Scan with your phone to open a prepared email." />
             </View>
           )}
         </>

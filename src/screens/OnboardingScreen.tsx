@@ -305,16 +305,14 @@ export const OnboardingScreen = () => {
                 mode={index === 0 ? "sending" : "waiting"}
               />
             ))}
-          <Text style={[S.eyebrow, { color: colors.accentLight }]}>
-            {profileStep
+          <Message style={[S.eyebrow, { color: colors.accentLight }]} message={profileStep
               ? "OPTIONAL SETUP"
               : index === 0
                 ? "WELCOME TO CROSSBEAM"
                 : Platform.isTV && index === 2
                   ? "ALWAYS READY"
-                  : "QUICK GUIDE"}
-          </Text>
-          <Text
+                  : "QUICK GUIDE"} />
+          <Message
             accessibilityRole="header"
             style={[
               S.title,
@@ -323,27 +321,23 @@ export const OnboardingScreen = () => {
               compact && S.compactTitle,
               welcome && S.welcomeTitle,
             ]}
-          >
-            {profileStep
+           message={profileStep
               ? compact
                 ? "Your device."
                 : "Make this device yours."
-              : page.title}
-          </Text>
-          <Text
+              : page.title} />
+          <Message
             style={[
               S.subtitle,
               { color: colors.textSecondary },
               (wide || compact) && { textAlign: "left" },
               compact && S.compactSubtitle,
             ]}
-          >
-            {profileStep
+           message={profileStep
               ? Platform.isTV
                 ? "Give your TV a recognizable name, or use its default name. Change it anytime in Settings."
                 : "Add a name or photo, or skip for now."
-              : page.subtitle}
-          </Text>
+              : page.subtitle} />
         </View>
         {profileStep ? (
           compact ? (
@@ -401,14 +395,10 @@ export const OnboardingScreen = () => {
                   <Icon size={23} color={colors.accentLight} />
                 </View>
                 <View style={S.featureCopy}>
-                  <Text style={[S.featureTitle, { color: colors.textPrimary }]}>
-                    {title}
-                  </Text>
-                  <Text
+                  <Message style={[S.featureTitle, { color: colors.textPrimary }]} message={title} />
+                  <Message
                     style={[S.featureDetail, { color: colors.textSecondary }]}
-                  >
-                    {detail}
-                  </Text>
+                   message={detail} />
                 </View>
               </View>
             ))}

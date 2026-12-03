@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import { AppState, NativeModules, Platform } from "react-native";
 import { useAppStore } from "@/store/appStore";
-import { isRtl, normalizePreference, resolveLanguage, translate } from "./catalog";
+import { nativeCrossBeam } from "@/native/crossbeamNative";
+import { isRtl, normalizePreference, resolveLanguage, translate, LanguagePreference, Language } from "./catalog";
 
 function deviceLocale(): string {
   try {
@@ -9,15 +10,32 @@ function deviceLocale(): string {
     return native || Intl.DateTimeFormat().resolvedOptions().locale || "en";
   } catch { return "en"; }
 }
-export function useLanguage() {
+const LanguageContext = createContext<{ preference: LanguagePreference; language: Language }>({ preference: "system", language: "en" });
+export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const preference = useAppStore(state => normalizePreference(state.languagePreference));
+  const loaded = useAppStore(state => state.settingsLoaded);
   const [locale, setLocale] = useState(deviceLocale);
   useEffect(() => {
+    let disposed = false;
+    const refresh = () => {
+      setLocale(deviceLocale());
+      void nativeCrossBeam.getDeviceLocale().then(value => {
+        if (!disposed && value) setLocale(value);
+      }).catch(() => {});
+    };
+    refresh();
     const sub = AppState.addEventListener("change", state => {
-      if (state === "active") setLocale(deviceLocale());
+      if (state === "active") refresh();
     });
-    return () => sub.remove();
+    return () => { disposed = true; sub.remove(); };
   }, []);
+  useEffect(() => {
+    if (loaded) void nativeCrossBeam.setLanguagePreference(preference).catch(error => console.warn("[Language] Native preference sync failed", error));
+  }, [loaded, preference]);
   const language = preference === "system" ? resolveLanguage(locale) : preference;
+  return React.createElement(LanguageContext.Provider, { value: { preference, language } }, children);
+}
+export function useLanguage() {
+  const { preference, language } = useContext(LanguageContext);
   return { preference, language, rtl: isRtl(language), t: (source: string) => translate(language, source) };
 }

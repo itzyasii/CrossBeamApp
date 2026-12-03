@@ -52,11 +52,11 @@ export const LegalDocumentModal = ({
     >
       {language !== "en" && kind !== "about" && <Message message="The official legal document is provided in English." style={[S.body, { color: colors.textMuted }]} />}
       {sections.map((section) => (
-        <View key={section.title} style={S.section}>
-          <Text style={[S.sectionTitle, { color: colors.textPrimary }]}>
+        <View key={section.title} style={[S.section, kind !== "about" && S.englishSection]}>
+          <Text style={[S.sectionTitle, kind !== "about" && S.englishText, { color: colors.textPrimary }]}>
             {kind === "about" ? t(section.title) : section.title}
           </Text>
-          <Text style={[S.body, { color: colors.textSecondary }]}>
+          <Text style={[S.body, kind !== "about" && S.englishText, { color: colors.textSecondary }]}>
             {kind === "about" ? t(section.body) : section.body}
           </Text>
         </View>
@@ -85,6 +85,8 @@ const S = StyleSheet.create({
   document: { borderTopWidth: 1, paddingTop: 20, gap: 18 },
   documentTitle: { fontSize: Platform.isTV ? 28 : 21, fontWeight: "900" },
   section: { gap: 7 },
+  englishSection: { direction: "ltr" },
+  englishText: { textAlign: "left", writingDirection: "ltr" },
   sectionTitle: { fontSize: Platform.isTV ? 23 : 15, fontWeight: "900", letterSpacing: 0.4 },
   body: { fontSize: Platform.isTV ? 20 : 14, lineHeight: Platform.isTV ? 29 : 22, fontWeight: "500" },
 });

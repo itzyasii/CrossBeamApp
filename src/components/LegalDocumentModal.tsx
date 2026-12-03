@@ -1,7 +1,7 @@
 import React from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
 import { FileText, Info, ShieldCheck } from "lucide-react-native";
-import { LegalSection, LEGAL_LAST_UPDATED } from "@/constants/legal";
+import { LegalSection, LEGAL_LAST_UPDATED, PRIVACY_SECTIONS, TERMS_SECTIONS } from "@/constants/legal";
 import { useTheme } from "@/hooks/useTheme";
 import { AppModal } from "@/components/AppModal";
 
@@ -57,11 +57,30 @@ export const LegalDocumentModal = ({
           </Text>
         </View>
       ))}
+      {kind === "about" && [
+        { title: "Privacy Policy", sections: PRIVACY_SECTIONS },
+        { title: "Terms of Service", sections: TERMS_SECTIONS },
+      ].map((document) => (
+        <View key={document.title} style={[S.document, { borderTopColor: colors.borderStrong }]}>
+          <Text accessibilityRole="header" style={[S.documentTitle, { color: colors.textPrimary }]}>
+            {document.title}
+          </Text>
+          <Text style={[S.body, { color: colors.textMuted }]}>Last updated {LEGAL_LAST_UPDATED}</Text>
+          {document.sections.map((section) => (
+            <View key={section.title} style={S.section}>
+              <Text style={[S.sectionTitle, { color: colors.textPrimary }]}>{section.title}</Text>
+              <Text style={[S.body, { color: colors.textSecondary }]}>{section.body}</Text>
+            </View>
+          ))}
+        </View>
+      ))}
     </AppModal>
   );
 };
 
 const S = StyleSheet.create({
+  document: { borderTopWidth: 1, paddingTop: 20, gap: 18 },
+  documentTitle: { fontSize: Platform.isTV ? 28 : 21, fontWeight: "900" },
   section: { gap: 7 },
   sectionTitle: { fontSize: Platform.isTV ? 23 : 15, fontWeight: "900", letterSpacing: 0.4 },
   body: { fontSize: Platform.isTV ? 20 : 14, lineHeight: Platform.isTV ? 29 : 22, fontWeight: "500" },

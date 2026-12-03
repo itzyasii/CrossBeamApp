@@ -206,7 +206,7 @@ const DOCUMENT_SECTIONS = {
   terms: TERMS_SECTIONS,
 };
 
-export default function App() {
+export default function App({ launchSplashVisible = false }: { launchSplashVisible?: boolean } = {}) {
   const { colors, isDark } = useTheme();
   const { reduceMotion } = useMotion();
   const screenLoading = (label: string, fullScreen = false) => (
@@ -1081,7 +1081,7 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <GestureDetector gesture={mainSwipeGesture}>
         <View style={[S.root, { backgroundColor: colors.background }]}>
-          <StatusBar style={isDark ? "light" : "dark"} translucent />
+          {!launchSplashVisible && <StatusBar style={isDark ? "light" : "dark"} translucent />}
 
           {/* Top Handle for vertical swipe down */}
           <View style={S.gestureOverlay} pointerEvents="none" />

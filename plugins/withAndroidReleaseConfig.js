@@ -87,6 +87,8 @@ const withAndroidReleaseConfig = (config) => {
 
     const application = manifest.application?.[0];
     if (application?.$) {
+      application.$["android:icon"] = "@mipmap/crossbeam_launcher";
+      application.$["android:roundIcon"] = "@mipmap/crossbeam_launcher";
       application.$["android:allowBackup"] = "false";
       application.$["android:fullBackupContent"] = "false";
       application.$["android:requestLegacyExternalStorage"] = "false";

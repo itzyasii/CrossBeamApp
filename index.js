@@ -1,7 +1,8 @@
 import { registerRootComponent } from "expo";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import React, { useCallback, useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import App from "./App";
 import { AppLaunchSplash } from "./src/components/AppLaunchSplash";
@@ -36,7 +37,8 @@ function Root() {
         <View
           style={{ flex: 1, backgroundColor: "#0A0A0F" }}
         >
-          <App />
+          <App launchSplashVisible={showLaunchSplash} />
+          {!Platform.isTV && showLaunchSplash && <StatusBar hidden />}
           {showLaunchSplash && (
             <AppLaunchSplash
               shouldStart={playLaunchSplash}

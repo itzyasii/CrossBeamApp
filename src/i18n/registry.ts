@@ -193,22 +193,6 @@ export const LOCALE_REGISTRY = [
     "status": "preview"
   },
   {
-    "id": "pa-Arab",
-    "name": "پنجابی",
-    "englishName": "Punjabi (Shahmukhi)",
-    "region": "south-asia",
-    "rtl": true,
-    "status": "preview"
-  },
-  {
-    "id": "pa-Guru",
-    "name": "ਪੰਜਾਬੀ",
-    "englishName": "Punjabi (Gurmukhi)",
-    "region": "south-asia",
-    "rtl": false,
-    "status": "preview"
-  },
-  {
     "id": "ms",
     "name": "Bahasa Melayu",
     "englishName": "Malay",

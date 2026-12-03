@@ -548,7 +548,7 @@ export function HomeScreen({
           (!isAndroid || activeTransfers.length === 0) && (
             <GlassCard animate style={S.transferStatusCard} accentBorder>
               <Text style={[S.transferStatusText, { color: colors.accent }]}>
-                {transferStatus}
+                {t(transferStatus)}
               </Text>
             </GlassCard>
           )}
@@ -559,7 +559,7 @@ export function HomeScreen({
               accessibilityLiveRegion="polite"
               style={[S.transferErrorText, { color: colors.textPrimary }]}
             >
-              {transferError}
+              {t(transferError)}
             </Text>
           </GlassCard>
         )}
@@ -738,7 +738,7 @@ export function HomeScreen({
       {!isAndroid && activeTransfers.length > 0 && (
         <View style={S.section}>
           <Text style={[S.sectionTitle, { color: colors.textPrimary }]}>
-            Active transfers
+            {t("Active transfers")}
           </Text>
           {activeTransfers.map((job) => (
             <GlassCard key={job.id} style={S.jobCard}>
@@ -748,10 +748,10 @@ export function HomeScreen({
                   style={[S.jobName, { color: colors.textPrimary }]}
                   numberOfLines={1}
                 >
-                  {job.fileNames[0] || "Incoming files"}
+                  {job.fileNames[0] || t("Incoming files")}
                 </Text>
                 <Text style={[S.jobProgress, { color: colors.accent }]}>
-                  {transferPhaseLabel(job)}
+                  {t(transferPhaseLabel(job))}
                 </Text>
               </View>
               <Text style={{ color: colors.textSecondary }}>
@@ -779,7 +779,7 @@ export function HomeScreen({
               </View>
               {job.status !== "queued" && (
                 <FocusablePressable
-                  accessibilityLabel={`Cancel ${job.fileNames[0] || "transfer"}`}
+                  accessibilityLabel={job.fileNames[0] ? t("Cancel {filename}", { filename: job.fileNames[0] }) : t("Cancel transfer")}
                   onPress={() => onCancelTransfer(job.id)}
                   style={S.approvalBtn}
                 >

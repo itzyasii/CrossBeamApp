@@ -1,1 +1,6 @@
-Initial CrossBeam release with local file sharing, Android share-sheet support, QR pairing, resumable transfers, transfer approvals, and Android TV receiver mode.
+• Direct offline file sharing between Android phones, tablets and TVs.
+• QR pairing, saved devices and transfer approvals.
+• Dedicated Google TV / Android TV interface with optional Always Ready background receiving and boot recovery.
+• Searchable history, file opening and eligible transfer retries.
+• Language selection, light/dark themes and device profiles.
+• Quick-access shortcuts, widgets and improved navigation.

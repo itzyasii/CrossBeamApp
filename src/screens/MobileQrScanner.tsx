@@ -1,3 +1,4 @@
+import { Message } from "@/i18n/Message";
 import { layoutDirection, LTR_LAYOUT } from "@/i18n/rtl";
 import { useLanguage } from "@/i18n/useLanguage";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -208,7 +209,7 @@ function ScannerSession({
         {phase === "preview" && (
           <CameraView
             facing="back"
-            style={StyleSheet.absoluteFill}
+            style={[StyleSheet.absoluteFill, LTR_LAYOUT]}
             barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
             onCameraReady={() => {
               if (current()) setReady(true);
@@ -226,11 +227,9 @@ function ScannerSession({
           edges={["top", "left", "right"]}
           style={{ backgroundColor: colors.background }}
         >
-          <View style={styles.header}>
+          <View style={[styles.header, LTR_LAYOUT]}>
             <CrossBeamLogo size={32} animate={false} />
-            <Text style={[styles.title, { color: colors.textPrimary }]}>
-              {t(phase === "confirm" ? "Confirm device" : "Scan a device")}
-            </Text>
+            <Message style={[styles.title, { color: colors.textPrimary }]} message={phase === "confirm" ? "Confirm device" : "Scan a device"} />
             <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel={t("Close scanner")}
@@ -261,7 +260,7 @@ function ScannerSession({
               {phase === "confirm" && candidate && (
                 <View style={styles.details}>
                   <CrossBeamActivity size={54} active repeat={false} />
-                  <Text accessibilityRole="header" style={styles.deviceName}>
+                  <Text accessibilityRole="header" style={[styles.deviceName, LTR_LAYOUT]}>
                     {candidate.name}
                   </Text>
                   <Text style={styles.hint}>
@@ -274,6 +273,7 @@ function ScannerSession({
                   <Text
                     style={[
                       styles.message,
+                      { writingDirection: rtl ? "rtl" : "ltr", direction: "ltr" },
                       phase === "error" && styles.errorText,
                     ]}
                   >
@@ -282,12 +282,10 @@ function ScannerSession({
                 </MotionView>
               </View>
               {phase === "preview" && ready && (
-                <Text style={styles.hint}>
-                  {t("Use the same local network on both devices.")}
-                </Text>
+                <Message style={styles.hint} message="Use the same local network on both devices." />
               )}
               {phase === "confirm" && (
-                <View style={styles.confirmActions}>
+                <View style={[styles.confirmActions, LTR_LAYOUT]}>
                   <FocusablePressable
                     accessibilityRole="button"
                     accessibilityLabel={t("Cancel QR send")}
@@ -383,9 +381,10 @@ const styles = StyleSheet.create({
     color: "white",
     textAlign: "center",
     fontSize: 16,
+    lineHeight: 26,
     fontWeight: "600",
   },
-  hint: { color: darkColors.textSecondary, textAlign: "center", fontSize: 14 },
+  hint: { color: darkColors.textSecondary, textAlign: "center", fontSize: 14, lineHeight: 23 },
   details: { alignItems: "center", gap: 4, maxWidth: "100%" },
   deviceName: {
     color: darkColors.textPrimary,
@@ -400,7 +399,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cancel: { minHeight: 48, justifyContent: "center", paddingHorizontal: 16 },
-  cancelText: { color: darkColors.textPrimary, fontWeight: "600" },
+  cancelText: { color: darkColors.textPrimary, fontWeight: "600", textAlign: "center", lineHeight: 24 },
   action: {
     justifyContent: "center",
     minHeight: 48,
@@ -410,6 +409,8 @@ const styles = StyleSheet.create({
   },
   actionText: {
     color: darkColors.textInverse,
+    textAlign: "center",
+    lineHeight: 26,
     fontWeight: "700",
     fontSize: 16,
   },

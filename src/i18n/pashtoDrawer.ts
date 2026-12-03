@@ -1,0 +1,27 @@
+/** Pashto Drawer copy. */
+export const PASHTO_DRAWER: Readonly<Record<string, string>> = {
+  "Nearby and saved devices": "نږدې او خوندي وسیلې",
+  "Remembered devices": "خوندي وسیلې",
+  "Send and receive": "فایلونه ولېږئ او ترلاسه کړئ",
+  "Past transfers": "پخواني لېږدونه",
+  "Preferences": "غوره توبونه",
+  "Finding devices": "وسیلې لټول کېږي",
+  "Not looking": "لټون بند دی",
+  "Report a bug": "د ستونزې راپور ورکړئ",
+  "Send feedback by email": "د برېښنالیک له لارې نظر ولېږئ",
+  "AT A GLANCE": "په یوه کتنه کې",
+  "NEARBY": "نږدې وسیلې",
+  "SENDING": "روان لېږد",
+  "About": "د اپلېکېشن په اړه",
+  "Privacy": "محرمیت",
+  "Terms": "شرایط",
+  "Light Mode": "روښانه حالت",
+  "Dark Mode": "تیاره حالت",
+  "Version {version}": "نسخه {version}",
+  "HOME": "کور",
+  "DEVICES": "وسیلې",
+  "HISTORY": "مخینه",
+  "SETTINGS": "امستنې",
+  "SAVED": "خوندي وسیلې",
+  "FIND": "لټون"
+};

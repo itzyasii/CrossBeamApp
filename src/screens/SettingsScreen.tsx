@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Switch,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import {
@@ -113,6 +114,9 @@ export const SettingsScreen = ({
   const { colors, themePreference } = useTheme();
   const alwaysReady = useAlwaysReady();
   const { preference, t } = useLanguage();
+  const [languageExpanded, setLanguageExpanded] = useState(false);
+  const [languageQuery, setLanguageQuery] = useState("");
+  const [savingLanguage, setSavingLanguage] = useState(false);
   const setLanguagePreference = useAppStore(state => state.setLanguagePreference);
   const {
     setThemePreference,
@@ -584,19 +588,59 @@ export const SettingsScreen = ({
       <View style={S.section}>
         <Message style={[S.sectionLabel, { color: colors.textMuted }]} message="Language" />
         <GlassCard padding={SPACING.md}>
-          <Message style={[S.settingDescription, { color: colors.textSecondary }]} message="Choose your app language." />
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-            {LANGUAGES.map(item => (
-              <FocusablePressable key={item.id}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: preference === item.id }}
-                onPress={() => void setLanguagePreference(item.id).catch(() => Alert.alert("Could not save language", "Please try again."))}
-                style={[S.themeOption, { flex: 0, minHeight: Platform.isTV ? 54 : 44, paddingHorizontal: 16, backgroundColor: preference === item.id ? colors.accent : colors.surfaceHover }]}
-              >
-                <Text style={{ fontSize: Platform.isTV ? 19 : 16, color: preference === item.id ? "#FFFFFF" : colors.textPrimary }}>{item.id === "system" ? t(item.name) : item.name}</Text>
-              </FocusablePressable>
-            ))}
-          </View>
+          <FocusablePressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: languageExpanded }}
+            accessibilityLabel={t("Language")}
+            onPress={() => { setLanguageExpanded(value => !value); setLanguageQuery(""); }}
+            style={{ minHeight: Platform.isTV ? 64 : 52, flexDirection: "row", alignItems: "center", gap: 12 }}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={[S.settingTitle, { color: colors.textPrimary }]}>{preference === "system" ? t("System language") : LANGUAGES.find(item => item.id === preference)?.name}</Text>
+              <Message style={[S.settingDescription, { color: colors.textSecondary }]} message="Choose your app language." />
+            </View>
+            <ChevronDown size={22} color={colors.textSecondary} style={{ transform: [{ rotate: languageExpanded ? "180deg" : "0deg" }] }} />
+          </FocusablePressable>
+          {languageExpanded && (
+            <View style={{ gap: 8, marginTop: 12 }}>
+              {!Platform.isTV && (
+                <TextInput
+                  accessibilityLabel={t("Search languages")}
+                  placeholder={t("Search languages")}
+                  placeholderTextColor={colors.textMuted}
+                  value={languageQuery}
+                  onChangeText={setLanguageQuery}
+                  autoCorrect={false}
+                  style={{ minHeight: 48, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 12, color: colors.textPrimary }}
+                />
+              )}
+              {LANGUAGES.filter(item => [item.name, item.englishName, item.id, item.id === "system" ? t(item.name) : ""].some(value => value.toLowerCase().includes(languageQuery.trim().toLowerCase()))).map(item => (
+                <FocusablePressable key={item.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: preference === item.id, disabled: savingLanguage }}
+                  disabled={savingLanguage}
+                  onPress={async () => {
+                    setSavingLanguage(true);
+                    try {
+                      await setLanguagePreference(item.id);
+                    } catch {
+                      Alert.alert(t("Could not save language"), t("Try again"));
+                    } finally {
+                      setSavingLanguage(false);
+                    }
+                  }}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: Platform.isTV ? 66 : 54, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, backgroundColor: colors.surfaceHover, borderWidth: 1, borderColor: preference === item.id ? colors.accent : colors.borderStrong }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: Platform.isTV ? 19 : 16, color: colors.textPrimary }}>{item.id === "system" ? t(item.name) : item.name}</Text>
+                    {item.id !== "system" && item.englishName !== item.name && <Text style={{ color: colors.textSecondary }}>{item.englishName}</Text>}
+                  </View>
+                  {preference === item.id && <Text accessibilityElementsHidden importantForAccessibility="no" style={{ color: colors.accent, fontSize: 22 }}>✓</Text>}
+                </FocusablePressable>
+              ))}
+              {languageQuery.trim() !== "" && !LANGUAGES.some(item => [item.name, item.englishName, item.id, item.id === "system" ? t(item.name) : ""].some(value => value.toLowerCase().includes(languageQuery.trim().toLowerCase()))) && <Message message="No languages found" style={{ color: colors.textSecondary }} />}
+            </View>
+          )}
         </GlassCard>
       </View>
 

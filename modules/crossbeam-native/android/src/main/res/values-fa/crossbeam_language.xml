@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cb_lang_ready">همیشه آماده</string>
+    <string name="cb_lang_available">در دسترس دستگاه‌های نزدیک</string>
+    <string name="cb_lang_receiving">در حال دریافت فایل‌ها</string>
+    <string name="cb_lang_received">فایل‌ها دریافت شدند</string>
+    <string name="cb_lang_history">برای مشاهده تاریخچه، کراس‌بیم را باز کنید</string>
+    <string name="cb_lang_incoming">درخواست دریافت فایل</string>
+    <string name="cb_lang_waiting">در انتظار تأیید</string>
+    <string name="cb_lang_accept">پذیرش</string>
+    <string name="cb_lang_decline">رد کردن</string>
+    <string name="cb_lang_reject">رد کردن</string>
+    <string name="cb_lang_nearby">دستگاه نزدیک</string>
+    <string name="cb_lang_results">نتایج انتقال</string>
+    <string name="cb_lang_failed">انتقال ناموفق</string>
+    <string name="cb_lang_cancelled">انتقال لغو شد</string>
+    <plurals name="cb_lang_files">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+    <plurals name="cb_lang_more">
+        <item quantity="one">%d more</item>
+        <item quantity="other">%d more</item>
+    </plurals>
+    <plurals name="cb_lang_files">
+        <item quantity="one">%d فایل</item>
+        <item quantity="other">%d فایل</item>
+    </plurals>
+    <plurals name="cb_lang_more">
+        <item quantity="one">%d مورد دیگر</item>
+        <item quantity="other">%d مورد دیگر</item>
+    </plurals>
+</resources>

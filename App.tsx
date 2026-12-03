@@ -249,6 +249,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
   const { authenticate, isAuthenticating } = useBiometrics();
   const [sessionUnlocked, setSessionUnlocked] = useState(false);
   const isLocked = !sessionUnlocked;
+  const startupAuthAttempted = useRef(false);
   const unlock = useCallback(async () => {
     if (await authenticate()) setSessionUnlocked(true);
   }, [authenticate]);
@@ -633,6 +634,8 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
   }, [activeTransferExists]);
 
   useEffect(() => {
+    // Do not change system bars while the OS authentication dialog owns focus.
+    if (launchSplashVisible || isLocked) return;
     let disposed = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const apply = async (attempt = 0) => {
@@ -656,16 +659,32 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
     });
     void apply();
     return () => { disposed = true; clearTimeout(timer); subscription.remove(); };
-  }, [colors.background]);
+  }, [colors.background, launchSplashVisible, isLocked]);
 
   useEffect(() => {
     if (!settingsLoaded || sessionUnlocked) return;
-    if (biometricLockEnabled) {
-      void unlock();
-    } else {
+    if (!biometricLockEnabled) {
       setSessionUnlocked(true);
+      return;
     }
-  }, [settingsLoaded, sessionUnlocked, biometricLockEnabled, unlock]);
+    // The root animated splash must finish before presenting native credentials.
+    // Wait for foreground focus, then attempt exactly once per launch.
+    if (launchSplashVisible || startupAuthAttempted.current) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let disposed = false;
+    const schedule = () => {
+      clearTimeout(timer);
+      if (disposed || startupAuthAttempted.current || AppState.currentState !== "active") return;
+      timer = setTimeout(() => {
+        if (disposed || startupAuthAttempted.current || AppState.currentState !== "active") return;
+        startupAuthAttempted.current = true;
+        void unlock();
+      }, 350);
+    };
+    const subscription = AppState.addEventListener("change", schedule);
+    schedule();
+    return () => { disposed = true; clearTimeout(timer); subscription.remove(); };
+  }, [settingsLoaded, sessionUnlocked, biometricLockEnabled, launchSplashVisible, unlock]);
 
   const searchNearby = useCallback(
     async (requestAccess: boolean) => {
@@ -1084,7 +1103,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
   if (isLocked) {
     if (!biometricLockEnabled) return screenLoading("Opening CrossBeam…", true);
 
-    return <AppLockScreen busy={isAuthenticating} onUnlock={() => void unlock()} />;
+    return <AppLockScreen busy={isAuthenticating} onUnlock={() => { startupAuthAttempted.current = true; void unlock(); }} />;
   }
 
   if (!profileSetupComplete) return <OnboardingScreen />;

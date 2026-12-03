@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n/useLanguage";
 import { Message } from "@/i18n/Message";
 import React from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
@@ -32,6 +33,7 @@ export const LegalDocumentModal = ({
   inline = false,
 }: Props) => {
   const { colors } = useTheme();
+  const { t, language } = useLanguage();
   const { title, Icon } = DOCUMENT_HEADERS[kind];
 
   return (
@@ -39,22 +41,23 @@ export const LegalDocumentModal = ({
       visible={visible}
       inline={inline}
       onClose={onClose}
-      title={title}
+      title={t(title)}
       icon={Icon}
       subtitle={
         kind === "about"
-          ? `Version ${version}`
-          : `Last updated ${LEGAL_LAST_UPDATED}`
+          ? t("Version {version}", { version })
+          : t("Last updated {date}", { date: LEGAL_LAST_UPDATED })
       }
       contentKey={kind}
     >
+      {language !== "en" && kind !== "about" && <Message message="The official legal document is provided in English." style={[S.body, { color: colors.textMuted }]} />}
       {sections.map((section) => (
         <View key={section.title} style={S.section}>
           <Text style={[S.sectionTitle, { color: colors.textPrimary }]}>
-            {section.title}
+            {kind === "about" ? t(section.title) : section.title}
           </Text>
           <Text style={[S.body, { color: colors.textSecondary }]}>
-            {section.body}
+            {kind === "about" ? t(section.body) : section.body}
           </Text>
         </View>
       ))}
@@ -64,7 +67,8 @@ export const LegalDocumentModal = ({
       ].map((document) => (
         <View key={document.title} style={[S.document, { borderTopColor: colors.borderStrong }]}>
           <Message accessibilityRole="header" style={[S.documentTitle, { color: colors.textPrimary }]} message={document.title} />
-          <Text style={[S.body, { color: colors.textMuted }]}>Last updated {LEGAL_LAST_UPDATED}</Text>
+          <Text style={[S.body, { color: colors.textMuted }]}>{t("Last updated {date}", { date: LEGAL_LAST_UPDATED })}</Text>
+          {language !== "en" && <Message message="The official legal document is provided in English." style={[S.body, { color: colors.textMuted }]} />}
           {document.sections.map((section) => (
             <View key={section.title} style={S.section}>
               <Text style={[S.sectionTitle, { color: colors.textPrimary }]}>{section.title}</Text>

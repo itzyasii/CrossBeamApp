@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n/useLanguage";
 import { Message } from "@/i18n/Message";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
@@ -69,6 +70,7 @@ export const DevicePairingCode = ({
   hidden?: boolean;
 }) => {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const [qrData, setQrData] = useState<string | null>(null);
   const [qrGeneration, setQrGeneration] = useState(0);
   const qrExpiresLocally = useRef(0);
@@ -212,7 +214,7 @@ export const DevicePairingCode = ({
         >
           <View style={S.mobileHeader}>
             <FocusablePressable
-              accessibilityLabel="Back"
+              accessibilityLabel={t("Back")}
               onPress={onBack}
               style={S.mobileBack}
             >

@@ -3,6 +3,7 @@ import { DICTIONARIES } from "./dictionaries";
 import { EXPANSION } from "./expansion";
 import { URDU_SETTINGS } from "./urduSettings";
 import { URDU_DEVICES } from "./urduDevices";
+import { URDU_DRAWER } from "./urduDrawer";
 import { FILE_PLURALS, QUANTITY_PLURALS } from "./plurals";
 
 export type Language = typeof LOCALE_REGISTRY[number]["id"];
@@ -34,7 +35,7 @@ export function translate(language: Language, source: string): string {
   if (language === "en") return source;
   const dictionary = EXPANSION[language] ?? DICTIONARIES[language] ?? (language === "es-ES" || language === "es-419" ? DICTIONARIES.es : undefined);
   if (!dictionary) return source;
-  const lookup = (key: string) => language === "ur" && Object.prototype.hasOwnProperty.call(URDU_DEVICES, key) ? URDU_DEVICES[key] : language === "ur" && Object.prototype.hasOwnProperty.call(URDU_SETTINGS, key) ? URDU_SETTINGS[key] : Object.prototype.hasOwnProperty.call(dictionary, key) ? dictionary[key] : undefined;
+  const lookup = (key: string) => language === "ur" && Object.prototype.hasOwnProperty.call(URDU_DRAWER, key) ? URDU_DRAWER[key] : language === "ur" && Object.prototype.hasOwnProperty.call(URDU_DEVICES, key) ? URDU_DEVICES[key] : language === "ur" && Object.prototype.hasOwnProperty.call(URDU_SETTINGS, key) ? URDU_SETTINGS[key] : Object.prototype.hasOwnProperty.call(dictionary, key) ? dictionary[key] : undefined;
   const alternate = source === source.toUpperCase() ? source.charAt(0) + source.slice(1).toLowerCase() : source;
   return lookup(source) ?? lookup(alternate) ?? source;
 }

@@ -1774,11 +1774,9 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                   { backgroundColor: colors.backgroundElevated },
                 ]}
               >
-                <View style={S.modalHeader}>
+                <View style={[S.modalHeader, LTR_LAYOUT]}>
                   <Smartphone size={24} color={colors.accent} />
-                  <Text style={[S.modalTitle, { color: colors.textPrimary }]}>
-                    {tr("Choose a device")}
-                  </Text>
+                  <Message style={[S.modalTitle, { color: colors.textPrimary }]} message={"Choose a device"} />
                   <FocusablePressable
                     accessibilityLabel={tr("Close device picker")}
                     onPress={closeDevicePicker}
@@ -1793,25 +1791,26 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                     style={{
                       color: colors.textSecondary,
                       marginBottom: SPACING.sm,
+                      direction: "ltr",
+                      textAlign: rtl ? "right" : "left",
+                      writingDirection: pickerFiles.length === 1 ? "auto" : rtl ? "rtl" : "ltr",
                     }}
                   >
                     {pickerFiles.length === 1
                       ? pickerFiles[0].name
-                      : tr("{count} files to send", { count: pickerFiles.length })}
+                      : trCount("{count} files to send", pickerFiles.length, {}, "{count} file to send")}
                   </Text>
                 )}
                 <ScrollView contentContainerStyle={S.devicePickerList}>
                   {ANDROID_NAVIGATION && (
                     <>
                       {pickerDevices.length === 0 && (
-                        <Text style={{ color: colors.textSecondary }}>
-                          {tr(isRefreshing
+                        <Message style={{ color: colors.textSecondary, fontSize: 14, lineHeight: 24, alignSelf: "stretch" }} message={isRefreshing
                             ? "Keep CrossBeam open on both devices."
                             : nearbyAccessMissing
                               ? "Allow nearby access or scan a QR code."
                               : (discoveryError ??
-                                "Open CrossBeam on the other device and tap Receive."))}
-                        </Text>
+                                "Open CrossBeam on the other device and tap Receive.")} />
                       )}
                       {!Platform.isTV && (
                         <FocusablePressable
@@ -1823,9 +1822,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                           style={S.devicePickerItem}
                         >
                           <ScanLine size={20} color={colors.accent} />
-                          <Text style={{ color: colors.textPrimary }}>
-                            {tr("Scan QR")}
-                          </Text>
+                          <Message style={{ color: colors.textPrimary, flexShrink: 1, fontSize: 15, lineHeight: 24 }} message={"Scan QR"} />
                         </FocusablePressable>
                       )}
                       {(pickerDevices.length === 0 || isRefreshing) && (
@@ -1835,13 +1832,11 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                           style={S.devicePickerItem}
                         >
                           {isRefreshing && <CrossBeamActivity size={24} />}
-                          <Text style={{ color: colors.textPrimary }}>
-                            {tr(isRefreshing
+                          <Message style={{ color: colors.textPrimary }} message={isRefreshing
                               ? "Searching…"
                               : nearbyAccessMissing
                                 ? "Allow nearby access"
-                                : "Search again")}
-                          </Text>
+                                : "Search again"} />
                         </FocusablePressable>
                       )}
                       {nearbyAccessMissing && (
@@ -1851,9 +1846,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                           }}
                           style={S.devicePickerItem}
                         >
-                          <Text style={{ color: colors.textPrimary }}>
-                            {tr("Open Android settings")}
-                          </Text>
+                          <Message style={{ color: colors.textPrimary }} message={"Open Android settings"} />
                         </FocusablePressable>
                       )}
                     </>
@@ -1880,29 +1873,27 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         },
                       ]}
                     >
-                      <View style={{ flex: 1 }}>
+                      <View style={{ flex: 1, minWidth: 0 }}>
                         <Text
                           style={[
                             S.devicePickerName,
-                            { color: colors.textPrimary },
+                            { color: colors.textPrimary, direction: "ltr", textAlign: rtl ? "right" : "left", writingDirection: "auto" },
                           ]}
                           numberOfLines={1}
                         >
                           {device.name}
                         </Text>
-                        <Text
+                        <Message
                           style={[
                             S.devicePickerMeta,
                             { color: colors.textSecondary },
                           ]}
-                        >
-                          {tr(ANDROID_NAVIGATION
+                         message={ANDROID_NAVIGATION
                             ? deviceReadinessLabel(device)
                             : (device.statusMessage ??
                               (device.isTransferReady
                                 ? "Ready to share"
-                                : "Nearby")))}
-                        </Text>
+                                : "Nearby"))} />
                       </View>
                       <ChevronRight size={18} color={colors.accent} style={directionalIcon(rtl)} />
                     </FocusablePressable>
@@ -2554,6 +2545,7 @@ const S = StyleSheet.create({
   devicePickerList: { gap: 10 },
   devicePickerItem: {
     minHeight: 62,
+    paddingVertical: 10,
     borderWidth: 1,
     borderRadius: 14,
     paddingHorizontal: 14,
@@ -2561,10 +2553,12 @@ const S = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
-  devicePickerName: { fontSize: 15, fontWeight: "900" },
+  devicePickerName: { alignSelf: "stretch", fontSize: 15, fontWeight: "700", lineHeight: 24 },
   devicePickerMeta: {
-    fontSize: 12,
-    fontWeight: "700",
+    alignSelf: "stretch",
+    fontSize: 13,
+    lineHeight: 22,
+    fontWeight: "600",
     marginTop: 4,
     textTransform: "capitalize",
   },

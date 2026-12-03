@@ -83,12 +83,8 @@ const SettingRow = ({
         <Icon size={18} color={colors.accent} strokeWidth={2.4} />
       </View>
       <View style={S.settingCopy}>
-        <Text style={[S.settingTitle, { color: colors.textPrimary }]}>
-          {t(title)}
-        </Text>
-        <Text style={[S.settingDescription, { color: colors.textSecondary }]}>
-          {t(description)}
-        </Text>
+        <Message style={[S.settingTitle, { color: colors.textPrimary }]} message={title} />
+        <Message style={[S.settingDescription, { color: colors.textSecondary }]} message={description} />
       </View>
       <View
         pointerEvents="none"
@@ -234,7 +230,7 @@ export const SettingsScreen = ({
         );
         return;
       }
-      if (!(await authenticate("Enable App lock"))) return;
+      if (!(await authenticate(t("Enable App lock")))) return;
     }
     await setBiometricLock(enabled);
   };
@@ -248,9 +244,7 @@ export const SettingsScreen = ({
 
   const alwaysReadySection = (Platform.isTV && (
         <View style={S.section}>
-          <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
-            ALWAYS READY
-          </Text>
+          <Message style={[S.sectionLabel, { color: colors.textMuted }]} message="ALWAYS READY" />
           <GlassCard accentBorder padding={0}>
             <SettingRow
               icon={Wifi}
@@ -260,7 +254,7 @@ export const SettingsScreen = ({
               disabled={alwaysReady.busy}
               onValueChange={(value) => void alwaysReady.change(value)}
             />
-            <Text
+            <Message
               style={[
                 S.settingDescription,
                 {
@@ -271,13 +265,11 @@ export const SettingsScreen = ({
                   paddingBottom: SPACING.md,
                 },
               ]}
-            >
-              {alwaysReady.running
+             message={alwaysReady.running
                 ? "Background receiver active"
                 : alwaysReady.enabled
                   ? "Receiver not running. Toggle off and on to retry."
-                  : "Background receiver off"}
-            </Text>
+                  : "Background receiver off"} />
             <View style={[S.divider, { backgroundColor: colors.border }]} />
             <SettingRow
               icon={Monitor}
@@ -308,12 +300,8 @@ export const SettingsScreen = ({
             <ShieldCheck size={30} color={colors.accent} strokeWidth={2.2} />
           </View>
           <View style={S.nodeCopy}>
-            <Text style={[S.nodeTitle, { color: colors.textPrimary }]}>
-              {Platform.isTV ? "This TV" : "This Device"}
-            </Text>
-            <Text style={[S.nodeMeta, { color: colors.textSecondary }]}>
-              Files stay between your devices
-            </Text>
+            <Message style={[S.nodeTitle, { color: colors.textPrimary }]} message={Platform.isTV ? "This TV" : "This Device"} />
+            <Message style={[S.nodeMeta, { color: colors.textSecondary }]} message="Files stay between your devices" />
           </View>
           <View
             style={[
@@ -324,16 +312,14 @@ export const SettingsScreen = ({
               },
             ]}
           >
-            <Text style={[S.statusText, { color: colors.success }]}>LOCAL</Text>
+            <Message style={[S.statusText, { color: colors.success }]} message="LOCAL" />
           </View>
         </View>
       </GlassCard>);
 
   const receivingSection = (Platform.isTV && (
         <View style={S.section}>
-          <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
-            TV RECEIVING
-          </Text>
+          <Message style={[S.sectionLabel, { color: colors.textMuted }]} message="TV RECEIVING" />
           <GlassCard padding={0}>
             <SettingRow
               icon={Monitor}
@@ -366,14 +352,10 @@ export const SettingsScreen = ({
             />
             <View style={[S.divider, { backgroundColor: colors.border }]} />
             <View style={{ padding: SPACING.lg, gap: SPACING.sm }}>
-              <Text style={[S.settingTitle, { color: colors.textPrimary }]}>
-                Recent receipt timeout
-              </Text>
-              <Text
+              <Message style={[S.settingTitle, { color: colors.textPrimary }]} message="Recent receipt timeout" />
+              <Message
                 style={[S.settingDescription, { color: colors.textSecondary }]}
-              >
-                How long newly received files stay visible on Home.
-              </Text>
+               message="How long newly received files stay visible on Home." />
               <View style={S.themeToggleContainer}>
                 {([5, 10, 15, 30] as const).map((seconds) => {
                   const selected = tvReceiptTimeout === seconds;
@@ -420,8 +402,8 @@ export const SettingsScreen = ({
                   .openReceivedDirectory("")
                   .catch(() =>
                     Alert.alert(
-                      "Folder unavailable",
-                      "Use a file manager to open Download/CrossBeam, or open individual files from History.",
+                      t("Folder unavailable"),
+                      t("Use a file manager to open Download/CrossBeam, or open individual files from History."),
                     ),
                   )
               }
@@ -432,17 +414,13 @@ export const SettingsScreen = ({
                 <FolderOpen size={18} color={colors.accent} />
               </View>
               <View style={S.settingCopy}>
-                <Text style={[S.settingTitle, { color: colors.textPrimary }]}>
-                  Received files folder
-                </Text>
+                <Message style={[S.settingTitle, { color: colors.textPrimary }]} message="Received files folder" />
                 <Text
                   style={[
                     S.settingDescription,
                     { color: colors.textSecondary },
                   ]}
-                >
-                  Download/CrossBeam
-                </Text>
+                 >Download/CrossBeam</Text>
               </View>
               <Message style={{ color: colors.accent, fontWeight: "800" }} message="Open" />
             </FocusablePressable>
@@ -451,9 +429,7 @@ export const SettingsScreen = ({
       ));
 
   const profileSection = (<View style={S.section}>
-        <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
-          {Platform.isTV ? "TV IDENTITY" : "YOUR PROFILE"}
-        </Text>
+        <Message style={[S.sectionLabel, { color: colors.textMuted }]} message={Platform.isTV ? "TV IDENTITY" : "YOUR PROFILE"} />
         <GlassCard padding={SPACING.lg}>
           <ProfileEditor
             name={profileNameDraft}
@@ -470,22 +446,18 @@ export const SettingsScreen = ({
             onPress={handleSaveProfile}
             style={[S.saveProfileButton, { backgroundColor: colors.accent }]}
           >
-            <Text style={S.saveProfileText}>
-              {savingProfile
+            <Message style={S.saveProfileText} message={savingProfile
                 ? "Saving…"
                 : Platform.isTV
                   ? "Save TV profile"
-                  : "Save profile"}
-            </Text>
+                  : "Save profile"} />
           </FocusablePressable>
         </GlassCard>
       </View>);
 
   const diagnosticsSection = (diagnostics && (
         <View style={S.section}>
-          <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
-            {Platform.OS === "android" ? "HELP" : "STATUS"}
-          </Text>
+          <Message style={[S.sectionLabel, { color: colors.textMuted }]} message={Platform.OS === "android" ? "HELP" : "STATUS"} />
           <GlassCard padding={SPACING.md}>
             {Platform.OS === "android" && (
               <FocusablePressable
@@ -496,9 +468,7 @@ export const SettingsScreen = ({
                   { padding: SPACING.md, justifyContent: "space-between" },
                 ]}
               >
-                <Text style={[S.settingTitle, { color: colors.textPrimary }]}>
-                  Connection diagnostics
-                </Text>
+                <Message style={[S.settingTitle, { color: colors.textPrimary }]} message="Connection diagnostics" />
                 <ChevronDown size={18} color={colors.accent} />
               </FocusablePressable>
             )}
@@ -512,17 +482,17 @@ export const SettingsScreen = ({
                     },
                     {
                       label: "Nearby sharing",
-                      value: diagnostics.nativeAvailable
+                      value: t(diagnostics.nativeAvailable
                         ? Platform.OS === "android"
                           ? "Available"
                           : "Ready"
-                        : "Not available",
+                        : "Not available"),
                     },
                     {
                       label: "Wi-Fi",
-                      value: diagnostics.isWifiConnected
+                      value: t(diagnostics.isWifiConnected
                         ? "Connected"
-                        : "Inactive",
+                        : "Inactive"),
                     },
                     {
                       label: "Space available",
@@ -543,11 +513,9 @@ export const SettingsScreen = ({
                         />
                       </View>
                       <View style={S.settingCopy}>
-                        <Text
+                        <Message
                           style={[S.footerLabel, { color: colors.textMuted }]}
-                        >
-                          {item.label}
-                        </Text>
+                         message={item.label} />
                         <Text
                           style={[
                             S.settingTitle,
@@ -594,11 +562,9 @@ export const SettingsScreen = ({
             </View>
             <View style={S.settingCopy}>
               <Message style={[S.settingTitle, { color: colors.textPrimary }]} message="Theme" />
-              <Text
+              <Message
                 style={[S.settingDescription, { color: colors.textSecondary }]}
-              >
-                Light, dark or follow system.
-              </Text>
+               message="Light, dark or follow system." />
             </View>
           </View>
           <View style={S.themeToggleContainer}>
@@ -643,9 +609,7 @@ export const SettingsScreen = ({
       </View>);
 
   const alertsSection = (<View style={S.section}>
-        <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
-          {Platform.isTV ? "ALERTS & REMOTE SOUNDS" : "SOUND & VIBRATION"}
-        </Text>
+        <Message style={[S.sectionLabel, { color: colors.textMuted }]} message={Platform.isTV ? "ALERTS & REMOTE SOUNDS" : "SOUND & VIBRATION"} />
         <GlassCard padding={0}>
           <SettingRow
             icon={Bell}
@@ -717,9 +681,7 @@ export const SettingsScreen = ({
       </View>);
 
   const transfersSection = (<View style={S.section}>
-        <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
-          TRANSFERS
-        </Text>
+        <Message style={[S.sectionLabel, { color: colors.textMuted }]} message="TRANSFERS" />
         <GlassCard padding={0}>
           <View style={S.settingRow}>
             <View
@@ -729,13 +691,9 @@ export const SettingsScreen = ({
             </View>
             <View style={S.settingCopy}>
               <Message style={[S.settingTitle, { color: colors.textPrimary }]} message="Trusted senders" />
-              <Text
+              <Message
                 style={[S.settingDescription, { color: colors.textSecondary }]}
-              >
-                On Android, choose Accept &amp; always allow on a verified
-                incoming transfer. Remove the sender from Saved devices to
-                revoke automatic receiving.
-              </Text>
+               message="On Android, choose Accept & always allow on a verified incoming transfer. Remove the sender from Saved devices to revoke automatic receiving." />
             </View>
           </View>
           <View style={[S.divider, { backgroundColor: colors.border }]} />
@@ -752,9 +710,7 @@ export const SettingsScreen = ({
       </View>);
 
   const securitySection = (<View style={S.section}>
-        <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
-          PRIVACY & SECURITY
-        </Text>
+        <Message style={[S.sectionLabel, { color: colors.textMuted }]} message="PRIVACY & SECURITY" />
         <GlassCard padding={0}>
           {!Platform.isTV && (
             <>
@@ -786,17 +742,13 @@ export const SettingsScreen = ({
                 <ShieldCheck size={18} color={colors.success} />
               </View>
               <View style={S.settingCopy}>
-                <Text style={[S.settingTitle, { color: colors.textPrimary }]}>
-                  File integrity checks
-                </Text>
-                <Text
+                <Message style={[S.settingTitle, { color: colors.textPrimary }]} message="File integrity checks" />
+                <Message
                   style={[
                     S.settingDescription,
                     { color: colors.textSecondary },
                   ]}
-                >
-                  Always on. CrossBeam verifies received files.
-                </Text>
+                 message="Always on. CrossBeam verifies received files." />
               </View>
             </View>
           ) : (
@@ -813,9 +765,7 @@ export const SettingsScreen = ({
       </View>);
 
   const privacySection = (<View style={S.section}>
-        <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
-          YOUR PRIVACY
-        </Text>
+        <Message style={[S.sectionLabel, { color: colors.textMuted }]} message="YOUR PRIVACY" />
         <GlassCard padding={0}>
           {[
             "Your files aren't uploaded to CrossBeam.",
@@ -829,9 +779,7 @@ export const SettingsScreen = ({
               >
                 <Eye size={17} color={colors.success} strokeWidth={2.4} />
               </View>
-              <Text style={[S.auditText, { color: colors.textSecondary }]}>
-                {line}
-              </Text>
+              <Message style={[S.auditText, { color: colors.textSecondary }]} message={line} />
             </View>
           ))}
         </GlassCard>
@@ -843,32 +791,24 @@ export const SettingsScreen = ({
             <Database size={18} color={colors.warning} strokeWidth={2.4} />
           </View>
           <View style={S.settingCopy}>
-            <Text style={[S.settingTitle, { color: colors.textPrimary }]}>
-              App data
-            </Text>
-            <Text
+            <Message style={[S.settingTitle, { color: colors.textPrimary }]} message="App data" />
+            <Message
               style={[S.settingDescription, { color: colors.textSecondary }]}
-            >
-              Clear saved settings and transfer history.
-            </Text>
+             message="Clear saved settings and transfer history." />
           </View>
           <FocusablePressable
             onPress={clearLocalData}
             style={[S.clearButton, { borderColor: `${colors.error}55` }]}
           >
-            <Text style={[S.clearButtonText, { color: colors.error }]}>
-              Clear
-            </Text>
+            <Message style={[S.clearButtonText, { color: colors.error }]} message="Clear" />
           </FocusablePressable>
         </View>
       </GlassCard>);
 
-  const footerSection = (<Text style={[S.footer, { color: colors.textMuted }]}>
-        CrossBeam · Simple nearby sharing
-      </Text>);
+  const footerSection = (<Message style={[S.footer, { color: colors.textMuted }]} message="CrossBeam · Simple nearby sharing" />);
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ direction: rtl ? "rtl" : "ltr" }} contentContainerStyle={[S.content, Platform.isTV && S.tvContent]}>
+    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ direction: rtl ? "rtl" : "ltr", flex: 1 }} contentContainerStyle={[S.content, Platform.isTV && S.tvContent, { direction: rtl ? "rtl" : "ltr" }]}>
       {headerSection}
       {identitySummarySection}
       {Platform.isTV ? (
@@ -909,7 +849,7 @@ const S = StyleSheet.create({
   content: { gap: SPACING.lg, paddingBottom: SPACING.xl },
   tvContent: { gap: 24, paddingHorizontal: 12, paddingBottom: 40 },
   header: { gap: SPACING.xs },
-  title: { fontSize: tvSize(FONT_SIZE.xxl, 36), fontWeight: "900", letterSpacing: -1 },
+  title: { fontSize: tvSize(FONT_SIZE.xxl, 36), fontWeight: "900", letterSpacing: 0 },
   subtitle: { fontSize: tvSize(FONT_SIZE.sm, 18), lineHeight: tvSize(20, 26), fontWeight: "500" },
   nodeHeader: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   nodeAvatar: {
@@ -933,7 +873,7 @@ const S = StyleSheet.create({
   sectionLabel: {
     fontSize: tvSize(FONT_SIZE.xs, 15),
     fontWeight: "900",
-    letterSpacing: 1.5,
+    letterSpacing: 0.3,
     marginStart: 4,
   },
   settingRow: {
@@ -1046,7 +986,7 @@ const S = StyleSheet.create({
     gap: SPACING.md,
     marginBottom: SPACING.md,
   },
-  themeToggleContainer: { flexDirection: "row", gap: SPACING.sm },
+  themeToggleContainer: { direction: "ltr", flexDirection: "row", gap: SPACING.sm },
   themeOption: {
     flex: 1,
     flexDirection: "row",
@@ -1058,5 +998,5 @@ const S = StyleSheet.create({
     borderWidth: 1,
     borderColor: "transparent",
   },
-  themeOptionText: { fontSize: tvSize(13, 18), fontWeight: "800" },
+  themeOptionText: { textAlign: "center", flexShrink: 1, fontSize: tvSize(13, 18), fontWeight: "800" },
 });

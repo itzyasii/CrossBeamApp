@@ -113,7 +113,7 @@ export const SettingsScreen = ({
 }) => {
   const { colors, themePreference } = useTheme();
   const alwaysReady = useAlwaysReady();
-  const { t } = useLanguage();
+  const { t, count } = useLanguage();
   const {
     setThemePreference,
     tvKeepAwake,
@@ -403,7 +403,7 @@ export const SettingsScreen = ({
                           { color: selected ? "#FFFFFF" : colors.textPrimary },
                         ]}
                       >
-                        {seconds} sec
+                        {count("{count} sec", seconds)}
                       </Text>
                     </FocusablePressable>
                   );

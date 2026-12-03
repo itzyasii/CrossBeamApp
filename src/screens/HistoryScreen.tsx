@@ -400,6 +400,9 @@ export function HistoryScreen({
             <RefreshControl
               refreshing={brandedRefresh.refreshing}
               onRefresh={() => void brandedRefresh.refresh()}
+              // Keep the native pull gesture for responsive scrolling, but park
+              // the system indicator offscreen. CrossBeam draws its own indicator.
+              progressViewOffset={-1000}
               colors={["transparent"]}
               tintColor="transparent"
               progressBackgroundColor="transparent"

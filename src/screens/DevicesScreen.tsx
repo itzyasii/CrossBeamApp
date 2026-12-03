@@ -135,7 +135,7 @@ export function DevicesScreen({
   const confirmRemove = (device: Device) => {
     Alert.alert(
       t("Remove saved device?"),
-      `Remove ${device.name} from your saved devices and revoke any automatic receiving permission.`,
+      t("Remove {device} from your saved devices and revoke any automatic receiving permission.", { device: device.name }),
       [
         { text: t("Cancel"), style: "cancel" },
         {
@@ -274,7 +274,7 @@ export function DevicesScreen({
             <View style={TV.sectionHeader}>
               <Message style={[TV.heading, { color: colors.textPrimary }]} message="Nearby" />
               <Text style={[TV.meta, { color: colors.textMuted }]}>
-                {peers.length} found
+                {t("{count} found", { count: peers.length })}
               </Text>
             </View>
             <ScrollView
@@ -316,7 +316,7 @@ export function DevicesScreen({
             <View style={TV.sectionHeader}>
               <Message style={[TV.heading, { color: colors.textPrimary }]} message="Saved" />
               <Text style={[TV.meta, { color: colors.textMuted }]}>
-                {devices.length} saved
+                {t("{count} saved", { count: devices.length })}
               </Text>
             </View>
             <ScrollView
@@ -413,7 +413,7 @@ export function DevicesScreen({
                message="Saved" />
             </View>
             <Text style={[S.deviceCount, { color: colors.textMuted }]}>
-              {devices.length} saved
+              {t("{count} saved", { count: devices.length })}
             </Text>
           </View>
 
@@ -506,7 +506,7 @@ export function DevicesScreen({
                         </Text>
                       </View>
                       <FocusablePressable
-                        accessibilityLabel={`Remove saved device ${name}`}
+                        accessibilityLabel={t("Remove saved device {device}", { device: name })}
                         onPress={() => confirmRemove(device)}
                         style={S.bookmarkAction}
                       >
@@ -523,7 +523,7 @@ export function DevicesScreen({
                               onPress={() =>
                                 nearby.onSelectDevice?.(liveDevice.id)
                               }
-                              accessibilityLabel={`Send to ${name}`}
+                              accessibilityLabel={t("Send to {device}", { device: name })}
                             />
                           )}
                       </View>

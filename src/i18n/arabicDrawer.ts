@@ -1,0 +1,27 @@
+/** Modern Standard Arabic arabicDrawer copy. */
+export const ARABIC_DRAWER: Readonly<Record<string, string>> = {
+  "Nearby and saved devices": "الأجهزة القريبة والمحفوظة",
+  "Remembered devices": "الأجهزة المحفوظة",
+  "Send and receive": "إرسال الملفات واستلامها",
+  "Past transfers": "عمليات النقل السابقة",
+  "Preferences": "التفضيلات",
+  "Finding devices": "جارٍ البحث عن الأجهزة",
+  "Not looking": "البحث متوقف",
+  "Report a bug": "الإبلاغ عن مشكلة",
+  "Send feedback by email": "إرسال الملاحظات عبر البريد الإلكتروني",
+  "AT A GLANCE": "لمحة سريعة",
+  "NEARBY": "الأجهزة القريبة",
+  "SENDING": "النقل الجاري",
+  "About": "حول التطبيق",
+  "Privacy": "الخصوصية",
+  "Terms": "الشروط",
+  "Light Mode": "الوضع الفاتح",
+  "Dark Mode": "الوضع الداكن",
+  "Version {version}": "الإصدار {version}",
+  "HOME": "الرئيسية",
+  "DEVICES": "الأجهزة",
+  "HISTORY": "السجل",
+  "SETTINGS": "الإعدادات",
+  "SAVED": "المحفوظة",
+  "FIND": "البحث"
+};

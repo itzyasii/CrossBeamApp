@@ -44,9 +44,9 @@ export function formatMessage(language: Language, source: string, values: Messag
 }
 
 /** Locale-specific plural variants use source + "#category"; missing variants use the base message. */
-export function formatCount(language: Language, source: string, count: number, values: MessageValues = {}): string {
+export function formatCount(language: Language, source: string, count: number, values: MessageValues = {}, singularSource = source): string {
   const category = new Intl.PluralRules(language).select(count);
   const variant = source + "#" + category;
-  const selected = translate(language, variant) === variant ? source : variant;
+  const selected = translate(language, variant) === variant ? (count === 1 ? singularSource : source) : variant;
   return formatMessage(language, selected, { ...values, count });
 }

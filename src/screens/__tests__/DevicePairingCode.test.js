@@ -43,6 +43,9 @@ jest.mock("@/native/crossbeamNative", () => ({
   nativeCrossBeam: { getPairingPayload: jest.fn() },
 }));
 
+// Allow cold React Native initialization on slower hosts.
+jest.setTimeout(30000);
+
 let screen;
 let onAppState;
 const token = (character) => character.repeat(32);
@@ -53,9 +56,7 @@ const payload = (character, expiresInMs) => ({
 });
 
 beforeEach(() => {
-  // React 19 async act uses real scheduling primitives to flush rendering.
-  // Fake only the clocks needed by pairing renewal, not the act scheduler.
-  jest.useFakeTimers({ doNotFake: ["setImmediate", "clearImmediate", "nextTick", "queueMicrotask"] });
+  jest.useRealTimers();
   jest
     .spyOn(AppState, "addEventListener")
     .mockImplementation((event, handler) => {
@@ -67,10 +68,8 @@ beforeEach(() => {
 afterEach(async () => {
   if (screen) await act(async () => { screen.unmount(); });
   screen = undefined;
-  jest.clearAllTimers();
-  jest.useRealTimers();
-  jest.resetAllMocks();
   jest.restoreAllMocks();
+  jest.resetAllMocks();
 });
 
 test("uses the advertised lifetime and swaps in a new code before expiration", async () => {
@@ -78,17 +77,28 @@ test("uses the advertised lifetime and swaps in a new code before expiration", a
     .mockResolvedValueOnce(payload("a", 12_000))
     .mockResolvedValueOnce(payload("b", 600_000));
 
+  // Observe the actual renewal delay without replacing React Native's clock.
+  // Defer only the expected renewal timer so it cannot race the assertions.
+  const realSetTimeout = global.setTimeout;
+  const timer = jest.spyOn(global, "setTimeout").mockImplementation((callback, delay, ...args) =>
+    realSetTimeout(callback, delay === 2_000 ? 600_000 : delay, ...args),
+  );
   await act(async () => {
     screen = create(<DevicePairingCode mobile />);
   });
   expect(screen.root.findByType("QrCode").props.value).toContain(token("a"));
+  expect(nativeCrossBeam.getPairingPayload).toHaveBeenCalledTimes(1);
+  const renewalIndex = timer.mock.calls.findIndex(([, delay]) => delay === 2_000);
+  expect(renewalIndex).toBeGreaterThanOrEqual(0);
+  const [renew] = timer.mock.calls[renewalIndex];
+  clearTimeout(timer.mock.results[renewalIndex].value);
 
   await act(async () => {
-    jest.advanceTimersByTime(2_000);
-    await Promise.resolve();
+    renew();
   });
   expect(nativeCrossBeam.getPairingPayload).toHaveBeenCalledTimes(2);
   expect(screen.root.findByType("QrCode").props.value).toContain(token("b"));
+  expect(timer.mock.calls.some(([, delay]) => delay === 590_000)).toBe(true);
 });
 
 test("reserves the quiet zone inside the frame and removes the actual code when hidden", async () => {

@@ -156,6 +156,7 @@ export const ProfileEditor = ({
         </View>
         <View
           pointerEvents="none"
+          style={{ direction: "ltr" }}
           importantForAccessibility="no-hide-descendants"
           accessibilityElementsHidden
         >
@@ -185,11 +186,11 @@ const S = StyleSheet.create({
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
   },
-  photoButtonText: { fontSize: FONT_SIZE.sm, fontWeight: "700" },
+  photoButtonText: { fontSize: FONT_SIZE.sm, lineHeight: 24, fontWeight: "700", textAlign: "center" },
   removeButton: { paddingVertical: 4 },
   removeText: { fontSize: FONT_SIZE.xs, fontWeight: "700" },
   field: { gap: SPACING.xs },
-  label: { fontSize: FONT_SIZE.sm, fontWeight: "800" },
+  label: { fontSize: 15, lineHeight: 24, fontWeight: "700" },
   input: {
     minHeight: 48,
     borderWidth: 1,
@@ -205,5 +206,5 @@ const S = StyleSheet.create({
     paddingTop: SPACING.md,
   },
   visibilityCopy: { flex: 1, minWidth: 0, gap: 4 },
-  description: { fontSize: FONT_SIZE.xs, lineHeight: 17 },
+  description: { fontSize: 13, lineHeight: 23 },
 });

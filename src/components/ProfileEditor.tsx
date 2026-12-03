@@ -38,7 +38,7 @@ export const ProfileEditor = ({
   onVisibilityChange,
 }: Props) => {
   const { colors } = useTheme();
-  const { t } = useLanguage();
+  const { t, rtl } = useLanguage();
   const [isPickingPhoto, setIsPickingPhoto] = useState(false);
 
   const choosePhoto = async () => {
@@ -68,7 +68,7 @@ export const ProfileEditor = ({
   };
 
   return (
-    <View style={[S.content, compact && S.compactContent]}>
+    <View style={[S.content, { direction: rtl ? "rtl" : "ltr" }, compact && S.compactContent]}>
       {!Platform.isTV && (
         <View style={S.photoRow}>
           <ProfileAvatar
@@ -136,6 +136,7 @@ export const ProfileEditor = ({
             S.input,
             {
               color: colors.textPrimary,
+              textAlign: "auto",
               backgroundColor: colors.surfaceHover,
               borderColor: colors.border,
             },

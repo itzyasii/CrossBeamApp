@@ -731,12 +731,12 @@ export function HistoryScreen({
                   </View>
                 )}
                 {job.errorMessage && (
-                  <Text style={[S.extraLine, copyAlign, { color: colors.textSecondary }]}>
+                  <Text style={[S.extraLine, routeAlign, { color: colors.textSecondary }]}>
                     {t(transferErrorSummary(job.errorMessage))}
                   </Text>
                 )}
                 {partial && !active && (
-                  <Text style={[S.extraLine, { color: colors.textSecondary }]}>
+                  <Text style={[S.extraLine, routeAlign, { color: colors.textSecondary }]}>
                     {t(received ? "{committed} of {total} files saved" : "{committed} of {total} files sent", { committed: committedCount, total: fileCount })}
                   </Text>
                 )}
@@ -931,7 +931,7 @@ const S = StyleSheet.create({
     overflow: "hidden",
   },
   progressFill: { height: "100%", borderRadius: RADIUS.full },
-  extraLine: { marginTop: SPACING.sm, fontSize: tvSize(FONT_SIZE.sm, 18) },
+  extraLine: { alignSelf: "stretch", marginTop: SPACING.sm, fontSize: tvSize(FONT_SIZE.sm, 18) },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.xs },
   rowActions: {
     flexDirection: "row",

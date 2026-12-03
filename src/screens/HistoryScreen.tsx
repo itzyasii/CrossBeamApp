@@ -13,6 +13,7 @@ import {
   Linking,
   FlatList,
   Platform,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -36,10 +37,7 @@ import * as Sharing from "expo-sharing";
 import * as FileSystem from "expo-file-system/legacy";
 
 import { GlassCard } from "@/components/GlassCard";
-import {
-  BrandedRefreshGesture,
-  useBrandedRefresh,
-} from "@/components/BrandedRefresh";
+import { useBrandedRefresh } from "@/components/BrandedRefresh";
 import { useTheme } from "@/hooks/useTheme";
 import { FocusablePressable } from "@/components/FocusablePressable";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
@@ -374,9 +372,20 @@ export function HistoryScreen({
   const brandedRefresh = useBrandedRefresh(loadHistory);
   return (
     <View style={{ flex: 1 }}>
-      <BrandedRefreshGesture gesture={brandedRefresh.gesture}>
         <FlatList
           ref={list}
+          style={{ flex: 1 }}
+          nestedScrollEnabled
+          scrollEnabled
+          refreshControl={Platform.isTV ? undefined : (
+            <RefreshControl
+              refreshing={brandedRefresh.refreshing}
+              onRefresh={() => void brandedRefresh.refresh()}
+              colors={["transparent"]}
+              tintColor="transparent"
+              progressBackgroundColor="transparent"
+            />
+          )}
           data={filteredTransfers}
           keyExtractor={(job) => job.id}
           initialNumToRender={Platform.isTV ? 4 : 8}
@@ -386,7 +395,6 @@ export function HistoryScreen({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={S.container}
-          {...brandedRefresh.scrollProps}
           ListHeaderComponent={
             <>
               <Message
@@ -813,7 +821,6 @@ export function HistoryScreen({
             );
           }}
         />
-      </BrandedRefreshGesture>
       {brandedRefresh.indicator}
     </View>
   );

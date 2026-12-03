@@ -88,7 +88,7 @@ function ScannerSession({
   isCurrent,
 }: Props & { isCurrent: () => boolean }) {
   const { colors } = useTheme();
-  const { t } = useLanguage();
+  const { t, count } = useLanguage();
   const [phase, setPhase] = useState<Phase>("checking");
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
@@ -195,7 +195,7 @@ function ScannerSession({
       ? "Fit the entire CrossBeam code inside the frame."
       : "Starting camera…",
     confirm: fileCount
-      ? `Send ${fileCount} selected file${fileCount === 1 ? "" : "s"} to this device?`
+      ? count("Send {count} selected files to this device?", fileCount, {}, "Send {count} selected file to this device?")
       : "Choose the files you want to send to this device.",
     pairing: "Adding the device…",
     error,

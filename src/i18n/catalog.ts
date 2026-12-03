@@ -11,6 +11,11 @@ import { URDU_DEVICES } from "./urduDevices";
 import { URDU_DRAWER } from "./urduDrawer";
 import { URDU_HISTORY } from "./urduHistory";
 import { URDU_PAIRING } from "./urduPairing";
+import { PERSIAN_PAIRING } from "./persianPairing";
+import { PERSIAN_HISTORY } from "./persianHistory";
+import { PERSIAN_DRAWER } from "./persianDrawer";
+import { PERSIAN_DEVICES } from "./persianDevices";
+import { PERSIAN_SETTINGS } from "./persianSettings";
 import { FILE_PLURALS, QUANTITY_PLURALS } from "./plurals";
 
 export type Language = typeof LOCALE_REGISTRY[number]["id"];
@@ -42,7 +47,7 @@ export function translate(language: Language, source: string): string {
   if (language === "en") return source;
   const dictionary = EXPANSION[language] ?? DICTIONARIES[language] ?? (language === "es-ES" || language === "es-419" ? DICTIONARIES.es : undefined);
   if (!dictionary) return source;
-  const lookup = (key: string) => language === "ar" && Object.prototype.hasOwnProperty.call(ARABIC_PAIRING, key) ? ARABIC_PAIRING[key] : language === "ar" && Object.prototype.hasOwnProperty.call(ARABIC_DRAWER, key) ? ARABIC_DRAWER[key] : language === "ar" && Object.prototype.hasOwnProperty.call(ARABIC_HISTORY, key) ? ARABIC_HISTORY[key] : language === "ar" && Object.prototype.hasOwnProperty.call(ARABIC_DEVICES, key) ? ARABIC_DEVICES[key] : language === "ar" && Object.prototype.hasOwnProperty.call(ARABIC_SETTINGS, key) ? ARABIC_SETTINGS[key] : language === "ur" && Object.prototype.hasOwnProperty.call(URDU_PAIRING, key) ? URDU_PAIRING[key] : language === "ur" && Object.prototype.hasOwnProperty.call(URDU_HISTORY, key) ? URDU_HISTORY[key] : language === "ur" && Object.prototype.hasOwnProperty.call(URDU_DRAWER, key) ? URDU_DRAWER[key] : language === "ur" && Object.prototype.hasOwnProperty.call(URDU_DEVICES, key) ? URDU_DEVICES[key] : language === "ur" && Object.prototype.hasOwnProperty.call(URDU_SETTINGS, key) ? URDU_SETTINGS[key] : Object.prototype.hasOwnProperty.call(dictionary, key) ? dictionary[key] : undefined;
+  const lookup = (key: string) => language === "fa" && Object.prototype.hasOwnProperty.call(PERSIAN_PAIRING, key) ? PERSIAN_PAIRING[key] : language === "fa" && Object.prototype.hasOwnProperty.call(PERSIAN_HISTORY, key) ? PERSIAN_HISTORY[key] : language === "fa" && Object.prototype.hasOwnProperty.call(PERSIAN_DRAWER, key) ? PERSIAN_DRAWER[key] : language === "fa" && Object.prototype.hasOwnProperty.call(PERSIAN_DEVICES, key) ? PERSIAN_DEVICES[key] : language === "fa" && Object.prototype.hasOwnProperty.call(PERSIAN_SETTINGS, key) ? PERSIAN_SETTINGS[key] : language === "ar" && Object.prototype.hasOwnProperty.call(ARABIC_PAIRING, key) ? ARABIC_PAIRING[key] : language === "ar" && Object.prototype.hasOwnProperty.call(ARABIC_DRAWER, key) ? ARABIC_DRAWER[key] : language === "ar" && Object.prototype.hasOwnProperty.call(ARABIC_HISTORY, key) ? ARABIC_HISTORY[key] : language === "ar" && Object.prototype.hasOwnProperty.call(ARABIC_DEVICES, key) ? ARABIC_DEVICES[key] : language === "ar" && Object.prototype.hasOwnProperty.call(ARABIC_SETTINGS, key) ? ARABIC_SETTINGS[key] : language === "ur" && Object.prototype.hasOwnProperty.call(URDU_PAIRING, key) ? URDU_PAIRING[key] : language === "ur" && Object.prototype.hasOwnProperty.call(URDU_HISTORY, key) ? URDU_HISTORY[key] : language === "ur" && Object.prototype.hasOwnProperty.call(URDU_DRAWER, key) ? URDU_DRAWER[key] : language === "ur" && Object.prototype.hasOwnProperty.call(URDU_DEVICES, key) ? URDU_DEVICES[key] : language === "ur" && Object.prototype.hasOwnProperty.call(URDU_SETTINGS, key) ? URDU_SETTINGS[key] : Object.prototype.hasOwnProperty.call(dictionary, key) ? dictionary[key] : undefined;
   const alternate = source === source.toUpperCase() ? source.charAt(0) + source.slice(1).toLowerCase() : source;
   return lookup(source) ?? lookup(alternate) ?? source;
 }

@@ -72,7 +72,9 @@ internal object NativeReceiptHistory {
             put("integrityVerified", if (status == "completed" && r.files.size == r.names.size && r.files.values.all { it.optBoolean("integrityVerified") }) 1 else 0)
             put("peerId", r.peer); put("retryable", 0)
         }
-        SQLiteDatabase.openDatabase(r.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+        // Keep the native writer in the same journal mode as Expo SQLite.
+        SQLiteDatabase.openDatabase(r.path, null, SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING).use { db ->
+            db.rawQuery("PRAGMA busy_timeout = 5000", null).use { it.moveToFirst() }
             check(db.insertWithOnConflict("transfers", null, values, SQLiteDatabase.CONFLICT_REPLACE) != -1L)
         }
         true

@@ -9,6 +9,23 @@ import { ACTIVE_TRANSFER_STATUSES } from "@/utils/transferProgress";
 
 let initPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
+const isDatabaseBusy = (error: unknown): boolean =>
+  /database (?:is |table is |schema is )?locked|SQLITE_BUSY|SQLITE_LOCKED|database is busy/i.test(
+    error instanceof Error ? error.message : String(error),
+  );
+
+// WAL does not eliminate writer contention. Retry only transient lock failures.
+async function retryBusy<T>(operation: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await operation();
+    } catch (error) {
+      if (!isDatabaseBusy(error) || attempt >= 3) throw error;
+      await new Promise<void>((resolve) => setTimeout(resolve, 150 * 2 ** attempt));
+    }
+  }
+}
+
 const transferMigrations = {
   localFilePaths: "TEXT",
   savedFilePaths: "TEXT",
@@ -53,10 +70,15 @@ export const initDatabase = async () => {
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
-    const db = await SQLite.openDatabaseAsync("crossbeam.db");
+    const db = await retryBusy(() => SQLite.openDatabaseAsync("crossbeam.db"));
     try {
+      await db.execAsync("PRAGMA busy_timeout = 5000;");
+      await retryBusy(async () => {
+      const journal = await db.getFirstAsync<{ journal_mode: string }>("PRAGMA journal_mode;");
+      if (journal?.journal_mode?.toLowerCase() !== "wal") {
+        await db.execAsync("PRAGMA journal_mode = WAL;");
+      }
       await db.execAsync(`
-        PRAGMA journal_mode = WAL;
         CREATE TABLE IF NOT EXISTS transfers (
           id TEXT PRIMARY KEY NOT NULL,
           fileName TEXT,
@@ -113,6 +135,7 @@ export const initDatabase = async () => {
           );
         }
       }
+      });
       return db;
     } catch (error) {
       await db.closeAsync().catch(() => {});

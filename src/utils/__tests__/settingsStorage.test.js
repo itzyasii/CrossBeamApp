@@ -1,3 +1,5 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { APP_CONFIG } from "@/constants/config";
 import { StorageService } from "../storage";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
@@ -52,8 +54,6 @@ test("sound and global haptic preferences are saved independently", async () => 
 });
 
 test("migrates a legacy disabled vibration setting unless a global preference exists", async () => {
-  const AsyncStorage = require("@react-native-async-storage/async-storage").default;
-  const { APP_CONFIG } = require("@/constants/config");
   const key = APP_CONFIG.storage.settingsStorageKey;
   await AsyncStorage.setItem(key, JSON.stringify({ menuVibration: false }));
   await expect(StorageService.getSettings()).resolves.toMatchObject({ hapticsEnabled: false });

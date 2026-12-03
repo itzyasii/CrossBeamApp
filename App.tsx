@@ -1052,7 +1052,9 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
 
   // Main app swipe gesture (new API)
   const mainSwipeGesture = Gesture.Pan()
-    .enabled(!Platform.isTV && !showQrPairing)
+    // History owns vertical scrolling and pull-to-refresh. Keep the global
+    // pan out of its responder chain unless the drawer is actually open.
+    .enabled(!Platform.isTV && !showQrPairing && (tabIndex !== HISTORY_TAB_INDEX || drawerOpen))
     .runOnJS(true)
     .onEnd((event) => {
       if (isLocked) return;
@@ -1353,6 +1355,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
               }
               keyExtractor={(t) => t.id}
               horizontal
+              nestedScrollEnabled
               pagingEnabled
               initialScrollIndex={Platform.isTV ? 0 : physicalPage(HOME_TAB_INDEX, TABS.length, rtl)}
               getItemLayout={(_, index) => ({

@@ -400,7 +400,7 @@ export function HistoryScreen({
               <Message
                 accessibilityRole="header"
                 style={[S.title, { color: colors.textPrimary }]}
-               message="Sharing" />
+               message="History" />
 
               {transfers.length > 0 && (
                 <View style={S.searchArea}>

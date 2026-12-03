@@ -9,4 +9,11 @@ CrossBeam supports a system-language default and persistent manual language sele
 - Validate RTL layout mirroring, directional icons, D-pad navigation, mixed-script filenames and font rendering on physical TV/mobile hardware.
 - Review translations with native speakers and add screenshot/runtime tests.
 
-Catalog rows use source English text followed by es, pt-BR, ar, ur, hi, zh-Hans. New app-owned copy should use Message or useLanguage().t; never apply translation to user content.
+The locale registry (`src/i18n/registry.ts`) defines 47 target locales, including separate Punjabi scripts, Spanish and Portuguese regional variants, and Traditional Chinese. Only the original seven are currently selectable; planned entries must remain disabled until their UI and native resource coverage is ready. `dictionaries.ts` stores translations by locale and English source key, preserving the initial 110 keys. Settings uses an expandable list with mobile search and TV focusable rows. New app-owned copy should use Message or useLanguage().t; never apply translation to user content.
+
+## Expansion sequence
+1. Extract remaining app-owned strings by module: Home, Devices, pairing, transfers/approvals, History, Settings, onboarding, About and bug reporting.
+2. Complete priority locales (bn, id, vi, fil, th, de, fr, it), then remaining South Asian, Southeast Asian, EU and South American locales, then ja, ko, tr, ru, uk, fa, zh-Hant. Treat regional/script variants as distinct.
+3. Add corresponding Android resource qualifiers and native locale normalization before enabling each locale. Test approval and foreground service text when JS is inactive.
+4. Add per-locale coverage and placeholder tests, device-locale resolution tests, and mobile/TV runtime checks. Review translations and RTL with native speakers.
+5. Keep English fallback for genuinely missing strings, but do not count fallback as translation coverage.

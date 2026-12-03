@@ -1,3 +1,4 @@
+import { layoutDirection, LTR_LAYOUT, physicalPage, logicalPage } from "@/i18n/rtl";
 import { useLanguage } from "@/i18n/useLanguage";
 import { Message } from "@/i18n/Message";
 import React, { useEffect, useRef, useState } from "react";
@@ -217,9 +218,9 @@ export const OnboardingScreen = () => {
   useEffect(() => {
     if (Platform.isTV) return;
     pendingStep.current = null;
-    pagerOffset.current = stepRef.current * width;
+    pagerOffset.current = physicalPage(stepRef.current, steps.length + 1, rtl) * width;
     pager.current?.scrollTo({ x: pagerOffset.current, animated: false });
-  }, [width]);
+  }, [width, rtl, steps.length]);
 
   const navigate = (next: number) => {
     if (
@@ -238,14 +239,14 @@ export const OnboardingScreen = () => {
     }
     pendingStep.current = reduceMotion ? null : next;
     commitStep(next);
-    pager.current?.scrollTo({ x: width * next, animated: !reduceMotion });
+    pager.current?.scrollTo({ x: width * physicalPage(next, steps.length + 1, rtl), animated: !reduceMotion });
   };
 
   const settlePager = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offset = event.nativeEvent.contentOffset.x;
     pagerOffset.current = offset;
     pendingStep.current = null;
-    commitStep(Math.round(offset / width));
+    commitStep(logicalPage(Math.round(offset / width), steps.length + 1, rtl));
   };
 
   const renderPage = (index: number) => {
@@ -319,7 +320,7 @@ export const OnboardingScreen = () => {
             style={[
               S.title,
               { color: colors.textPrimary },
-              (wide || compact) && { textAlign: "left" },
+              (wide || compact) && { textAlign: rtl ? "right" : "left" },
               compact && S.compactTitle,
               welcome && S.welcomeTitle,
             ]}
@@ -332,7 +333,7 @@ export const OnboardingScreen = () => {
             style={[
               S.subtitle,
               { color: colors.textSecondary },
-              (wide || compact) && { textAlign: "left" },
+              (wide || compact) && { textAlign: rtl ? "right" : "left" },
               compact && S.compactSubtitle,
             ]}
            message={profileStep
@@ -411,7 +412,7 @@ export const OnboardingScreen = () => {
   };
 
   return (
-    <SafeAreaView style={[S.safeArea, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[S.safeArea, layoutDirection(rtl), { backgroundColor: colors.background }]}>
       <StatusBar style={isDark ? "light" : "dark"} />
       <LinearGradient
         pointerEvents="none"
@@ -449,14 +450,14 @@ export const OnboardingScreen = () => {
           scrollEnabled={!saving}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
-          style={S.pager}
+          style={[S.pager, LTR_LAYOUT]}
           scrollEventThrottle={16}
           onScroll={(event) => {
             pagerOffset.current = event.nativeEvent.contentOffset.x;
             const target = pendingStep.current;
             if (
               target !== null &&
-              Math.abs(pagerOffset.current - target * width) < 1
+              Math.abs(pagerOffset.current - physicalPage(target, steps.length + 1, rtl) * width) < 1
             )
               pendingStep.current = null;
           }}
@@ -468,19 +469,20 @@ export const OnboardingScreen = () => {
             const offset = event.nativeEvent.contentOffset.x;
             const projected = event.nativeEvent.targetContentOffset?.x;
             if (typeof projected === "number") {
-              commitStep(Math.round(projected / width));
+              commitStep(logicalPage(Math.round(projected / width), steps.length + 1, rtl));
             } else if (
               Math.abs(offset - Math.round(offset / width) * width) < 1
             ) {
-              commitStep(Math.round(offset / width));
+              commitStep(logicalPage(Math.round(offset / width), steps.length + 1, rtl));
             }
           }}
           onMomentumScrollEnd={settlePager}
         >
-          {Array.from({ length: steps.length + 1 }, (_, index) => (
-            <View
+          {Array.from({ length: steps.length + 1 }, (_, physical) => {
+            const index = logicalPage(physical, steps.length + 1, rtl);
+            return (<View
               key={index}
-              style={{ width, flex: 1 }}
+              style={[{ width, flex: 1 }, layoutDirection(rtl)]}
               accessibilityElementsHidden={index !== step}
               importantForAccessibility={
                 index === step ? "auto" : "no-hide-descendants"
@@ -498,8 +500,8 @@ export const OnboardingScreen = () => {
               >
                 {renderPage(index)}
               </ScrollView>
-            </View>
-          ))}
+            </View>);
+          })}
         </ScrollView>
       )}
 

@@ -1,4 +1,4 @@
-/** Incoming approval copy shared by the three refined RTL locales. */
+/** Incoming approval copy shared by the four refined RTL locales. */
 export const APPROVAL_TRANSLATIONS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   "ur": {
     "Files for you": "آپ کے لیے فائلیں",
@@ -41,5 +41,19 @@ export const APPROVAL_TRANSLATIONS: Readonly<Record<string, Readonly<Record<stri
     "Incoming transfer": "درخواست دریافت فایل",
     "Waiting for approval": "در انتظار تأیید",
     "Reject": "رد کردن"
+  },
+  "ps": {
+    "Files for you": "ستاسو لپاره فایلونه",
+    "Check the sender before accepting": "له منلو مخکې لېږونکی تایید کړئ",
+    "Decline transfer": "لېږد رد کړئ",
+    "Unknown file": "نامعلوم فایل",
+    "Enough space available": "کافي ځای شته",
+    "You may not have enough space for these files.": "کېدای شي د دې فایلونو لپاره کافي ځای نه وي.",
+    "Accept": "ومنئ",
+    "Accept & always allow": "ومنئ او تل اجازه ورکړئ",
+    "Decline": "رد کړئ",
+    "Incoming transfer": "د فایل ترلاسه کولو غوښتنه",
+    "Waiting for approval": "د تایید په تمه",
+    "Reject": "رد کړئ"
   }
 };

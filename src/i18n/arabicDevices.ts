@@ -1,4 +1,4 @@
-/** Arabic device discovery and saved device copy. */
+/** Device discovery, saved devices and device picker copy. */
 export const ARABIC_DEVICES: Readonly<Record<string, string>> = {
   "Devices": "الأجهزة",
   "Nearby": "الأجهزة القريبة",
@@ -80,5 +80,19 @@ export const ARABIC_DEVICES: Readonly<Record<string, string>> = {
   "Allow nearby access in Settings.": "اسمح بالوصول إلى الأجهزة القريبة في الإعدادات.",
   "Connect to Wi-Fi or Ethernet and try again.": "اتصل بشبكة واي فاي أو إيثرنت وحاول مرة أخرى.",
   "Discovery port is busy. Restart CrossBeam and try again.": "منفذ البحث مشغول. أعد تشغيل كروس بيم وحاول مرة أخرى.",
-  "Nearby sharing is unavailable in this build. Install the latest CrossBeam APK.": "المشاركة مع الأجهزة القريبة غير متاحة في هذا الإصدار. ثبّت أحدث إصدار من كروس بيم."
+  "Nearby sharing is unavailable in this build. Install the latest CrossBeam APK.": "المشاركة مع الأجهزة القريبة غير متاحة في هذا الإصدار. ثبّت أحدث إصدار من كروس بيم.",
+  "Choose a device": "اختر جهازًا",
+  "Close device picker": "إغلاق اختيار الجهاز",
+  "{count} files to send": "الملفات المراد إرسالها: {count}",
+  "{count} file to send": "ملف واحد للإرسال",
+  "{count} files to send#zero": "لا توجد ملفات للإرسال",
+  "{count} files to send#one": "ملف واحد للإرسال",
+  "{count} files to send#two": "ملفان للإرسال",
+  "{count} files to send#few": "{count} ملفات للإرسال",
+  "{count} files to send#many": "{count} ملفًا للإرسال",
+  "{count} files to send#other": "الملفات المراد إرسالها: {count}",
+  "Keep CrossBeam open on both devices.": "أبقِ كروس بيم مفتوحًا على الجهازين.",
+  "Allow nearby access or scan a QR code.": "اسمح بالوصول إلى الأجهزة القريبة أو امسح رمز QR.",
+  "Open CrossBeam on the other device and tap Receive.": "افتح كروس بيم على الجهاز الآخر واضغط على استلام.",
+  "Scan QR": "مسح رمز QR"
 };

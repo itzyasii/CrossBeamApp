@@ -3,6 +3,7 @@ import { Alert, Keyboard, Platform, ScrollView, StyleSheet, Text, TextInput, Vie
 import { Check, ChevronDown, Globe, Search, X } from "lucide-react-native";
 import { FocusablePressable } from "@/components/FocusablePressable";
 import { LANGUAGES } from "@/i18n/catalog";
+import { LOCALE_REGISTRY } from "@/i18n/registry";
 import { useLanguage } from "@/i18n/useLanguage";
 import { useAppStore } from "@/store";
 import { useTheme } from "@/hooks/useTheme";
@@ -17,6 +18,7 @@ export function LanguagePicker() {
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
   const selected = LANGUAGES.find(item => item.id === preference);
+  const isPreview = (id: string) => LOCALE_REGISTRY.some(locale => locale.id === id && locale.status === "preview");
   const selectedName = preference === "system" ? t("System language") : selected?.name ?? "English";
   const matches = useMemo(() => {
     const q = fold(query.trim());
@@ -36,7 +38,7 @@ export function LanguagePicker() {
         <Globe size={22} color={colors.accentLight} />
         <View style={S.copy}>
           <Text style={[S.title, { color: colors.textPrimary }]}>{selectedName}</Text>
-          <Text style={[S.subtitle, { color: colors.textSecondary }]}>{t("Choose your app language.")}</Text>
+          <Text style={[S.subtitle, { color: colors.textSecondary }]}>{isPreview(preference) ? t("Partial translation · English fallback") : t("Choose your app language.")}</Text>
         </View>
         <ChevronDown size={22} color={colors.textSecondary} style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }} />
       </FocusablePressable>
@@ -70,6 +72,7 @@ export function LanguagePicker() {
                 <View style={S.copy}>
                   <Text style={[S.title, { color: colors.textPrimary }]}>{item.id === "system" ? t("System language") : item.name}</Text>
                   {item.id !== "system" && item.name !== item.englishName && <Text style={[S.subtitle, { color: colors.textSecondary }]}>{item.englishName}</Text>}
+                  {isPreview(item.id) && <Text style={[S.subtitle, { color: colors.textMuted }]}>{t("Partial translation · English fallback")}</Text>}
                 </View>
                 {preference === item.id && <Check size={22} color={colors.accentLight} />}
               </FocusablePressable>

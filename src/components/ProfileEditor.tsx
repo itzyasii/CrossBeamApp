@@ -1,11 +1,11 @@
 import { useLanguage } from "@/i18n/useLanguage";
+import { Message } from "@/i18n/Message";
 import React, { useState } from "react";
 import {
   Alert,
   Platform,
   StyleSheet,
   Switch,
-  Text,
   TextInput,
   View,
 } from "react-native";
@@ -96,13 +96,11 @@ export const ProfileEditor = ({
                 size={17}
                 color={compact ? colors.accentLight : colors.accent}
               />
-              <Text style={[S.photoButtonText, { color: colors.textPrimary }]}>
-                {t(isPickingPhoto
+              <Message style={[S.photoButtonText, { color: colors.textPrimary }]} message={isPickingPhoto
                   ? "Opening photos…"
                   : photoUri
                     ? "Change photo"
-                    : "Add photo")}
-              </Text>
+                    : "Add photo"} />
             </FocusablePressable>
             {photoUri && (
               <FocusablePressable
@@ -110,9 +108,7 @@ export const ProfileEditor = ({
                 onPress={() => onPhotoChange(null)}
                 style={S.removeButton}
               >
-                <Text style={[S.removeText, { color: colors.textSecondary }]}>
-                  {t("Remove photo")}
-                </Text>
+                <Message style={[S.removeText, { color: colors.textSecondary }]} message={"Remove photo"} />
               </FocusablePressable>
             )}
           </View>
@@ -120,9 +116,7 @@ export const ProfileEditor = ({
       )}
 
       <View style={S.field}>
-        <Text style={[S.label, { color: colors.textPrimary }]}>
-          {t(Platform.isTV ? "TV name" : "Display name")}
-        </Text>
+        <Message style={[S.label, { color: colors.textPrimary }]} message={Platform.isTV ? "TV name" : "Display name"} />
         <TextInput
           accessibilityLabel={t(Platform.isTV ? "TV name" : "Display name")}
           value={name}
@@ -136,7 +130,8 @@ export const ProfileEditor = ({
             S.input,
             {
               color: colors.textPrimary,
-              textAlign: "auto",
+              textAlign: name.trim() ? (/^[\s\d\p{P}]*[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff]/u.test(name) ? "right" : "left") : rtl ? "right" : "left",
+              writingDirection: name.trim() ? "auto" : rtl ? "rtl" : "ltr",
               backgroundColor: colors.surfaceHover,
               borderColor: colors.border,
             },
@@ -152,16 +147,12 @@ export const ProfileEditor = ({
         style={[S.visibilityRow, { borderTopColor: colors.border }]}
       >
         <View style={S.visibilityCopy}>
-          <Text style={[S.label, { color: colors.textPrimary }]}>
-            {t(compact ? "Share profile" : "Show in nearby search")}
-          </Text>
-          <Text style={[S.description, { color: colors.textSecondary }]}>
-            {t(Platform.isTV
+          <Message style={[S.label, { color: colors.textPrimary }]} message={compact ? "Share profile" : "Show in nearby search"} />
+          <Message style={[S.description, { color: colors.textSecondary }]} message={Platform.isTV
               ? "Nearby devices can see your TV profile."
               : compact
                 ? "Show your name and photo to nearby devices."
-                : "Nearby devices on your local network can see your name and a small profile photo.")}
-          </Text>
+                : "Nearby devices on your local network can see your name and a small profile photo."} />
         </View>
         <View
           pointerEvents="none"
@@ -213,6 +204,6 @@ const S = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: SPACING.md,
   },
-  visibilityCopy: { flex: 1, gap: 4 },
+  visibilityCopy: { flex: 1, minWidth: 0, gap: 4 },
   description: { fontSize: FONT_SIZE.xs, lineHeight: 17 },
 });

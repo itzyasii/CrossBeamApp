@@ -522,7 +522,7 @@ export function HistoryScreen({
                             { color: colors.textSecondary },
                           ]}
                         >
-                          {collection.fileNames.length} files -{" "}
+                          {count("{count} files", collection.fileNames.length, {}, "{count} file")} -{" "}
                           {formatBytes(collection.totalBytes)}
                         </Text>
                         <Text style={[S.date, { color: colors.textMuted }]}>

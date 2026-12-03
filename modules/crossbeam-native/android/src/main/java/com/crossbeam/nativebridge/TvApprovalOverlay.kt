@@ -70,13 +70,15 @@ internal object TvApprovalOverlay {
 
     private fun show(context: Context, id: String, request: Map<String, Any?>) {
         val localized = NativeLanguage.context(context)
+        val rtl = localized.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
         fun dp(value: Int): Int = (value * context.resources.displayMetrics.density + 0.5f).toInt()
         fun background(color: Int, focused: Boolean = false) = GradientDrawable().apply {
             setColor(color)
             cornerRadius = dp(12).toFloat()
             setStroke(dp(if (focused) 3 else 1), Color.parseColor(if (focused) "#9DE9FF" else "#39484D"))
         }
-        val root = LinearLayout(context).apply {
+        val root = LinearLayout(localized).apply {
+            layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(20), dp(24), dp(20))
             background = background(Color.parseColor("#181C1D"))
@@ -84,7 +86,9 @@ internal object TvApprovalOverlay {
             isFocusable = false
         }
         fun label(value: String, size: Float, color: String, bold: Boolean = false): TextView =
-            TextView(context).apply {
+            TextView(localized).apply {
+                textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+                gravity = Gravity.START
                 text = value; textSize = size; setTextColor(Color.parseColor(color))
                 if (bold) setTypeface(typeface, Typeface.BOLD)
                 maxLines = 2; ellipsize = TextUtils.TruncateAt.END
@@ -97,9 +101,9 @@ internal object TvApprovalOverlay {
         label("${names.size} file(s) · ${android.text.format.Formatter.formatFileSize(context, bytes)}", 20f, "#D1DADD")
         label(names.take(2).joinToString("\n").take(180) + if (names.size > 2) "\n+${names.size - 2} more" else "", 18f, "#B9C5C9")
         val countdown = label(localized.getString(R.string.cb_lang_waiting), 18f, "#B9C5C9")
-        val buttons = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        val buttons = LinearLayout(localized).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = root.layoutDirection }
         root.addView(buttons)
-        fun action(title: String, accept: Boolean): Button = Button(context).apply {
+        fun action(title: String, accept: Boolean): Button = Button(localized).apply {
             text = title; isAllCaps = false; textSize = 20f; setTextColor(Color.WHITE)
             isFocusable = true
             background = StateListDrawable().apply {
@@ -123,7 +127,11 @@ internal object TvApprovalOverlay {
         val decline = action(localized.getString(R.string.cb_lang_decline), false)
         val accept = action(localized.getString(R.string.cb_lang_accept), true)
         decline.id = View.generateViewId(); accept.id = View.generateViewId()
-        decline.nextFocusRightId = accept.id; accept.nextFocusLeftId = decline.id
+        if (rtl) {
+            decline.nextFocusLeftId = accept.id; accept.nextFocusRightId = decline.id
+        } else {
+            decline.nextFocusRightId = accept.id; accept.nextFocusLeftId = decline.id
+        }
         val manager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val width = minOf(dp(540), (context.resources.displayMetrics.widthPixels - dp(48)).coerceAtLeast(dp(200)))
         val params = WindowManager.LayoutParams(
@@ -131,7 +139,7 @@ internal object TvApprovalOverlay {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
-        ).apply { gravity = Gravity.TOP or Gravity.END; x = dp(24); y = dp(24); title = "CrossBeam incoming transfer" }
+        ).apply { gravity = Gravity.TOP or (if (rtl) Gravity.LEFT else Gravity.RIGHT); x = dp(24); y = dp(24); title = "CrossBeam incoming transfer" }
         window = manager
         panel = root
         manager.addView(root, params)

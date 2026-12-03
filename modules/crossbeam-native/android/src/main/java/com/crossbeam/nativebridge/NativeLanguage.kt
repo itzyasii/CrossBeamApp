@@ -7,7 +7,7 @@ import java.util.Locale
 /** Native background surfaces use the same preference even before JS starts. */
 internal object NativeLanguage {
     private const val PREF = "crossbeam_language"
-    private val supported = setOf("system", "en", "ur", "hi", "ar", "es", "pt-BR", "zh-Hans")
+    private val supported = setOf("system", "en", "ur", "hi", "ar", "es", "pt-BR", "zh-Hans", "bn", "id", "vi", "fil", "th", "de", "fr", "it", "ta", "te", "mr", "gu", "ml", "kn", "ne", "si", "ps", "pa-Arab", "pa-Guru", "ms", "my", "km", "lo", "es-ES", "es-419", "pl", "ro", "nl", "pt-PT", "cs", "el", "sv", "hu", "ja", "ko", "tr", "ru", "uk", "fa", "zh-Hant")
     fun deviceLocale(context: Context): String = context.resources.configuration.locales[0].toLanguageTag()
     fun setPreference(context: Context, preference: String) {
         require(preference in supported) { "Unsupported language" }
@@ -15,11 +15,17 @@ internal object NativeLanguage {
     }
     private fun resolve(tag: String): String {
         val value = tag.replace('_', '-').lowercase(Locale.ROOT)
-        return when (value.substringBefore('-')) {
-            "pt" -> "pt-BR"
-            "zh" -> if (value.contains("hant") || value.split('-').any { it in setOf("tw", "hk", "mo") }) "en" else "zh-Hans"
-            "ur", "hi", "ar", "es" -> value.substringBefore('-')
-            else -> "en"
+        val parts = value.split('-')
+        val base = parts.first()
+        return when (base) {
+            "pt" -> if ("pt" in parts.drop(1)) "pt-PT" else "pt-BR"
+            "zh" -> if ("hant" in parts || parts.any { it in setOf("tw", "hk", "mo") }) "zh-Hant" else "zh-Hans"
+            "pa" -> if ("arab" in parts || "pk" in parts) "pa-Arab" else "pa-Guru"
+            "es" -> if (value == "es") "es" else if ("es" in parts.drop(1)) "es-ES" else "es-419"
+            "tl" -> "fil"
+            "in" -> "id"
+            else -> supported.firstOrNull { it != "system" && it.lowercase(Locale.ROOT) == value }
+                ?: base.takeIf { it in supported && it != "system" } ?: "en"
         }
     }
     fun context(context: Context): Context {

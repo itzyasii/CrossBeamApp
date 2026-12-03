@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cb_lang_ready">تل چمتو</string>
+    <string name="cb_lang_available">نږدې وسیلو ته چمتو</string>
+    <string name="cb_lang_receiving">فایلونه ترلاسه کېږي</string>
+    <string name="cb_lang_received">فایلونه ترلاسه شول</string>
+    <string name="cb_lang_history">د مخینې لیدلو لپاره کراس‌بیم پرانیزئ</string>
+    <string name="cb_lang_incoming">د فایل ترلاسه کولو غوښتنه</string>
+    <string name="cb_lang_waiting">د تایید په تمه</string>
+    <string name="cb_lang_accept">ومنئ</string>
+    <string name="cb_lang_decline">رد کړئ</string>
+    <string name="cb_lang_reject">رد کړئ</string>
+    <string name="cb_lang_nearby">نږدې وسیله</string>
+    <string name="cb_lang_results">د لېږد پایلې</string>
+    <string name="cb_lang_failed">لېږد ناکام شو</string>
+    <string name="cb_lang_cancelled">لېږد لغوه شو</string>
+    <plurals name="cb_lang_files">
+        <item quantity="one">%d فایل</item>
+        <item quantity="other">%d فایلونه</item>
+    </plurals>
+    <plurals name="cb_lang_more">
+        <item quantity="one">%d نور</item>
+        <item quantity="other">%d نور</item>
+    </plurals>
+</resources>

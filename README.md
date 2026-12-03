@@ -1,230 +1,268 @@
-# CrossBeam
-
-> 🔒 Where your files stay yours. Always.
-
-CrossBeam reimagines local file sharing for the privacy-first era. Send photos, videos, documents, and large files directly between nearby devices—no cloud uploads, no data mining, no internet required. Built on decades of networking expertise, CrossBeam delivers the speed and simplicity that legacy sharing apps can't match.
-
-Share anything. Everything. Across phones, tablets, and TVs. All on your terms.
-
----
-
 <div align="center">
+  <img src="assets/AppIcon.png" alt="CrossBeam" width="112" />
+  <h1>CrossBeam</h1>
+  <p><strong>From your phone to the big screen. From one device to another.</strong></p>
+  <p>Direct, local-first file sharing for Android phones, tablets, Android TV and Google TV.</p>
+  <img src="assets/tv_banner_xhdpi.png" alt="CrossBeam crystalline blue branding" width="440" />
+  <br /><br />
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue.svg)](https://www.typescriptlang.org/)
-[![Expo](https://img.shields.io/badge/Expo-50-black.svg)](https://expo.dev/)
-[![React Native](https://img.shields.io/badge/React%20Native-0.73-blue.svg)](https://reactnative.dev/)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+  ![Platform](https://img.shields.io/badge/Android-Mobile%20%26%20TV-3DDC84)
+  ![React Native](https://img.shields.io/badge/React%20Native-0.83-61DAFB)
+  ![Expo](https://img.shields.io/badge/Expo-SDK%2055-111827)
+  ![Language](https://img.shields.io/badge/TypeScript%20%2B%20Kotlin-Native-3178C6)
+  ![Status](https://img.shields.io/badge/Status-Pre--release-167EAA)
 
+  [Features](#features) · [Always Ready](#always-ready-for-tv) · [Security](#privacy-and-security) · [Installation](#installation) · [Development](#development)
 </div>
 
 ---
 
-## 🎯 Why CrossBeam?
+## What is CrossBeam?
 
-In a world where every file transfer risks exposure, CrossBeam stands apart. Unlike AirDrop, Nearby Share, and third-party apps that phone home with your data, CrossBeam never leaves your local network. Your photos never touch a cloud server. your documents are never scanned, your privacy is never compromised.
+CrossBeam lets nearby devices exchange photos, videos, audio, documents and other files directly over a local connection. No CrossBeam account, developer-operated transfer server or cloud upload is needed. Internet access is not required for local transfers; both devices still need a supported network path.
 
-### The CrossBeam Difference
+CrossBeam is actively developed for **Android mobile and Android TV / Google TV**. The TV experience is a first-class interface, not simply a stretched phone screen. The project is in pre-release development; implemented functionality and release-tested functionality are not interchangeable.
 
-| Feature                         | CrossBeam | AirDrop | Nearby Share | Cloud Transfer |
-| ------------------------------- | --------- | ------- | ------------ | -------------- |
-| 🚫 **No Telemetry**             | ✅        | ❌      | ❌           | ❌             |
-| 🌐 **Works Without Internet**   | ✅        | ✅      | ✅           | ❌             |
-| 📺 **Android TV Support**       | 🚧        | ❌      | ⚠️           | ❌             |
-| 🛡️ **SHA-256 Integrity Checks** | ✅        | ⚠️      | ⚠️           | ⚠️             |
-| 📝 **100% Open Source**         | ✅        | ❌      | ❌           | ❌             |
-| 🎉 **Forever Ad-Free**          | ✅        | ✅      | ✅           | ❌             |
+## Features
 
----
+### Android mobile
 
-## ✨ Core Capabilities
+- Send and receive single files or multi-file batches using the Android system document picker.
+- Discover nearby receivers, select a device directly or scan its CrossBeam QR code.
+- Display a receive QR code for another phone to scan.
+- Import files, media, text and links from Android's system share sheet.
+- Bookmark nearby devices and send to saved recipients without repeating the entire selection flow.
+- Turn nearby discovery on or off from Home; refresh device lists and history with a branded elastic pull gesture.
+- View transfer progress, cancel active transfers and retry eligible failed transfers from History.
+- Search history by file or device, filter sent/received/active transfers, expand batches and open or share available received files.
+- Use launcher shortcuts and Android home-screen widgets for quick access, including QR scanning.
+- Personalize the device name, optional profile photo and profile visibility.
+- Choose system, light or dark appearance; configure sounds, haptics, sharing alerts and metered-network behavior.
+- Optionally protect app access with the device's biometric authentication or screen-lock credential.
 
-### Privacy by Design
+### Android TV and Google TV
 
-**Local-Only Networking** — All discovery and transfer happens over your Wi-Fi or P2P network. No outbound connections to third-party servers. Ever.
+- Dedicated landscape layouts, persistent navigation rail, D-pad navigation and visible focus states.
+- TV launcher icon and Leanback launcher banner; no touchscreen or camera is required to receive files.
+- Large, renewable pairing QR code on Home with a branded frame, center badge and high-contrast scanning surface.
+- Automatic QR hiding after inactivity, configurable default visibility and manual reveal. A hidden code is replaced with decorative artwork, not a blurred live token.
+- Receive files from a phone through QR pairing or nearby discovery, with explicit approval for unknown senders.
+- Open received files or their containing folder when an appropriate Android viewer or file manager is installed.
+- Recently received file shortcuts on Home, with configurable display duration (5, 10, 15 or 30 seconds).
+- Browse transfer history and send available received files back to another device.
+- TV-specific setup, profile name and visibility, themes, remote sounds, incoming transfer sounds and optional keep-awake behavior while CrossBeam is open.
+- **Always Ready** background receiving, optional boot recovery and optional floating transfer approval requests.
 
-**Cryptographic Verification** — Every transfer includes SHA-256 checksum validation. What you send is exactly what the recipient receives—bit-for-bit.
+### Shared experience
 
-**Transparent Operation** — Unlike black-box sharing solutions, every line of networking code is available for inspection. Trust, but verify.
+- Device discovery using Android NSD / DNS-SD on local Wi-Fi or Ethernet; Bluetooth LE assists discovery and Wi-Fi Direct provides an alternative route on supported devices.
+- Direct TCP file streaming, with chunk acknowledgements, byte-level progress and SHA-256 integrity verification.
+- Receiver approval showing the sender, filenames, file count, size and available storage information.
+- Cryptographically authenticated sender recognition and explicitly authorized future auto-acceptance.
+- Local transfer history, per-file outcomes, duplicate filename handling and interrupted-transfer recovery.
+- Branded onboarding, crystalline launcher assets, animated mobile and TV splash screens, QR scanner beam, focus/press transitions and reduced-motion awareness.
+- Diagnostics, in-app privacy and terms information, and bug-report composition through an external email app.
 
-### Technical Excellence
+### Device compatibility
 
-**Cross-Platform Native Performance**
+| Capability | Android mobile | Android TV / Google TV |
+| --- | --- | --- |
+| Local discovery and file transfer | Implemented | Implemented |
+| Display receive QR | Implemented | Implemented |
+| Scan QR using camera | Implemented | Not required |
+| System share target | Implemented | Not a primary TV flow |
+| Send selected files | System picker | Available received files / supported send flows |
+| Saved devices and trusted senders | Implemented | Implemented |
+| Transfer history, retry and file opening | Implemented | Implemented |
+| Touch and gesture navigation | Implemented | Remote-first |
+| Always Ready receiver | Not offered | Opt-in |
+| Boot recovery | Not offered | Opt-in |
+| Floating approvals over other apps | Not offered | Opt-in; permission and firmware dependent |
 
-- **Android**: Industry-standard DNS-SD/NSD discovery with raw TCP socket transfers
-- **iOS**: Apple's Multipeer Connectivity framework for seamless iOS ecosystem integration
-- **Unified Bridge**: Single TypeScript API abstracts platform complexity
+The table describes implementation scope, not a certification of every Android version, TV model or network configuration.
 
-Android phone and Android TV transfers use TCP on the local connection. SHA-256 verifies that the received file matches the sent file. The Android transport currently does not encrypt the connection.
+## Always Ready for TV
 
-**Enterprise-Grade Reliability**
+Always Ready is an optional native Android foreground receiver designed to keep a TV available even when the CrossBeam interface is minimized. It does not depend on a permanently mounted React Native screen.
 
-- Byte-level progress tracking for accurate transfer estimates
-- Transfer cancellation and checksum-bound resumable checkpoints
-- Conflict resolution for duplicate filenames
-- Persistent transfer history with local storage
+Enable it during TV onboarding or from **Settings → Always Ready**.
 
-### Polished Experience
+| Option | Behavior |
+| --- | --- |
+| Always Ready | Runs a connected-device foreground service, maintains the local receiver and advertises availability. |
+| Trusted senders | Automatically accepts a previously authorized sender when its verified device identity and key fingerprint match. |
+| Start after TV reboot | Attempts to restore the enabled service after Android completes boot. Separately opt-in. |
+| Floating approval requests | Shows a native, remote-operable approval panel over other TV apps when display-over-other-apps permission is granted. |
+| Transfer notifications | Native foreground-service and transfer-result notifications provide status; actual visibility depends on TV firmware. |
+| Native history | The receiver persists its own incoming transfer records into local SQLite so the UI can reload them later. |
 
-- **Premium UI**: Metallic/crystal design system that feels at home on modern platforms
-- **Honest Transparency**: Real status, real errors, no fake progress or fabricated device discovery
-- **Offline-First**: Works entirely without an internet connection
-- **Type-Safe Everything**: Full TypeScript codebase eliminates entire categories of bugs
+The floating panel shows sender information, file count, size, selected filenames and an approximately two-minute approval countdown. It supports **Accept** and **Decline**, defaults focus to Decline, and dismisses after a decision, cancellation, timeout or return to the foreground. Standard notifications remain a fallback. Permanent trust is authorized through the in-app approval dialog, not the floating panel.
 
----
+Network callbacks refresh local availability after Wi-Fi/Ethernet changes. A sender must still be reachable on the new network. The service is designed to survive ordinary task removal, but Android, manufacturer power management, standby, network loss and force-stop can interrupt it. Boot recovery does not bypass force-stop or OS restrictions.
 
-## 🚀 Project Status
+Background trusted transfers have been exercised in development. Floating approval behavior, reboot recovery, physical-TV compatibility and notification presentation require broader testing.
 
-CrossBeam is in active development. We believe in radical transparency about what's shipping vs. what's still in development. No vaporware, no feature creep, no fake it 'til you make it.
+## Privacy and security
 
-### ✅ Shipped & Ready
+CrossBeam's current architecture does not include a developer-operated account system, file relay, advertising SDK or analytics SDK. User-selected data is sent to the selected receiver. Settings, trusted identities and transfer records are maintained locally. Optional bug reports leave the device only through the user's chosen email flow.
 
-- [x] Complete React Native UI with cross-platform design system
-- [x] System document picker integration for real file selection
-- [x] Persistent SQLite storage for transfer history and settings
-- [x] Modular service architecture with clear separation of concerns
-- [x] Native module bridge architecture for P2P communication
-- [x] Android: DNS-SD discovery and bounded, commit-acknowledged TCP file transfer stack
-- [x] iOS: Multipeer Connectivity session management and transfer
-- [x] Comprehensive permission handling for all required capabilities
+### What is protected today
 
-### 🚧 In Development
+- **Receiver consent:** unknown senders require explicit acceptance.
+- **Sender identity:** newer Android peers use a random challenge and ECDSA P-256 signature with an Android Keystore-backed private key. The receiver verifies the signed transfer metadata and derives a SHA-256 public-key fingerprint.
+- **Trusted senders:** the in-app **Accept & always allow** action saves the verified identity after successful reception; future auto-acceptance requires a matching fingerprint. Saving a device for convenience is not the same as granting auto-acceptance. Remove trust to revoke future automatic approval.
+- **QR pairing:** time-limited native pairing tokens, payload validation and local endpoint verification.
+- **File integrity:** SHA-256 checksums, validated file headers and transfer limits, chunk/commit acknowledgements, safe filename handling, duplicate-name resolution and temporary-file staging.
+- **Local privacy controls:** profile visibility, app lock on supported mobile devices, history clearing and remembered-device removal.
 
-- [x] Android Wi-Fi Direct P2P group negotiation (physical-device validation pending)
-- [x] Android foreground service with system notification integration
-- [x] Android share target integration for files, media, text, and links
-- [x] Android TV receiver mode, Leanback launcher, and D-pad focus support
-- [ ] iOS system-level sharing extension and Files.app integration
-- [ ] End-to-end encryption with secure device pairing workflow
-- [x] Android/TV chunked transfer with durable checkpoints and commit ACKs
-- [x] Persisted interrupted-transfer recovery with explicit user retry
-- [ ] Transfer analytics and usage insights dashboard
+### Important security limitations
 
----
+**Android file transfers are not currently end-to-end encrypted.** The authenticated sender protocol and checksum verification are not substitutes for encrypted transport or mutual authentication. Older peers may use a legacy protocol requiring manual consent; they cannot establish authenticated auto-acceptance. Share only with people and on networks you trust. Initial trust depends on the recipient's decision, and a displayed device name alone is not proof of identity.
 
-## 👨‍💻 For Developers
+Authenticated transport encryption is a future development priority. CrossBeam makes no claim of independent security certification, anonymity or absolute protection against hostile networks.
 
-### Prerequisites
+## How transfers work
 
-- Node.js 18.0 or higher
-- Expo CLI (`npm install -g @expo/cli`)
-- Android Studio Hedgehog or later (Android development)
-- Xcode 15 or later (iOS development, macOS required)
+1. Connect both devices to the same reachable Wi-Fi/Ethernet network, or use a supported Wi-Fi Direct route.
+2. Open CrossBeam on the receiver, or enable Always Ready on the TV.
+3. On the sending phone, choose files or share them from another Android app.
+4. Select the nearby receiver or scan its QR code, then confirm the destination.
+5. The receiver accepts or declines; previously authorized authenticated senders may be accepted automatically.
+6. CrossBeam streams files, verifies checksums and waits for receiver commit acknowledgements before reporting completion.
+7. View the result in History, open available received files or retry eligible outstanding files.
 
-### Quick Start
+On newer Android versions, received files are published through MediaStore into the Downloads/CrossBeam hierarchy, organized by file type. Older Android versions and permission conditions may use app-specific storage.
 
-```bash
-# Clone the repository
+A completed transfer does not imply that every media type can be played on a particular TV; file opening depends on installed viewers and supported formats.
+
+## Installation
+
+CrossBeam is **not yet published on Google Play**. Use an available [GitHub release](https://github.com/itzyasii/CrossBeamApp/releases), a manually generated [CI test APK](https://github.com/itzyasii/CrossBeamApp/actions/workflows/ci.yml), or build from the repository while it is accessible.
+
+The CI test APK is a self-contained release-mode build with an embedded JS bundle and native libraries for ARMv7, ARM64, x86 and x86_64. It does not need Metro. It is intended for internal testing and currently uses the repository debug signing key unless private release signing is configured. Do not treat that certificate as a secure public-distribution identity.
+
+Android TV users can sideload an APK using ADB:
+
+```sh
+adb devices -l
+adb -s DEVICE_SERIAL install -r app-release.apk
+```
+
+Install the same compatible app version on each device for the best testing experience. Updates require matching signing certificates and a compatible version code. A production Play Store build will use appropriate release signing and may not install over a debug-signed package.
+
+## Development
+
+### Stack
+
+| Layer | Technology |
+| --- | --- |
+| UI | React 19.2, React Native 0.83, Expo SDK 55 |
+| Language | TypeScript and Kotlin |
+| Native bridge | Custom Expo module in `modules/crossbeam-native` |
+| Animation | Reanimated, React Native Animated, Gesture Handler, SVG |
+| State and persistence | Zustand, Expo SQLite, AsyncStorage |
+| Discovery and transport | Android NSD, BLE, Wi-Fi Direct and TCP sockets |
+| Identity and integrity | Android Keystore, ECDSA P-256, SHA-256 |
+| Builds and validation | Gradle, GitHub Actions, EAS, TypeScript, ESLint, Jest |
+
+Use Node.js 20, JDK 17 and Android SDK tooling compatible with the checked-in Gradle configuration. Android development requires the Android SDK, platform-tools and appropriate device/emulator images.
+
+```sh
 git clone https://github.com/itzyasii/CrossBeamApp.git
 cd CrossBeamApp
-
-# Install JavaScript dependencies
-npm install
-
-# Generate native project files
-npm run prebuild
-
-# Start the development server
-npm start
+npm ci --legacy-peer-deps
+npx expo prebuild --platform android --no-install
+npm run dev:android
 ```
 
-### Building Native Apps
+CrossBeam requires its native module; Expo Go alone cannot run its file-transfer engine. Start Metro separately for an installed development build:
 
-**Important**: CrossBeam's native P2P capabilities are not available in Expo Go. You must build a custom development client:
-
-```bash
-# Android
-expo run:android --device
-
-# iOS (macOS only)
-expo run:ios --device
+```sh
+npx expo start --dev-client --clear
 ```
 
-Or use EAS Build for cloud compilation:
+On Windows, to build the debug APK using the native project:
 
-```bash
-eas build --profile development --platform all
+```powershell
+cd android
+.\gradlew assembleDebug
+cd ..
+adb -s DEVICE_SERIAL install -r android\app\build\outputs\apk\debug\app-debug.apk
 ```
 
-### Code Quality Workflow
+### Architecture
 
-```bash
-# Run TypeScript type checking
+```text
+React Native mobile / TV UI
+          |
+TypeScript hooks, state and services
+          |
+Custom Expo native module
+          |
+Kotlin CrossBeamEngine
+  |           |            |
+Discovery   TCP transfer   Sender authentication
+  |           |            |
+Always Ready service / boot receiver / TV approval overlay
+          |
+Local SQLite history + trusted devices
+```
+
+The native engine owns discovery, network sockets, approval decisions and streaming. Always Ready keeps the receiver lifecycle independent of the UI while enabled. Native receipt history and JavaScript use the local database; shared journal mode and lock handling are intended to reduce contention.
+
+### Project layout
+
+```text
+android/                     Android application and build configuration
+assets/                      Branding, launcher, splash and QR assets
+modules/crossbeam-native/    Native networking, security and platform bridge
+plugins/                     Expo Android release and TV configuration
+src/components/              Shared UI, animations and approval dialogs
+src/screens/                 Mobile and TV screens
+src/hooks/                   Discovery, permissions, transfers and lifecycle
+src/services/                Platform and transfer coordination
+src/store/                   Local state and SQLite persistence
+docs/                        Test matrix and release preparation
+store-listing/               Draft Google Play listing and policy material
+.github/workflows/            Manual and tag-triggered Android validation
+```
+
+### Checks and release workflow
+
+```sh
 npm run typecheck
-
-# Execute ESLint
 npm run lint
-
-# Launch web preview
-npm run web
+npm test
+npm run android:lint
 ```
 
----
+The **Release checks** GitHub Actions workflow can be run manually from main and also runs for version tags. It builds a universal standalone APK, verifies the signature, embedded bundle, supported ABIs and key manifest components, and runs static and unit-test checks. Tagged releases are published only after the validation job succeeds. The downloadable test artifact is uploaded before some final checks, so check the full workflow result.
 
-## 🏗️ Architecture Overview
+For production Android App Bundle preparation, see the [Play Store release checklist](docs/PLAY_STORE_RELEASE_CHECKLIST.md). Release signing credentials must remain private. A successful CI build is not a substitute for testing the installed release on actual phones and TVs.
 
-CrossBeam separates concerns into three distinct layers:
+## Current status and roadmap
 
-```
-┌─────────────────────────────────────────┐
-│              React Native UI            │  # src/screens, src/components
-├─────────────────────────────────────────┤
-│       TypeScript Service Layer          │  # src/services, native bridge
-├─────────────────────────────────────────┤
-│       Platform Native Modules           │  # modules/crossbeam-native
-└─────────────────────────────────────────┘
-```
+| Area | Status |
+| --- | --- |
+| Android mobile and TV transfer engine | Implemented; development testing underway |
+| QR pairing and nearby discovery | Implemented; broader device and network testing pending |
+| Trusted senders and Always Ready | Implemented; background transfer development tests performed |
+| TV floating approvals and boot recovery | Implemented; device validation pending |
+| Release build and branding | Configured; full release smoke testing pending |
+| Authenticated transport encryption | Future |
+| iOS | Future platform; exploratory native code exists, not an active supported release target |
+| Google Play publication | Planned; not yet available |
 
-**UI Layer**: Platform-agnostic components built with React Native and TypeScript
+Remaining work includes testing physical TVs, Wi-Fi Direct compatibility, interruption/recovery, permission denial, low storage, low-memory devices, long-running receivers, overlay availability, accessibility, release-only behavior and store requirements. See the [test matrix](docs/TEST_MATRIX.md) and [emulator LAN testing guide](docs/GOOGLE_TV_EMULATOR_LAN_TEST.md).
 
-**Service Layer**: Orchestrates discovery, transfers, and storage through a unified API
+## Repository availability and licensing
 
-**Native Layer**: Implements platform-specific networking that JavaScript cannot access
+CrossBeam is currently developed in a publicly visible repository. The maintainer intends to make the source repository private after release. Public visibility does not itself grant an open-source license. This README does not grant additional permissions or revoke any rights previously granted under an applicable license. No standalone license file is present in the current repository; contact the maintainer for licensing questions.
 
----
-
-## ⚠️ Technical Constraints
-
-The modern web and JavaScript runtime environments intentionally restrict low-level networking capabilities. CrossBeam requires native code to implement:
-
-- Android Wi-Fi Direct group formation and management
-- Persistent socket servers running in Android foreground services
-- iOS Multipeer Connectivity framework access
-- Raw socket operations required for high-performance transfers
-
-These are fundamental limitations of the JavaScript ecosystem, not project shortcomings.
-
----
-
-## 🤝 Contributing
-
-CrossBeam welcomes contributions from developers passionate about privacy and networking. Whether you're fixing bugs, improving documentation, or implementing new features, your input helps build a better tool for everyone.
-
----
-
-## 📜 License
-
-CrossBeam is released under the MIT License. See [LICENSE](LICENSE) for the full license text.
+For reproducible bugs, use [GitHub Issues](https://github.com/itzyasii/CrossBeamApp/issues) while the repository remains accessible, or use the in-app bug-report flow. Include the Android version, phone/TV model, app version, network type, expected behavior and relevant logs with personal information removed.
 
 ---
 
 <div align="center">
-  <strong>Built with privacy in mind. Because your data is your business.</strong>
+  <strong>CrossBeam · Your devices. Your network. Your files.</strong>
 </div>
-
-- Expo JavaScript cannot directly implement iOS Multipeer Connectivity sessions.
-- Background transfer behavior differs by operating system and must be handled
-  in native code.
-- Large-file transfer must be streamed in native code to avoid loading complete
-  files into memory.
-
-## Security Direction
-
-The production transfer engine should use:
-
-- Explicit receiver confirmation
-- Device pairing with numeric or QR verification
-- Secure key storage
-- Session keys per transfer
-- Streaming encryption when the transport is not already protected
-- Checksum validation after transfer
-- Path traversal protection for received filenames

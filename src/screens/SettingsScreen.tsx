@@ -66,11 +66,12 @@ const SettingRow = ({
   disabled?: boolean;
 }) => {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   return (
     <FocusablePressable
       accessibilityRole="switch"
-      accessibilityLabel={title}
-      accessibilityHint={description}
+      accessibilityLabel={t(title)}
+      accessibilityHint={t(description)}
       accessibilityState={{ checked: value, disabled }}
       disabled={disabled}
       onPress={() => {
@@ -84,10 +85,10 @@ const SettingRow = ({
       </View>
       <View style={S.settingCopy}>
         <Text style={[S.settingTitle, { color: colors.textPrimary }]}>
-          {title}
+          {t(title)}
         </Text>
         <Text style={[S.settingDescription, { color: colors.textSecondary }]}>
-          {description}
+          {t(description)}
         </Text>
       </View>
       <View
@@ -176,12 +177,12 @@ export const SettingsScreen = ({
   const clearLocalData = () => {
     void haptics.warning();
     Alert.alert(
-      "Clear app data?",
-      "This removes your settings and sharing history. Your files won't be deleted.",
+      t("Clear app data?"),
+      t("This removes your settings and sharing history. Your files won't be deleted."),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("Cancel"), style: "cancel" },
         {
-          text: "Clear",
+          text: t("Clear"),
           style: "destructive",
           onPress: () => {
             void haptics.error();
@@ -212,13 +213,13 @@ export const SettingsScreen = ({
         profileVisible: profileVisibleDraft,
         profileSetupComplete: true,
       });
-      Alert.alert("Profile saved", "Your device profile has been updated.");
+      Alert.alert(t("Profile saved"), t("Your device profile has been updated."));
       return true;
     } catch (error) {
       console.error("[Settings] Could not update device profile:", error);
       Alert.alert(
-        "Profile update incomplete",
-        "Some details may not have been saved or shared. Please try again.",
+        t("Profile update incomplete"),
+        t("Some details may not have been saved or shared. Please try again."),
       );
       return false;
     } finally {
@@ -233,8 +234,8 @@ export const SettingsScreen = ({
       );
       if (level === LocalAuthentication.SecurityLevel.NONE) {
         Alert.alert(
-          "Set up your device screen lock",
-          "Add a PIN, passcode, or biometric in your device settings before enabling App lock.",
+          t("Set up your device screen lock"),
+          t("Add a PIN, passcode, or biometric in your device settings before enabling App lock."),
         );
         return;
       }
@@ -392,7 +393,7 @@ export const SettingsScreen = ({
                       accessibilityState={{ selected }}
                       onPress={() =>
                         void setTvReceiptTimeout(seconds).catch(() =>
-                          Alert.alert("Couldn't save preference", "Try again."),
+                          Alert.alert(t("Couldn't save preference"), t("Try again.")),
                         )
                       }
                       style={[
@@ -421,7 +422,7 @@ export const SettingsScreen = ({
             <View style={[S.divider, { backgroundColor: colors.border }]} />
             <FocusablePressable
               accessibilityRole="button"
-              accessibilityLabel="Open received files folder"
+              accessibilityLabel={t("Open received files folder")}
               style={S.settingRow}
               onPress={() =>
                 void nativeCrossBeam

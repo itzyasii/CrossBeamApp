@@ -38,6 +38,33 @@ def main(apk_path, manifest_path, expected_abis, expected_version_code, expected
     require(manifest.get(ANDROID + "versionName") == expected_version_name, "Unexpected APK version name")
     application = manifest.find("application")
     require(application is not None, "The APK is missing its application declaration")
+    require(application.get(ANDROID + "debuggable", "false") != "true", "Expected a non-debuggable standalone APK")
+    permissions = {item.get(ANDROID + "name") for item in manifest.findall("uses-permission")}
+    for permission in ("INTERNET", "ACCESS_NETWORK_STATE", "CHANGE_WIFI_MULTICAST_STATE",
+                       "NEARBY_WIFI_DEVICES", "POST_NOTIFICATIONS", "FOREGROUND_SERVICE",
+                       "FOREGROUND_SERVICE_CONNECTED_DEVICE", "RECEIVE_BOOT_COMPLETED"):
+        require("android.permission." + permission in permissions, f"Missing permission: {permission}")
+    for service_name, service_type in (("AlwaysReadyService", "connectedDevice"),
+                                       ("CrossBeamTransferService", "dataSync")):
+        service = next((item for item in application.findall("service")
+                        if item.get(ANDROID + "name", "").endswith("." + service_name)), None)
+        require(service is not None, f"Missing native service: {service_name}")
+        actual_type = service.get(ANDROID + "foregroundServiceType", "")
+        # apkanalyzer may print a decoded flag name or its numeric value.
+        numeric_type = {"connectedDevice": 16, "dataSync": 1}[service_type]
+        require(service_type in actual_type.split("|") or actual_type in (str(numeric_type), hex(numeric_type)),
+                f"Incorrect foreground service type for {service_name}: {actual_type}")
+        require(service.get(ANDROID + "exported") == "false", f"Unexpected exported service: {service_name}")
+        if service_name == "AlwaysReadyService":
+            require(service.get(ANDROID + "stopWithTask", "false") == "false", "Always Ready stops with UI task")
+    boot_receiver = next((item for item in application.findall("receiver")
+                          if item.get(ANDROID + "name", "").endswith(".AlwaysReadyBootReceiver")), None)
+    require(boot_receiver is not None and any(
+        action.get(ANDROID + "name") == "android.intent.action.BOOT_COMPLETED"
+        for action in boot_receiver.findall("intent-filter/action")), "Missing Always Ready boot receiver")
+    require(any(item.get(ANDROID + "name", "").endswith(".NotificationActionReceiver")
+                and item.get(ANDROID + "exported") == "false"
+                for item in application.findall("receiver")), "Missing private notification action receiver")
     main_activity = next((item for item in application.findall("activity")
                           if item.get(ANDROID + "name", "").endswith(".MainActivity")), None)
     require(main_activity is not None, "The APK is missing MainActivity")

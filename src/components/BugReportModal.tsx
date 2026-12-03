@@ -1,3 +1,4 @@
+import { Message } from "@/i18n/Message";
 import React, { useState } from "react";
 import { Alert, Linking, Platform, StyleSheet, Text, View } from "react-native";
 import * as Application from "expo-application";
@@ -124,9 +125,7 @@ export function BugReportModal({
         </FocusablePressable>
       }
     >
-      <Text style={{ color: colors.textSecondary }}>
-        Choose the type of problem you experienced.
-      </Text>
+      <Message style={{ color: colors.textSecondary }} message="Choose the type of problem you experienced." />
       <View style={Platform.isTV ? S.tvOptions : S.options}>
         {REPORT_TYPES.map((type, index) => (
           <FocusablePressable

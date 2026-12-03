@@ -1,3 +1,4 @@
+import { Message } from "@/i18n/Message";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
@@ -433,7 +434,7 @@ export const OnboardingScreen = () => {
           onPress={() => void finish(true)}
           style={S.skipButton}
         >
-          <Text style={[S.skipText, { color: colors.accentLight }]}>Skip</Text>
+          <Message style={[S.skipText, { color: colors.accentLight }]} message="Skip" />
         </FocusablePressable>
       </View>
       {Platform.isTV ? (

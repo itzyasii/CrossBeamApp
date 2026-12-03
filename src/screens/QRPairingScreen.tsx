@@ -1,3 +1,4 @@
+import { Message } from "@/i18n/Message";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   StyleSheet,
@@ -195,9 +196,7 @@ export const DevicePairingCode = ({
               <Image source={hiddenMark} resizeMode="contain" style={{ width: Math.round(qrSize * 0.30), height: Math.round(qrSize * 0.30) }} />
               <View style={S.hiddenLabel}>
                 <EyeOff size={14} color="#B3C9DA" />
-                <Text style={[S.hiddenText, { color: "#B3C9DA" }]}>
-                  Code hidden
-                </Text>
+                <Message style={[S.hiddenText, { color: "#B3C9DA" }]} message="Code hidden" />
               </View>
             </View>
           </Animated.View>
@@ -220,9 +219,7 @@ export const DevicePairingCode = ({
             >
               <ArrowLeft size={24} color={colors.textPrimary} />
             </FocusablePressable>
-            <Text style={[S.mobileTitle, { color: colors.textPrimary }]}>
-              Receive files
-            </Text>
+            <Message style={[S.mobileTitle, { color: colors.textPrimary }]} message="Receive files" />
           </View>
           <ScrollView contentContainerStyle={S.mobileScroll}>
             {!pairingError && pairingFrame}
@@ -240,7 +237,7 @@ export const DevicePairingCode = ({
                 onPress={refreshQr}
                 style={[S.permissionButton, { borderColor: colors.accent }]}
               >
-                <Text style={{ color: colors.textPrimary }}>Try again</Text>
+                <Message style={{ color: colors.textPrimary }} message="Try again" />
               </FocusablePressable>
             )}
           </ScrollView>
@@ -253,9 +250,7 @@ export const DevicePairingCode = ({
     <View style={[S.tvLayout, !onBack && S.embedded, { minHeight: Math.round(height * 0.75) }]}>
       <View style={S.tvContent}>
         {onBack && <CrossBeamWordmark width={168} />}
-        <Text style={[S.tvTitle, { color: colors.textPrimary }]}>
-          {onBack ? "Pair with this TV" : "Receive on this TV"}
-        </Text>
+        <Message style={[S.tvTitle, { color: colors.textPrimary }]} message={onBack ? "Pair with this TV" : "Receive on this TV"} />
         <Text style={[S.tvSub, { color: colors.textSecondary }]}>
           {hidden
             ? "Reveal the pairing code to scan it from your phone."
@@ -289,7 +284,7 @@ export const DevicePairingCode = ({
               onPress={refreshQr}
               style={[S.permissionButton, { borderColor: colors.accent }]}
             >
-              <Text style={{ color: colors.textPrimary }}>Try again</Text>
+              <Message style={{ color: colors.textPrimary }} message="Try again" />
             </FocusablePressable>
           )}
           {onBack && (
@@ -298,7 +293,7 @@ export const DevicePairingCode = ({
               onPress={onBack}
               style={[S.permissionButton, { borderColor: colors.accent }]}
             >
-              <Text style={{ color: colors.textPrimary }}>Back</Text>
+              <Message style={{ color: colors.textPrimary }} message="Back" />
             </FocusablePressable>
           )}
           {footer}
@@ -307,9 +302,7 @@ export const DevicePairingCode = ({
 
       <View style={{ alignItems: "center", gap: 12 }}>
         {pairingFrame}
-        <Text style={{ color: colors.textPrimary, fontSize: TV_UI.label, fontWeight: "700" }}>
-          {hidden ? "Code hidden" : qrData ? "Ready to scan" : "Pairing code"}
-        </Text>
+        <Message style={{ color: colors.textPrimary, fontSize: TV_UI.label, fontWeight: "700" }} message={hidden ? "Code hidden" : qrData ? "Ready to scan" : "Pairing code"} />
       </View>
     </View>
   );

@@ -3,6 +3,7 @@
  */
 
 import { create } from "zustand";
+import { LanguagePreference, normalizePreference } from "@/i18n/catalog";
 import {
   Device,
   AppSettings,
@@ -32,6 +33,7 @@ type BooleanSetting =
   | keyof FeedbackPreferences;
 
 const defaultRuntimeSettings = {
+  languagePreference: "system" as LanguagePreference,
   ...DEFAULT_FEEDBACK_PREFERENCES,
   tvKeepAwake: DEFAULT_SETTINGS.tvKeepAwake ?? false,
   tvReceiptTimeout: DEFAULT_SETTINGS.tvReceiptTimeout ?? 10,
@@ -67,6 +69,8 @@ interface AppState extends FeedbackPreferences {
   loadTransferHistory: () => Promise<void>;
 
   // Settings
+  languagePreference: LanguagePreference;
+  setLanguagePreference: (value: LanguagePreference) => Promise<void>;
   themePreference: "system" | "light" | "dark";
   biometricLockEnabled: boolean;
   settingsLoaded: boolean;
@@ -171,6 +175,11 @@ export const useAppStore = create<AppState>((set) => ({
       updatedProfile.profileVisible,
     );
   },
+  setLanguagePreference: async (value) => {
+    const languagePreference = normalizePreference(value);
+    await storage.updateSettingsStrict({ languagePreference });
+    set({ languagePreference });
+  },
   setThemePreference: async (pref) => {
     await storage.updateSetting("themePreference", pref);
     set({ themePreference: pref });
@@ -195,6 +204,7 @@ export const useAppStore = create<AppState>((set) => ({
   try {
     const settings = await storage.getSettings();
     useAppStore.setState({
+      languagePreference: normalizePreference(settings.languagePreference),
       themePreference:
         settings.themePreference ?? defaultRuntimeSettings.themePreference,
       biometricLockEnabled:

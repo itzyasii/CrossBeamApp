@@ -1,3 +1,6 @@
+import { Message } from "@/i18n/Message";
+import { LANGUAGES } from "@/i18n/catalog";
+import { useLanguage } from "@/i18n/useLanguage";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -109,6 +112,8 @@ export const SettingsScreen = ({
 }) => {
   const { colors, themePreference } = useTheme();
   const alwaysReady = useAlwaysReady();
+  const { preference, t } = useLanguage();
+  const setLanguagePreference = useAppStore(state => state.setLanguagePreference);
   const {
     setThemePreference,
     tvKeepAwake,
@@ -240,7 +245,7 @@ export const SettingsScreen = ({
       contentContainerStyle={S.content}
     >
       <View style={S.header}>
-        <Text style={[S.title, { color: colors.textPrimary }]}>Settings</Text>
+        <Message style={[S.title, { color: colors.textPrimary }]} message="Settings" />
         <Text style={[S.subtitle, { color: colors.textSecondary }]}>
           {Platform.isTV
             ? "Manage sharing and preferences on this TV."
@@ -445,9 +450,7 @@ export const SettingsScreen = ({
                   Download/CrossBeam
                 </Text>
               </View>
-              <Text style={{ color: colors.accent, fontWeight: "800" }}>
-                Open
-              </Text>
+              <Message style={{ color: colors.accent, fontWeight: "800" }} message="Open" />
             </FocusablePressable>
           </GlassCard>
         </View>
@@ -581,9 +584,26 @@ export const SettingsScreen = ({
       )}
 
       <View style={S.section}>
-        <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
-          APPEARANCE
-        </Text>
+        <Message style={[S.sectionLabel, { color: colors.textMuted }]} message="Language" />
+        <GlassCard padding={SPACING.md}>
+          <Message style={[S.settingDescription, { color: colors.textSecondary }]} message="Choose your app language." />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+            {LANGUAGES.map(item => (
+              <FocusablePressable key={item.id}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: preference === item.id }}
+                onPress={() => void setLanguagePreference(item.id).catch(() => Alert.alert("Could not save language", "Please try again."))}
+                style={[S.themeOption, { flex: 0, minHeight: Platform.isTV ? 54 : 44, paddingHorizontal: 16, backgroundColor: preference === item.id ? colors.accent : colors.surfaceHover }]}
+              >
+                <Text style={{ fontSize: Platform.isTV ? 19 : 16, color: preference === item.id ? "#FFFFFF" : colors.textPrimary }}>{item.id === "system" ? t(item.name) : item.name}</Text>
+              </FocusablePressable>
+            ))}
+          </View>
+        </GlassCard>
+      </View>
+
+      <View style={S.section}>
+        <Message style={[S.sectionLabel, { color: colors.textMuted }]} message="APPEARANCE" />
         <GlassCard padding={SPACING.md}>
           <View style={S.appearanceRow}>
             <View
@@ -592,9 +612,7 @@ export const SettingsScreen = ({
               <Palette size={18} color={colors.accent} strokeWidth={2.4} />
             </View>
             <View style={S.settingCopy}>
-              <Text style={[S.settingTitle, { color: colors.textPrimary }]}>
-                Theme
-              </Text>
+              <Message style={[S.settingTitle, { color: colors.textPrimary }]} message="Theme" />
               <Text
                 style={[S.settingDescription, { color: colors.textSecondary }]}
               >
@@ -731,9 +749,7 @@ export const SettingsScreen = ({
               <ShieldCheck size={18} color={colors.accentLight} />
             </View>
             <View style={S.settingCopy}>
-              <Text style={[S.settingTitle, { color: colors.textPrimary }]}>
-                Trusted senders
-              </Text>
+              <Message style={[S.settingTitle, { color: colors.textPrimary }]} message="Trusted senders" />
               <Text
                 style={[S.settingDescription, { color: colors.textSecondary }]}
               >

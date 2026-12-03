@@ -1,3 +1,4 @@
+import { Message } from "@/i18n/Message";
 import React, {
   useCallback,
   useEffect,
@@ -1297,16 +1298,14 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                           active ? colors.accentLight : colors.textSecondary
                         }
                       />
-                      <Text
+                      <Message
                         style={{
                           flex: 1,
                           fontSize: 18,
                           fontWeight: active ? "800" : "600",
                           color: colors.textPrimary,
                         }}
-                      >
-                        {item.label}
-                      </Text>
+                       message={item.label} />
                     </FocusablePressable>
                   );
                 })}
@@ -1324,11 +1323,9 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                   style={[S.tvRailItem, TABS[tabIndex]?.id === "report" && { backgroundColor: colors.accentHighlight }]}
                 >
                   <Bug size={23} color={colors.textSecondary} />
-                  <Text
+                  <Message
                     style={{ flex: 1, color: colors.textPrimary, fontSize: 18 }}
-                  >
-                    Report a bug
-                  </Text>
+                   message="Report a bug" />
                 </FocusablePressable>
                 <FocusablePressable
                   accessibilityLabel="About CrossBeam"
@@ -1338,11 +1335,9 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                   style={[S.tvRailItem, TABS[tabIndex]?.id === "about" && { backgroundColor: colors.accentHighlight }]}
                 >
                   <Info size={23} color={colors.textSecondary} />
-                  <Text
+                  <Message
                     style={{ flex: 1, color: colors.textPrimary, fontSize: 18 }}
-                  >
-                    About
-                  </Text>
+                   message="About" />
                 </FocusablePressable>
                 {activeJob && tabIndex !== HISTORY_TAB_INDEX && (
                   <FocusablePressable
@@ -2087,11 +2082,9 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         />
                       </View>
                       <View style={S.itemTextWrap}>
-                        <Text
+                        <Message
                           style={[S.itemName, { color: DRAWER_TEXT_PRIMARY }]}
-                        >
-                          Report a bug
-                        </Text>
+                         message="Report a bug" />
                         <Text
                           style={[S.itemDesc, { color: DRAWER_TEXT_MUTED }]}
                         >
@@ -2155,14 +2148,12 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         style={S.legalLink}
                       >
                         <Info size={16} color={DRAWER_TEXT_SECONDARY} />
-                        <Text
+                        <Message
                           style={[
                             S.legalLinkText,
                             { color: DRAWER_TEXT_PRIMARY },
                           ]}
-                        >
-                          About
-                        </Text>
+                         message="About" />
                       </FocusablePressable>
                     )}
                     <FocusablePressable

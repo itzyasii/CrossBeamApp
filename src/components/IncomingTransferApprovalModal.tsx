@@ -1,3 +1,4 @@
+import { Message } from "@/i18n/Message";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Modal,
@@ -99,12 +100,8 @@ export function IncomingTransferApprovalModal({
               <CrossBeamActivity size={28} repeat={false} />
             </View>
             <View style={S.headerCopy}>
-              <Text style={[S.title, { color: colors.textPrimary }]}>
-                Files for you
-              </Text>
-              <Text style={[S.subtitle, { color: colors.textSecondary }]}>
-                Check the sender before accepting
-              </Text>
+              <Message style={[S.title, { color: colors.textPrimary }]} message="Files for you" />
+              <Message style={[S.subtitle, { color: colors.textSecondary }]} message="Check the sender before accepting" />
             </View>
             <FocusablePressable
               accessibilityLabel="Decline transfer"
@@ -200,7 +197,7 @@ export function IncomingTransferApprovalModal({
               }}
             >
               <Check size={18} color="#FFFFFF" strokeWidth={2.5} />
-              <Text style={S.primaryBtnText}>Accept</Text>
+              <Message style={S.primaryBtnText} message="Accept" />
             </FocusablePressable>
 
             {approval.fromDevice.trustedFingerprint && (
@@ -221,7 +218,7 @@ export function IncomingTransferApprovalModal({
                   color={colors.success}
                   strokeWidth={2.4}
                 />
-                <Text
+                <Message
                   style={[
                     S.secondaryBtnText,
                     {
@@ -230,9 +227,7 @@ export function IncomingTransferApprovalModal({
                       textAlign: "center",
                     },
                   ]}
-                >
-                  Accept & always allow
-                </Text>
+                 message="Accept & always allow" />
               </FocusablePressable>
             )}
 
@@ -249,9 +244,7 @@ export function IncomingTransferApprovalModal({
               ]}
             >
               <XCircle size={16} color={colors.error} strokeWidth={2.4} />
-              <Text style={[S.secondaryBtnText, { color: colors.error }]}>
-                Decline
-              </Text>
+              <Message style={[S.secondaryBtnText, { color: colors.error }]} message="Decline" />
             </FocusablePressable>
           </View>
         </MotionView>

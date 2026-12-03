@@ -1,3 +1,4 @@
+import { Message } from "@/i18n/Message";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert,
@@ -72,7 +73,7 @@ const DeviceAction = ({
       ]}
     >
       <Icon size={15} color={color} strokeWidth={2.2} />
-      <Text style={[S.actionText, { color }]}>{label}</Text>
+      <Message style={[S.actionText, { color }]} message={label} />
     </FocusablePressable>
   );
 };
@@ -187,9 +188,7 @@ export function DevicesScreen({
         focusedStyle={focus}
       >
         {busy && <CrossBeamActivity size={28} />}
-        <Text style={[TV.actionText, { color: colors.textPrimary }]}>
-          {label}
-        </Text>
+        <Message style={[TV.actionText, { color: colors.textPrimary }]} message={label} />
       </FocusablePressable>
     );
     const renderDevice = (device: Device, saved: boolean) => {
@@ -255,12 +254,8 @@ export function DevicesScreen({
       <View style={TV.screen}>
         <View style={TV.header}>
           <View style={TV.copy}>
-            <Text style={[TV.title, { color: colors.textPrimary }]}>
-              Devices
-            </Text>
-            <Text style={[TV.meta, { color: colors.textSecondary }]}>
-              Find and manage devices on your network.
-            </Text>
+            <Message style={[TV.title, { color: colors.textPrimary }]} message="Devices" />
+            <Message style={[TV.meta, { color: colors.textSecondary }]} message="Find and manage devices on your network." />
           </View>
           {nearby &&
             action(
@@ -275,9 +270,7 @@ export function DevicesScreen({
         <View style={TV.columns}>
           <View style={TV.column}>
             <View style={TV.sectionHeader}>
-              <Text style={[TV.heading, { color: colors.textPrimary }]}>
-                Nearby
-              </Text>
+              <Message style={[TV.heading, { color: colors.textPrimary }]} message="Nearby" />
               <Text style={[TV.meta, { color: colors.textMuted }]}>
                 {peers.length} found
               </Text>
@@ -319,9 +312,7 @@ export function DevicesScreen({
           </View>
           <View style={TV.column}>
             <View style={TV.sectionHeader}>
-              <Text style={[TV.heading, { color: colors.textPrimary }]}>
-                Saved
-              </Text>
+              <Message style={[TV.heading, { color: colors.textPrimary }]} message="Saved" />
               <Text style={[TV.meta, { color: colors.textMuted }]}>
                 {devices.length} saved
               </Text>
@@ -371,9 +362,7 @@ export function DevicesScreen({
         >
           <View style={S.header}>
             <View style={S.headerCopy}>
-              <Text style={[S.title, { color: colors.textPrimary }]}>
-                Devices
-              </Text>
+              <Message style={[S.title, { color: colors.textPrimary }]} message="Devices" />
               <Text style={[S.subtitle, { color: colors.textSecondary }]}>
                 {nearby
                   ? "Nearby devices & saved connections."
@@ -416,12 +405,10 @@ export function DevicesScreen({
               <View
                 style={[S.sectionBeam, { backgroundColor: colors.accentLight }]}
               />
-              <Text
+              <Message
                 accessibilityRole="header"
                 style={[S.sectionTitle, { color: colors.textPrimary }]}
-              >
-                Saved
-              </Text>
+               message="Saved" />
             </View>
             <Text style={[S.deviceCount, { color: colors.textMuted }]}>
               {devices.length} saved

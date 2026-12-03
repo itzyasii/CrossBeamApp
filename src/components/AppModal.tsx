@@ -1,3 +1,4 @@
+import { Message } from "@/i18n/Message";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -72,7 +73,7 @@ export function AppModal({
         <View style={S.header}>
           <Icon size={30} color={colors.accentLight} />
           <View style={S.headerText}>
-            <Text accessibilityRole="header" style={[S.title, { color: colors.textPrimary }]}>{title}</Text>
+            <Message accessibilityRole="header" style={[S.title, { color: colors.textPrimary }]} message={title} />
             {subtitle != null && <Text style={[S.subtitle, { color: colors.textSecondary }]}>{subtitle}</Text>}
           </View>
         </View>
@@ -119,12 +120,10 @@ export function AppModal({
               <View style={S.header}>
                 <Icon size={24} color={colors.accent} />
                 <View style={S.headerText}>
-                  <Text
+                  <Message
                     accessibilityRole="header"
                     style={[S.title, { color: colors.textPrimary }]}
-                  >
-                    {title}
-                  </Text>
+                   message={title} />
                   {subtitle != null && (
                     <Text style={[S.subtitle, { color: colors.textMuted }]}>
                       {subtitle}

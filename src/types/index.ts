@@ -1,3 +1,5 @@
+import type { LanguagePreference } from "@/i18n/catalog";
+
 export type Platform = "android" | "ios" | "android-tv" | "web";
 
 export type DeviceStatus =
@@ -93,6 +95,7 @@ export type FeedbackPreferences = {
 };
 
 export type AppSettings = FeedbackPreferences & {
+  languagePreference?: LanguagePreference;
   themePreference?: "system" | "light" | "dark";
   biometricLockEnabled?: boolean;
   tvKeepAwake?: boolean;

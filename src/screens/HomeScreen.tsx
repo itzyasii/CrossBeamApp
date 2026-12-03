@@ -1,3 +1,4 @@
+import { Message } from "@/i18n/Message";
 import React from "react";
 import Animated, {
   FadeInDown,
@@ -310,7 +311,7 @@ export function HomeScreen({
                   onPress={() => onGoToTab("history")}
                   style={[S.approvalBtn, { backgroundColor: colors.accent }]}
                 >
-                  <Text style={S.approvalBtnText}>Recent files</Text>
+                  <Message style={S.approvalBtnText} message="Recent files" />
                 </FocusablePressable>
                 <FocusablePressable
                   accessibilityLabel={
@@ -326,9 +327,7 @@ export function HomeScreen({
                     },
                   ]}
                 >
-                  <Text style={{ color: colors.textPrimary, fontSize: 18 }}>
-                    {qrVisible ? "Hide code" : "Show code"}
-                  </Text>
+                  <Message style={{ color: colors.textPrimary, fontSize: 18 }} message={qrVisible ? "Hide code" : "Show code"} />
                 </FocusablePressable>
               </View>
             }
@@ -383,7 +382,7 @@ export function HomeScreen({
                       ]}
                     >
                       <FileText size={16} color="#FFFFFF" />
-                      <Text style={S.approvalBtnText}>Open</Text>
+                      <Message style={S.approvalBtnText} message="Open" />
                     </FocusablePressable>
                     <FocusablePressable
                       accessibilityLabel={`Open folder for ${file.name}`}
@@ -399,11 +398,9 @@ export function HomeScreen({
                       ]}
                     >
                       <FolderOpen size={16} color={colors.accentLight} />
-                      <Text
+                      <Message
                         style={{ color: colors.textPrimary, fontWeight: "700" }}
-                      >
-                        Open folder
-                      </Text>
+                       message="Open folder" />
                     </FocusablePressable>
                   </View>
                 )),
@@ -804,9 +801,7 @@ export function HomeScreen({
             >
               <History size={20} color={colors.textPrimary} />
             </View>
-            <Text style={[S.linkLabel, { color: colors.textSecondary }]}>
-              History
-            </Text>
+            <Message style={[S.linkLabel, { color: colors.textSecondary }]} message="History" />
           </FocusablePressable>
 
           <FocusablePressable
@@ -818,9 +813,7 @@ export function HomeScreen({
             >
               <Settings size={20} color={colors.textPrimary} />
             </View>
-            <Text style={[S.linkLabel, { color: colors.textSecondary }]}>
-              Settings
-            </Text>
+            <Message style={[S.linkLabel, { color: colors.textSecondary }]} message="Settings" />
           </FocusablePressable>
         </View>
       )}

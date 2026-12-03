@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { AppState, NativeModules, Platform } from "react-native";
 import { useAppStore } from "@/store/appStore";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
@@ -33,9 +33,10 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     if (loaded) void nativeCrossBeam.setLanguagePreference(preference).catch(error => console.warn("[Language] Native preference sync failed", error));
   }, [loaded, preference]);
   const language = preference === "system" ? resolveLanguage(locale) : preference;
-  return React.createElement(LanguageContext.Provider, { value: { preference, language } }, children);
+  const value = useMemo(() => ({ preference, language }), [preference, language]);
+  return React.createElement(LanguageContext.Provider, { value }, children);
 }
 export function useLanguage() {
   const { preference, language } = useContext(LanguageContext);
-  return { preference, language, rtl: isRtl(language), t: (source: string, values?: MessageValues) => values ? formatMessage(language, source, values) : translate(language, source), count: (source: string, count: number, values?: MessageValues, singularSource?: string) => formatCount(language, source, count, values, singularSource) };
+  return useMemo(() => ({ preference, language, rtl: isRtl(language), t: (source: string, values?: MessageValues) => values ? formatMessage(language, source, values) : translate(language, source), count: (source: string, count: number, values?: MessageValues, singularSource?: string) => formatCount(language, source, count, values, singularSource) }), [preference, language]);
 }

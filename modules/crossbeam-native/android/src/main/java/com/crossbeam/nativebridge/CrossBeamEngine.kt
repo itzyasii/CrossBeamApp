@@ -1381,6 +1381,7 @@ internal object CrossBeamEngine {
         setAttribute("platform", localPlatform(context))
         setAttribute("deviceName", friendlyName.take(30))
         setAttribute("deviceKey", deviceKey)
+        debugEmulatorPairingHost(context)?.let { setAttribute("debugLanHost", it) }
         profileAttributes(context).forEach { (key, value) ->
           setAttribute(key, value)
         }
@@ -1477,15 +1478,29 @@ internal object CrossBeamEngine {
 
           override fun onServiceResolved(resolved: NsdServiceInfo) {
             val host: InetAddress? = resolved.host
-            val hostAddress = host?.hostAddress
             val attributes =
               if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) resolved.attributes else emptyMap()
+            val debugHost = attributes["debugLanHost"]?.toString(Charsets.UTF_8)
+            val debugAddress = if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 &&
+              attributes["platform"]?.toString(Charsets.UTF_8) == "android-tv" && resolved.port == transferPort) {
+              debugHost?.let { candidate ->
+                val parts = candidate.split('.').mapNotNull { it.toIntOrNull()?.takeIf { n -> n in 0..255 } }
+                if (parts.size != 4 || parts.joinToString(".") != candidate ||
+                  !(parts[0] == 10 || (parts[0] == 172 && parts[1] in 16..31) || (parts[0] == 192 && parts[1] == 168))) null
+                else runCatching {
+                  val address = InetAddress.getByName(candidate)
+                  val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+                  address.takeIf { findLanNetwork(connectivity, it) != null }
+                }.getOrNull()
+              }
+            } else null
+            val hostAddress = (debugAddress ?: host)?.hostAddress
             val advertisedPlatform = attributes["platform"]?.toString(Charsets.UTF_8)
             val advertisedName = attributes["deviceName"]?.toString(Charsets.UTF_8)
             val advertisedKey = attributes["deviceKey"]?.toString(Charsets.UTF_8)
               ?: deviceKeyFromServiceName(resolved.serviceName)
               ?: resolved.serviceName
-            Log.i("CrossBeamNative", "NSD resolved ${resolved.serviceName} key=$advertisedKey attributes=${attributes.keys}")
+            Log.i("CrossBeamNative", "NSD resolved ${resolved.serviceName} endpoint=$hostAddress:${resolved.port} debugOverride=${debugAddress != null}")
             if (advertisedKey == getOrCreateDeviceKey(context)) return
             val displayName = bestPeerName(
               advertisedName,
@@ -1501,9 +1516,9 @@ internal object CrossBeamEngine {
               "connection" to "local-network",
               "host" to hostAddress,
               "port" to resolved.port,
-              "availability" to if (host != null && resolved.port > 0) "ready" else "unavailable",
-              "isTransferReady" to (host != null && resolved.port > 0),
-              "statusMessage" to if (host != null && resolved.port > 0) "Ready on local network" else "Could not resolve network endpoint",
+              "availability" to if (hostAddress != null && resolved.port > 0) "ready" else "unavailable",
+              "isTransferReady" to (hostAddress != null && resolved.port > 0),
+              "statusMessage" to if (hostAddress != null && resolved.port > 0) "Ready on local network" else "Could not resolve network endpoint",
               "isTrusted" to false,
               "lastSeenAt" to System.currentTimeMillis()
             )
@@ -1596,7 +1611,14 @@ internal object CrossBeamEngine {
       val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
       findLanNetwork(connectivity, address)?.bindSocket(socket)
     }
-    socket.connect(InetSocketAddress(address, port), socketConnectTimeoutMs)
+    Log.i("CrossBeamNative", "Transfer connecting endpoint=$host:$port route=${route["connection"]} qr=${route["qrExpiresAt"] != null}")
+    try {
+      socket.connect(InetSocketAddress(address, port), socketConnectTimeoutMs)
+    } catch (error: IOException) {
+      Log.w("CrossBeamNative", "Transfer connection failed endpoint=$host:$port", error)
+      throw error
+    }
+    Log.i("CrossBeamNative", "Transfer socket connected endpoint=$host:$port")
     socket.soTimeout = socketReadTimeoutMs
     socket.tcpNoDelay = true
   }
@@ -1648,11 +1670,14 @@ internal object CrossBeamEngine {
           }
         }
 
-        var route = if (preferWifiDirect || preferredRoute == null) {
+        val latestRoute = resolvePeer(peerId)
+        val availableRoute = latestRoute ?: preferredRoute?.takeIf { hasTransferEndpoint(it) }
+        var route = if (preferWifiDirect || availableRoute == null) {
           connectWifiDirectPeer(peerId)
         } else {
-          preferredRoute
+          availableRoute
         }
+        Log.i("CrossBeamNative", "Transfer $transferId selected route=${route["connection"]} endpoint=${route["host"]}:${route["port"]}")
         if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()
         try {
           connectTransferSocket(context, socket, route)
@@ -1668,6 +1693,7 @@ internal object CrossBeamEngine {
           }
           socket = replacement
           if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()
+          Log.i("CrossBeamNative", "Transfer $transferId attempting Wi-Fi Direct fallback")
           val fallback = connectWifiDirectPeer(peerId)
           if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()
           connectTransferSocket(context, socket, fallback)
@@ -1892,8 +1918,10 @@ internal object CrossBeamEngine {
         cancelledTransfers.remove(transferId)
         emitTransfer(transferId, peerId, null, transferred, max(totalBytes, 1L), "cancelled", null)
       } catch (error: TransferRejectedException) {
+        Log.i("CrossBeamNative", "Transfer $transferId rejected: ${error.message}")
         emitTransfer(transferId, peerId, null, transferred, max(totalBytes, 1L), "rejected", error.message)
       } catch (error: Exception) {
+        Log.w("CrossBeamNative", "Outgoing transfer $transferId failed", error)
         if (cancelledTransfers.remove(transferId)) {
           emitTransfer(transferId, peerId, null, transferred, max(totalBytes, 1L), "cancelled", null)
         } else {

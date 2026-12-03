@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n/useLanguage";
 import { Message } from "@/i18n/Message";
 import React from "react";
 import Animated, {
@@ -127,6 +128,7 @@ export function HomeScreen({
   preferTVHistoryControl,
 }: Props) {
   const { colors, isDark } = useTheme();
+  const { t } = useLanguage();
   const alwaysReady = useAlwaysReady();
   const { reduceMotion } = useMotion();
   const tvReceiptTimeout = useAppStore((state) => state.tvReceiptTimeout);
@@ -239,8 +241,8 @@ export function HomeScreen({
       await nativeCrossBeam.openTransferFile(contentUri, mimeType);
     } catch {
       Alert.alert(
-        "Couldn't open file",
-        "Use History or a compatible file viewer.",
+        t("Couldn't open file"),
+        t("Use History or a compatible file viewer."),
       );
     }
   };
@@ -249,8 +251,8 @@ export function HomeScreen({
       await nativeCrossBeam.openReceivedDirectory(uri);
     } catch {
       Alert.alert(
-        "Couldn't open folder",
-        "Open a file manager and browse Download/CrossBeam. Some TVs do not include a file manager.",
+        t("Couldn't open folder"),
+        t("Open a file manager and browse Download/CrossBeam. Some TVs do not include a file manager."),
       );
     }
   };
@@ -277,7 +279,7 @@ export function HomeScreen({
                 paddingVertical: SPACING.xl,
               }}
               accessibilityRole="progressbar"
-              accessibilityLabel="Loading pairing code"
+              accessibilityLabel={t("Loading pairing code")}
               accessibilityState={{ busy: true }}
             >
               <CrossBeamActivity size={96} />
@@ -290,7 +292,7 @@ export function HomeScreen({
                   fontSize: 14,
                 }}
               >
-                Preparing pairing code…
+                {t("Preparing pairing code…")}
               </Text>
             </View>
           }
@@ -315,7 +317,7 @@ export function HomeScreen({
                 </FocusablePressable>
                 <FocusablePressable
                   accessibilityLabel={
-                    qrVisible ? "Hide pairing code" : "Show pairing code"
+                    t(qrVisible ? "Hide pairing code" : "Show pairing code")
                   }
                   onPress={qrVisible ? hideQr : revealQr}
                   style={[
@@ -415,12 +417,12 @@ export function HomeScreen({
             <View style={S.sectionHeader}>
               <View style={S.approvalCopy}>
                 <Text style={[S.selectionTitle, { color: colors.textPrimary }]}>
-                  {discoveryEnabled ? "Nearby sharing is on" : "Receive a file"}
+                  {discoveryEnabled ? t("Nearby sharing is on") : t("Receive a file")}
                 </Text>
                 <Text style={[S.selectionSub, { color: colors.textSecondary }]}>
                   {discoveryEnabled
-                    ? discoveryStatus
-                    : "Make this device discoverable to nearby senders."}
+                    ? (discoveryStatus ? t(discoveryStatus) : undefined)
+                    : t("Make this device discoverable to nearby senders.")}
                 </Text>
               </View>
               {!discoveryEnabled && (
@@ -428,7 +430,7 @@ export function HomeScreen({
                   onPress={onEnableReceiving}
                   style={S.approvalBtn}
                 >
-                  <Text style={{ color: colors.accent }}>Enable</Text>
+                  <Text style={{ color: colors.accent }}>{t("Enable")}</Text>
                 </FocusablePressable>
               )}
             </View>
@@ -444,7 +446,7 @@ export function HomeScreen({
                 <Plus size={32} color="#FFF" strokeWidth={2.5} />
               </View>
               <Text style={S.btnLabel}>
-                {isAndroid ? "Send" : "Send Files"}
+                {isAndroid ? t("Send") : t("Send Files")}
               </Text>
             </FocusablePressable>
           )}
@@ -469,7 +471,7 @@ export function HomeScreen({
               )}
             </View>
             <Text style={[S.btnLabel, { color: colors.textPrimary }]}>
-              {isAndroid ? "Receive" : "Scan code"}
+              {isAndroid ? t("Receive") : t("Scan code")}
             </Text>
           </FocusablePressable>
         </View>
@@ -478,7 +480,7 @@ export function HomeScreen({
           discoveryEnabled &&
           devices.length > 0 && (
             <Text style={[S.selectionSub, { color: colors.textSecondary }]}>
-              {discoveryStatus}
+              {discoveryStatus ? t(discoveryStatus) : undefined}
             </Text>
           )}
 
@@ -511,7 +513,7 @@ export function HomeScreen({
                   {selectedFiles.length > 1 ? "s" : ""} ready
                 </Text>
                 <FocusablePressable
-                  accessibilityLabel="Clear selected files"
+                  accessibilityLabel={t("Clear selected files")}
                   onPress={onClearFiles}
                 >
                   <X size={18} color={colors.error} />
@@ -535,7 +537,7 @@ export function HomeScreen({
                   <Send size={18} color="#FFF" />
                 )}
                 <Text style={S.sendNowText}>
-                  {isSending ? "Sending..." : "Send Now"}
+                  {isSending ? t("Sending...") : t("Send Now")}
                 </Text>
               </FocusablePressable>
             </GlassCard>
@@ -568,7 +570,7 @@ export function HomeScreen({
         <View style={S.section}>
           <View style={S.sectionHeader}>
             <Text style={[S.sectionTitle, { color: colors.textPrimary }]}>
-              Nearby devices
+              {t("Nearby devices")}
             </Text>
             {!Platform.isTV && onToggleDiscovery ? (
               <View
@@ -580,15 +582,15 @@ export function HomeScreen({
               >
                 <Text style={[S.actionLink, { color: colors.textSecondary }]}>
                   {isRefreshing
-                    ? "Updating…"
+                    ? t("Updating…")
                     : discoveryEnabled
-                      ? "Discovery on"
+                      ? t("Discovery on")
                       : discoveryError
-                        ? "Discovery failed"
-                        : "Discovery off"}
+                        ? t("Discovery failed")
+                        : t("Discovery off")}
                 </Text>
                 <Switch
-                  accessibilityLabel="Nearby device discovery"
+                  accessibilityLabel={t("Nearby device discovery")}
                   value={discoveryEnabled}
                   disabled={discoveryToggleLocked || isRefreshing}
                   onValueChange={onToggleDiscovery}
@@ -607,10 +609,10 @@ export function HomeScreen({
               >
                 <Text style={[S.actionLink, { color: colors.accent }]}>
                   {isRefreshing
-                    ? "Searching…"
+                    ? t("Searching…")
                     : discoveryEnabled
-                      ? "Search again"
-                      : "Find devices"}
+                      ? t("Search again")
+                      : t("Find devices")}
                 </Text>
               </FocusablePressable>
             )}
@@ -630,13 +632,13 @@ export function HomeScreen({
                   }}
                 >
                   {discoveryError ??
-                    "Nearby access is limited. Allow permissions for full discovery."}
+                    t("Nearby access is limited. Allow permissions for full discovery.")}
                 </Text>
                 <FocusablePressable onPress={onStartDiscovery}>
                   <Text style={[S.actionLink, { color: colors.accent }]}>
                     {nearbyAccessMissing
-                      ? "Allow nearby access / retry"
-                      : "Retry discovery"}
+                      ? t("Allow nearby access / retry")
+                      : t("Retry discovery")}
                   </Text>
                 </FocusablePressable>
               </View>
@@ -646,12 +648,12 @@ export function HomeScreen({
               <View style={S.emptyContent}>
                 <Text style={[S.emptyText, { color: colors.textSecondary }]}>
                   {isRefreshing
-                    ? "Keep CrossBeam open on both devices."
+                    ? t("Keep CrossBeam open on both devices.")
                     : !discoveryEnabled && onToggleDiscovery && !Platform.isTV
                       ? discoveryError
-                        ? "Nearby discovery could not start."
-                        : "Discovery is off. Turn it on to find nearby devices."
-                      : (discoveryStatus ?? "Find a device to start sharing.")}
+                        ? t("Nearby discovery could not start.")
+                        : t("Discovery is off. Turn it on to find nearby devices.")
+                      : t(discoveryStatus ?? "Find a device to start sharing.")}
                 </Text>
                 {!discoveryEnabled && (!onToggleDiscovery || Platform.isTV) && (
                   <FocusablePressable
@@ -659,7 +661,7 @@ export function HomeScreen({
                     style={[S.emptyButton, { backgroundColor: colors.accent }]}
                   >
                     <RefreshCcw size={14} color="#FFFFFF" strokeWidth={4} />
-                    <Text style={S.emptyButtonText}>Find devices</Text>
+                    <Text style={S.emptyButtonText}>{t(t("Find devices"))}</Text>
                   </FocusablePressable>
                 )}
               </View>
@@ -716,7 +718,7 @@ export function HomeScreen({
                     </Text>
                     <Text style={[S.deviceStatus, { color: colors.textMuted }]}>
                       {isAndroid
-                        ? deviceReadinessLabel(device)
+                        ? t(deviceReadinessLabel(device))
                         : (device.statusMessage ??
                           (device.isTransferReady
                             ? "Ready"
@@ -782,7 +784,7 @@ export function HomeScreen({
                   onPress={() => onCancelTransfer(job.id)}
                   style={S.approvalBtn}
                 >
-                  <Text style={{ color: colors.error }}>Cancel transfer</Text>
+                  <Text style={{ color: colors.error }}>{t("Cancel transfer")}</Text>
                 </FocusablePressable>
               )}
             </GlassCard>

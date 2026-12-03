@@ -627,6 +627,26 @@ internal object CrossBeamEngine {
   private fun findPeerByDeviceKey(deviceKey: String): Map<String, Any?>? =
     peers.values.firstOrNull { (it["deviceKey"] as? String) == deviceKey }
 
+  // Names and NSD instance suffixes can change while a profile is refreshed.
+  // Reject our persistent identity and our own listening socket independently.
+  private fun isSelfPeer(peer: Map<String, Any?>): Boolean {
+    val context = runtimeContext() ?: return false
+    val ownKey = getOrCreateDeviceKey(context)
+    val key = peer["deviceKey"] as? String
+    val id = peer["id"] as? String
+    if (key == ownKey || id == canonicalPeerId(ownKey) || id == ownKey) return true
+    val host = peer["host"] as? String ?: return false
+    val port = (peer["port"] as? Number)?.toInt() ?: return false
+    if (port != transferPort) return false
+    return runCatching {
+      val address = InetAddress.getByName(host)
+      address.isLoopbackAddress || address.isAnyLocalAddress ||
+        NetworkInterface.getNetworkInterfaces().toList().any { network ->
+          network.isUp && network.inetAddresses.toList().any { it == address }
+        }
+    }.getOrDefault(false)
+  }
+
   internal fun upsertPeer(incoming: Map<String, Any?>): Map<String, Any?> {
     val deviceKey = incoming["deviceKey"] as? String ?: incoming["id"] as String
     val id = canonicalPeerId(deviceKey)
@@ -635,6 +655,11 @@ internal object CrossBeamEngine {
       "deviceKey" to deviceKey,
       "availableConnections" to peerConnections(incoming).toList()
     )
+    if (isSelfPeer(normalized)) {
+      if (peers.remove(id) != null) sendEvent("onPeerLost", mapOf("id" to id))
+      Log.d("CrossBeamNative", "Ignoring local receiver discovered as $id")
+      return normalized
+    }
     val peer = peers.compute(id) { _, existing ->
       if (existing == null) normalized else mergePeerMaps(normalized, existing)
     } ?: normalized
@@ -644,7 +669,7 @@ internal object CrossBeamEngine {
 
   internal fun visiblePeers(): List<Map<String, Any?>> {
     val grouped = peers.values.filter {
-      (it["qrExpiresAt"] == null || hasTransferEndpoint(it)) &&
+      !isSelfPeer(it) && (it["qrExpiresAt"] == null || hasTransferEndpoint(it)) &&
         (it["connection"] != "wifi-direct" || hasTransferEndpoint(it) || hasNearbyDirectPeer(it["id"] as String))
     }
       .groupBy { it["deviceKey"] as? String ?: it["id"] as String }
@@ -667,9 +692,10 @@ internal object CrossBeamEngine {
 
   internal fun resolvePeer(peerId: String): Map<String, Any?>? {
     peers[peerId]?.let { peer ->
+      if (isSelfPeer(peer)) return null
       if (hasTransferEndpoint(peer)) return peer
       val deviceKey = peer["deviceKey"] as? String ?: return null
-      return findPeerByDeviceKey(deviceKey)?.takeIf { hasTransferEndpoint(it) }
+      return findPeerByDeviceKey(deviceKey)?.takeIf { !isSelfPeer(it) && hasTransferEndpoint(it) }
     }
 
     val deviceKey = when {
@@ -679,10 +705,10 @@ internal object CrossBeamEngine {
     }
 
     if (!deviceKey.isNullOrBlank()) {
-      findPeerByDeviceKey(deviceKey)?.takeIf { hasTransferEndpoint(it) }?.let { return it }
+      findPeerByDeviceKey(deviceKey)?.takeIf { !isSelfPeer(it) && hasTransferEndpoint(it) }?.let { return it }
     }
 
-    return peers.values.firstOrNull { it["id"] == peerId && hasTransferEndpoint(it) }
+    return peers.values.firstOrNull { it["id"] == peerId && !isSelfPeer(it) && hasTransferEndpoint(it) }
   }
 
   private fun parseBleDeviceKey(result: ScanResult): String? {
@@ -1523,6 +1549,7 @@ internal object CrossBeamEngine {
               "isTrusted" to false,
               "lastSeenAt" to System.currentTimeMillis()
             )
+            if (isSelfPeer(peer)) return
             upsertPeer(peer)
             if (profilePhoto != null && hostAddress != null && resolved.port > 0) {
               requestFullProfilePhoto(canonicalPeerId(advertisedKey), hostAddress, resolved.port)

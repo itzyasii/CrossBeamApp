@@ -45,15 +45,32 @@ export function formatMessage(language: Language, source: string, values: Messag
   return interpolate(language, translate(language, source), values);
 }
 
+// At most one formatter per supported locale; cache unavailable constructors too.
+const numberFormatters = new Map<Language, Intl.NumberFormat | null>();
+const pluralFormatters = new Map<Language, Intl.PluralRules | null>();
+let numberConstructor: typeof Intl.NumberFormat | undefined;
+let pluralConstructor: typeof Intl.PluralRules | undefined;
+
+function localizedNumber(language: Language, value: number): string {
+  const ctor = typeof Intl !== "undefined" ? Intl.NumberFormat : undefined;
+  if (numberConstructor !== ctor) {
+    numberFormatters.clear();
+    numberConstructor = ctor;
+  }
+  if (!numberFormatters.has(language)) {
+    let formatter: Intl.NumberFormat | null = null;
+    try { if (typeof ctor === "function") formatter = new ctor(language); } catch { /* Optional on Hermes. */ }
+    numberFormatters.set(language, formatter);
+  }
+  try { return numberFormatters.get(language)?.format(value) ?? String(value); }
+  catch { return String(value); }
+}
+
 function interpolate(language: Language, template: string, values: MessageValues): string {
-  let numberFormat: Intl.NumberFormat | undefined;
-  try {
-    if (typeof Intl !== "undefined" && typeof Intl.NumberFormat === "function") numberFormat = new Intl.NumberFormat(language);
-  } catch { /* Older Hermes builds may not implement the requested locale. */ }
   return template.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g, (token, key: string) => {
     if (!Object.prototype.hasOwnProperty.call(values, key)) return token;
     const value = values[key];
-    return typeof value === "number" ? (numberFormat?.format(value) ?? String(value)) : value;
+    return typeof value === "number" ? localizedNumber(language, value) : value;
   });
 }
 
@@ -67,13 +84,22 @@ const QUANTITY_KEYS: Readonly<Record<string, string>> = {
 
 /** Cardinal categories for integer UI counts when Hermes lacks Intl.PluralRules. */
 export function selectPluralCategory(language: Language, count: number): Intl.LDMLPluralRule {
+  const ctor = typeof Intl !== "undefined" ? Intl.PluralRules : undefined;
+  if (pluralConstructor !== ctor) {
+    pluralFormatters.clear();
+    pluralConstructor = ctor;
+  }
+  if (!pluralFormatters.has(language)) {
+    let formatter: Intl.PluralRules | null = null;
+    try {
+      if (typeof ctor === "function" && ctor.supportedLocalesOf([language]).length) formatter = new ctor(language);
+    } catch { /* Offline cardinal rules remain available. */ }
+    pluralFormatters.set(language, formatter);
+  }
   try {
-    if (typeof Intl !== "undefined" && typeof Intl.PluralRules === "function") {
-      if (Intl.PluralRules.supportedLocalesOf([language]).length) {
-        return new Intl.PluralRules(language).select(count);
-      }
-    }
-  } catch { /* Use the offline cardinal rules below. */ }
+    const formatter = pluralFormatters.get(language);
+    if (formatter) return formatter.select(count);
+  } catch { /* Use offline cardinal rules. */ }
   const n = Math.abs(count);
   const integer = Number.isInteger(n);
   const mod10 = n % 10;

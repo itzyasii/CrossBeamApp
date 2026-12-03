@@ -1035,7 +1035,7 @@ const S = StyleSheet.create({
     width: 100,
     alignItems: "center",
     gap: 6,
-    marginRight: SPACING.md,
+    marginEnd: SPACING.md,
   },
   deviceAvatar: {
     width: 56,

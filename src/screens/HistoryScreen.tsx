@@ -836,8 +836,8 @@ const S = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.sm,
-    paddingLeft: SPACING.md,
-    paddingRight: SPACING.xs,
+    paddingStart: SPACING.md,
+    paddingEnd: SPACING.xs,
   },
   searchInput: {
     flex: 1,
@@ -920,7 +920,7 @@ const S = StyleSheet.create({
     paddingTop: SPACING.sm,
   },
   footer: { marginTop: SPACING.md, gap: SPACING.sm },
-  collectionCard: { width: 220, marginRight: SPACING.sm },
+  collectionCard: { width: 220, marginEnd: SPACING.sm },
   collectionHead: {
     flexDirection: "row",
     alignItems: "center",

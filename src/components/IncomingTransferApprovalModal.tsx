@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n/useLanguage";
 import { Message } from "@/i18n/Message";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -40,6 +41,7 @@ export function IncomingTransferApprovalModal({
   onTrust,
 }: Props) {
   const { colors } = useTheme();
+  const { t, count, rtl } = useLanguage();
   const { reduceMotion } = useMotion();
 
   const [busy, setBusy] = useState(false);
@@ -63,8 +65,8 @@ export function IncomingTransferApprovalModal({
 
   const fileLabel =
     approval.fileNames.length > 1
-      ? `${approval.fileNames.length} files`
-      : (approval.fileNames[0] ?? "Unknown file");
+      ? count("{count} files", approval.fileNames.length, {}, "{count} file")
+      : (approval.fileNames[0] ?? t("Unknown file"));
 
   return (
     <Modal
@@ -93,7 +95,7 @@ export function IncomingTransferApprovalModal({
             },
           ]}
         >
-          <View style={S.header}>
+          <View style={[S.header, rtl && { flexDirection: "row-reverse" }]}>
             <View
               style={[S.iconWrap, { backgroundColor: `${colors.accent}22` }]}
             >
@@ -104,7 +106,7 @@ export function IncomingTransferApprovalModal({
               <Message style={[S.subtitle, { color: colors.textSecondary }]} message="Check the sender before accepting" />
             </View>
             <FocusablePressable
-              accessibilityLabel="Decline transfer"
+              accessibilityLabel={t("Decline transfer")}
               disabled={busy}
               onPress={() => void respond(onReject)}
               style={S.closeBtn}
@@ -161,7 +163,7 @@ export function IncomingTransferApprovalModal({
 
           {approval.storageOk === true && (
             <Text style={[S.warningText, { color: colors.success }]}>
-              Enough space available
+              {t("Enough space available")}
             </Text>
           )}
           {approval.storageOk === false && (
@@ -175,12 +177,12 @@ export function IncomingTransferApprovalModal({
               ]}
             >
               <Text style={[S.warningText, { color: colors.warning }]}>
-                You may not have enough space for these files.
+                {t("You may not have enough space for these files.")}
               </Text>
             </View>
           )}
 
-          <View style={[S.actions, Platform.isTV && S.tvActions]}>
+          <View style={[S.actions, Platform.isTV && S.tvActions, rtl && Platform.isTV && { flexDirection: "row-reverse" }]}>
             <FocusablePressable
               hasTVPreferredFocus={Platform.isTV}
               disabled={busy}

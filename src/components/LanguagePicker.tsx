@@ -1,10 +1,11 @@
 import { Message } from "@/i18n/Message";
 import { layoutDirection } from "@/i18n/rtl";
-import React, { useMemo, useState, useCallback } from "react";
-import { Alert, Keyboard, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import React, { useMemo, useState, useCallback, useRef, useEffect } from "react";
+import { Alert, Keyboard, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Check, ChevronDown, Globe, Search, X } from "lucide-react-native";
+import { CrossBeamActivity } from "@/components/CrossBeamActivity";
 import { FocusablePressable } from "@/components/FocusablePressable";
-import { LANGUAGES } from "@/i18n/catalog";
+import { LANGUAGES, type LanguagePreference } from "@/i18n/catalog";
 import { LOCALE_REGISTRY } from "@/i18n/registry";
 import { useLanguage } from "@/i18n/useLanguage";
 import { useAppStore } from "@/store";
@@ -20,6 +21,9 @@ export function LanguagePicker() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
+  const applyingRef = useRef(false);
+  const mountedRef = useRef(true);
+  useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
   const selected = LANGUAGES.find(item => item.id === preference);
   const isPreview = (id: string) => LOCALE_REGISTRY.some(locale => locale.id === id && locale.status === "preview");
   const selectedName = preference === "system" ? t("System language") : selected?.name ?? "English";
@@ -36,9 +40,31 @@ export function LanguagePicker() {
   }, [query, t]);
   const close = useCallback(() => { Keyboard.dismiss(); setOpen(false); setQuery(""); }, []);
 
+  const applyLanguage = async (id: LanguagePreference) => {
+    if (applyingRef.current) return;
+    if (id === preference) { close(); return; }
+    applyingRef.current = true;
+    Keyboard.dismiss();
+    setSaving(true);
+    try {
+      // Allow the branded modal to paint before persistence triggers a full UI update.
+      await new Promise<void>(resolve => setTimeout(resolve, 80));
+      await Promise.all([
+        save(id),
+        new Promise<void>(resolve => setTimeout(resolve, 620)),
+      ]);
+      if (mountedRef.current) close();
+    } catch {
+      if (mountedRef.current) Alert.alert(t("Could not save language"), t("Try again"));
+    } finally {
+      applyingRef.current = false;
+      if (mountedRef.current) setSaving(false);
+    }
+  };
+
   return (
     <View style={[S.root, layoutDirection(rtl)]}>
-      <FocusablePressable accessibilityRole="button" accessibilityLabel={t("Language")} accessibilityState={{ expanded: open }} onPress={() => open ? close() : setOpen(true)}
+      <FocusablePressable accessibilityRole="button" accessibilityLabel={t("Language")} accessibilityState={{ expanded: open, disabled: saving, busy: saving }} disabled={saving} onPress={() => { if (!applyingRef.current) { if (open) close(); else setOpen(true); } }}
         style={[S.trigger, { backgroundColor: colors.surfaceHover, borderColor: open ? colors.accent : colors.borderStrong }]}>
         <Globe size={22} color={colors.accentLight} />
         <View style={S.copy}>
@@ -47,6 +73,14 @@ export function LanguagePicker() {
         </View>
         <ChevronDown size={22} color={colors.textSecondary} style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }} />
       </FocusablePressable>
+      <Modal visible={saving} transparent animationType="fade" onRequestClose={() => {}} statusBarTranslucent>
+        <View style={S.loadingOverlay} accessibilityViewIsModal>
+          <View style={[S.loadingCard, { backgroundColor: colors.backgroundElevated, borderColor: colors.borderStrong }]} accessible accessibilityRole="progressbar" accessibilityState={{ busy: true }} accessibilityLabel={t("Applying language…")}>
+            <CrossBeamActivity size={Platform.isTV ? 78 : 64} />
+            <Message style={[S.loadingText, { color: colors.textPrimary }]} message="Applying language…" />
+          </View>
+        </View>
+      </Modal>
       {open && (
         <View style={[S.dropdown, { backgroundColor: colors.backgroundElevated, borderColor: colors.borderStrong }]}>
           <View style={[S.search, { borderColor: colors.borderStrong }]}>
@@ -56,23 +90,19 @@ export function LanguagePicker() {
               placeholder={t("Search languages")}
               placeholderTextColor={colors.textMuted}
               value={query}
+              editable={!saving}
               onChangeText={setQuery}
               autoFocus={false}
               autoCorrect={false}
               autoCapitalize="none"
               style={[S.input, { color: colors.textPrimary, textAlign: rtl ? "right" : "left" }]}
             />
-            {!!query && <FocusablePressable accessibilityLabel={t("Clear search")} onPress={() => setQuery("")} style={S.clear}><X size={20} color={colors.textSecondary} /></FocusablePressable>}
+            {!!query && <FocusablePressable accessibilityLabel={t("Clear search")} disabled={saving} onPress={() => setQuery("")} style={S.clear}><X size={20} color={colors.textSecondary} /></FocusablePressable>}
           </View>
           <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={S.results}>
             {matches.map(item => (
               <FocusablePressable key={item.id} accessibilityRole="radio" accessibilityState={{ checked: preference === item.id, disabled: saving }} disabled={saving}
-                onPress={async () => {
-                  setSaving(true);
-                  try { await save(item.id); close(); }
-                  catch { Alert.alert(t("Could not save language"), t("Try again")); }
-                  finally { setSaving(false); }
-                }}
+                onPress={() => void applyLanguage(item.id)}
                 style={[S.option, { backgroundColor: preference === item.id ? colors.accentHighlight : colors.backgroundElevated }]}>
                 <View style={S.copy}>
                   <Text style={[S.title, { color: colors.textPrimary }]}>{item.id === "system" ? t("System language") : item.name}</Text>
@@ -92,6 +122,9 @@ export function LanguagePicker() {
 
 const S = StyleSheet.create({
   root: { gap: 8 },
+  loadingOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.58)", justifyContent: "center", alignItems: "center", padding: 24, direction: "ltr" },
+  loadingCard: { width: "100%", maxWidth: Platform.isTV ? 400 : 280, borderRadius: 24, borderWidth: 1, padding: 28, alignItems: "center", gap: 16 },
+  loadingText: { textAlign: "center", fontSize: Platform.isTV ? 23 : 17, lineHeight: Platform.isTV ? 32 : 26, fontWeight: "700" },
   trigger: { minHeight: Platform.isTV ? 72 : 60, borderWidth: 1, borderRadius: 16, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
   copy: { flex: 1, minWidth: 0, gap: 3 },
   title: { fontSize: Platform.isTV ? 20 : 16, fontWeight: "700" },

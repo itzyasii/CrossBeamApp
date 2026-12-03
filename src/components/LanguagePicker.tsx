@@ -14,7 +14,7 @@ import { useTheme } from "@/hooks/useTheme";
 const fold = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
 const searchIndex = LANGUAGES.map(item => ({ item, terms: [item.name, item.englishName, item.id].map(fold) }));
 
-export function LanguagePicker() {
+export function LanguagePicker({ onListTouchChange }: { onListTouchChange?: (active: boolean) => void }) {
   const { colors } = useTheme();
   const { preference, t, rtl } = useLanguage();
   const save = useAppStore(state => state.setLanguagePreference);
@@ -38,7 +38,8 @@ export function LanguagePicker() {
         return rank(a) - rank(b) || a.item.englishName.localeCompare(b.item.englishName);
       }).map(({ item }) => item);
   }, [query, t]);
-  const close = useCallback(() => { Keyboard.dismiss(); setOpen(false); setQuery(""); }, []);
+  const close = useCallback(() => { onListTouchChange?.(false); Keyboard.dismiss(); setOpen(false); setQuery(""); }, [onListTouchChange]);
+  useEffect(() => () => onListTouchChange?.(false), [onListTouchChange]);
 
   const applyLanguage = async (id: LanguagePreference) => {
     if (applyingRef.current) return;
@@ -99,7 +100,18 @@ export function LanguagePicker() {
             />
             {!!query && <FocusablePressable accessibilityLabel={t("Clear search")} disabled={saving} onPress={() => setQuery("")} style={S.clear}><X size={20} color={colors.textSecondary} /></FocusablePressable>}
           </View>
-          <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={S.results}>
+          <ScrollView
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            scrollEnabled={!saving}
+            overScrollMode="never"
+            bounces={false}
+            onTouchStart={() => onListTouchChange?.(true)}
+            onTouchEnd={() => onListTouchChange?.(false)}
+            onTouchCancel={() => onListTouchChange?.(false)}
+            onScrollBeginDrag={() => onListTouchChange?.(true)}
+            onScrollEndDrag={() => onListTouchChange?.(false)}
+            style={S.results}>
             {matches.map(item => (
               <FocusablePressable key={item.id} accessibilityRole="radio" accessibilityState={{ checked: preference === item.id, disabled: saving }} disabled={saving}
                 onPress={() => void applyLanguage(item.id)}

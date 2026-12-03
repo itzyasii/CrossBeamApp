@@ -15,14 +15,6 @@
     <string name="cb_lang_failed">انتقال ناموفق</string>
     <string name="cb_lang_cancelled">انتقال لغو شد</string>
     <plurals name="cb_lang_files">
-        <item quantity="one">%d file</item>
-        <item quantity="other">%d files</item>
-    </plurals>
-    <plurals name="cb_lang_more">
-        <item quantity="one">%d more</item>
-        <item quantity="other">%d more</item>
-    </plurals>
-    <plurals name="cb_lang_files">
         <item quantity="one">%d فایل</item>
         <item quantity="other">%d فایل</item>
     </plurals>

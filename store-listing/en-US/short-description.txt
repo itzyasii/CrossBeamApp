@@ -1,1 +1,1 @@
-Share files directly across nearby Android phones, tablets, and TVs.
+Share files offline between Android phones, tablets, Android TV and Google TV.

@@ -70,6 +70,17 @@ test("uses the advertised lifetime and swaps in a new code before expiration", a
   expect(screen.root.findByType("QrCode").props.value).toContain(token("b"));
 });
 
+test("reserves the quiet zone inside the frame and removes the actual code when hidden", async () => {
+  nativeCrossBeam.getPairingPayload.mockResolvedValue(payload("a", 600_000));
+  await act(async () => { screen = create(<DevicePairingCode mobile />); });
+  const qr = screen.root.findByType("QrCode").props;
+  expect(qr.quietZone).toBeGreaterThan(0);
+  expect(qr.size + qr.quietZone * 2).toBeLessThanOrEqual(400);
+  expect(qr.ecl).toBe("H");
+  await act(async () => screen.update(<DevicePairingCode mobile hidden />));
+  expect(screen.root.findAllByType("QrCode")).toHaveLength(0);
+});
+
 test("checks for a fresh code when Receive comes back to the foreground", async () => {
   nativeCrossBeam.getPairingPayload
     .mockResolvedValueOnce(payload("a", 600_000))

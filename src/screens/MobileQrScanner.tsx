@@ -246,7 +246,7 @@ function ScannerSession({
             contentContainerStyle={styles.center}
             keyboardShouldPersistTaps="handled"
           >
-            {phase === "preview" && <PairingFrame size={size} />}
+            {phase === "preview" && <PairingFrame size={size} scanner scanning={ready} />}
             <View
               style={[styles.panel, phase === "error" && styles.errorPanel]}
             >
@@ -257,6 +257,7 @@ function ScannerSession({
               )}
               {phase === "confirm" && candidate && (
                 <View style={styles.details}>
+                  <CrossBeamActivity size={54} active repeat={false} />
                   <Text accessibilityRole="header" style={styles.deviceName}>
                     {candidate.name}
                   </Text>
@@ -368,7 +369,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     backgroundColor: darkColors.backgroundElevated,
-    borderRadius: 14,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#234356",
     padding: 16,
   },
   errorPanel: { gap: 8, padding: 12 },

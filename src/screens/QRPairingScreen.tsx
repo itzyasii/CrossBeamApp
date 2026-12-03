@@ -3,6 +3,7 @@ import {
   StyleSheet,
   AppState,
   View,
+  Image,
   Text,
   Platform,
   ScrollView,
@@ -12,7 +13,6 @@ import QRCode from "react-native-qrcode-svg";
 import Svg, { Rect } from "react-native-svg";
 import Animated, {
   FadeIn,
-  FadeOut,
   ReduceMotion,
 } from "react-native-reanimated";
 import { ArrowLeft, EyeOff } from "lucide-react-native";
@@ -20,7 +20,6 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { CrossBeamWordmark } from "@/components/CrossBeamLogo";
 import { CrossBeamActivity } from "@/components/CrossBeamActivity";
 import { PairingFrame } from "@/components/PairingFrame";
-import { darkColors } from "@/theme/colors";
 import { MobileQrScanner } from "./MobileQrScanner";
 import { FocusablePressable } from "@/components/FocusablePressable";
 import { useTheme } from "@/hooks/useTheme";
@@ -28,8 +27,9 @@ import { nativeCrossBeam } from "@/native/crossbeamNative";
 import { Device } from "@/types/domain";
 import qrCenterBadge from "../../assets/QR/crossbeam-qr-center-badge.png";
 
-const QR_LIGHT_SURFACE = darkColors.textPrimary;
-const QR_DARK_MODULE = darkColors.background;
+const QR_LIGHT_SURFACE = "#FFFFFF";
+const QR_DARK_MODULE = "#071524";
+const hiddenMark = require("../../assets/QR/crossbeam-x-transparent.png");
 const QR_CODE_SIZE = 400;
 const QR_QUIET_ZONE = 32;
 // Decorative, deliberately non-QR pattern. Never render a real pairing token
@@ -37,7 +37,7 @@ const QR_QUIET_ZONE = 32;
 const hiddenTiles = Array.from({ length: 81 }, (_, i) => ({
   x: (i % 9) * 10 + 5,
   y: Math.floor(i / 9) * 10 + 5,
-  opacity: [0.04, 0.08, 0.13, 0.19][(i * 17 + Math.floor(i / 9) * 7) % 4],
+  opacity: [0.025, 0.05, 0.08, 0.12][(i * 17 + Math.floor(i / 9) * 7) % 4],
 }));
 
 type PairingProps = {
@@ -77,6 +77,10 @@ export const DevicePairingCode = ({
     Math.round(height * (onBack ? 0.55 : 0.47)),
   );
   const frameSize = qrSize + 20;
+  // The library adds quietZone on both sides of its size prop. Reserve it
+  // inside the fixed card instead of clipping the white scanning margin.
+  const quietZone = Math.round((qrSize * QR_QUIET_ZONE) / QR_CODE_SIZE);
+  const matrixSize = qrSize - quietZone * 2;
   const [pairingError, setPairingError] = useState<string | null>(null);
 
   const refreshQr = useCallback(
@@ -124,28 +128,28 @@ export const DevicePairingCode = ({
   }, [refreshQr]);
 
   const pairingFrame = (
-    <PairingFrame size={frameSize}>
+    <PairingFrame size={frameSize} hidden={hidden}>
       <View
         style={{
           width: qrSize,
           height: qrSize,
           alignItems: "center",
           justifyContent: "center",
-          overflow: "hidden",
+          overflow: "visible",
         }}
       >
         {!hidden &&
           (qrData ? (
             <QRCode
               value={qrData}
-              size={qrSize}
+              size={matrixSize}
               color={QR_DARK_MODULE}
               backgroundColor={QR_LIGHT_SURFACE}
               logo={qrCenterBadge}
-              logoSize={Math.round(qrSize * 0.16)}
-              logoMargin={Math.max(2, Math.round(qrSize * 0.01))}
-              logoBorderRadius={Math.round(qrSize * 0.08)}
-              quietZone={Math.round((qrSize * QR_QUIET_ZONE) / QR_CODE_SIZE)}
+              logoSize={Math.round(matrixSize * 0.13)}
+              logoMargin={Math.max(2, Math.round(matrixSize * 0.01))}
+              logoBorderRadius={Math.round(matrixSize * 0.065)}
+              quietZone={quietZone}
               ecl="H"
             />
           ) : pairingError ? null : (
@@ -155,11 +159,10 @@ export const DevicePairingCode = ({
           <Animated.View
             pointerEvents="none"
             entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)}
-            exiting={FadeOut.duration(180).reduceMotion(ReduceMotion.System)}
             style={[
               StyleSheet.absoluteFill,
               S.hiddenSurface,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              { backgroundColor: "#0A1423", borderColor: "#19394F" },
             ]}
           >
             <Svg
@@ -184,16 +187,13 @@ export const DevicePairingCode = ({
             <View
               style={[
                 S.hiddenCenter,
-                { backgroundColor: colors.backgroundElevated },
+                { backgroundColor: "#101E30" },
               ]}
             >
-              <CrossBeamActivity
-                size={Math.round(qrSize * 0.27)}
-                repeat={false}
-              />
+              <Image source={hiddenMark} resizeMode="contain" style={{ width: Math.round(qrSize * 0.30), height: Math.round(qrSize * 0.30) }} />
               <View style={S.hiddenLabel}>
-                <EyeOff size={14} color={colors.textSecondary} />
-                <Text style={[S.hiddenText, { color: colors.textSecondary }]}>
+                <EyeOff size={14} color="#B3C9DA" />
+                <Text style={[S.hiddenText, { color: "#B3C9DA" }]}>
                   Code hidden
                 </Text>
               </View>

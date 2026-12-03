@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n/useLanguage";
 import React, { useState } from "react";
 import {
   Alert,
@@ -37,6 +38,7 @@ export const ProfileEditor = ({
   onVisibilityChange,
 }: Props) => {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const [isPickingPhoto, setIsPickingPhoto] = useState(false);
 
   const choosePhoto = async () => {
@@ -59,7 +61,7 @@ export const ProfileEditor = ({
       onPhotoChange(destination);
     } catch (error) {
       console.error("[Profile] Could not choose profile photo:", error);
-      Alert.alert("Photo unavailable", "Choose another image and try again.");
+      Alert.alert(t("Photo unavailable"), t("Choose another image and try again."));
     } finally {
       setIsPickingPhoto(false);
     }
@@ -95,11 +97,11 @@ export const ProfileEditor = ({
                 color={compact ? colors.accentLight : colors.accent}
               />
               <Text style={[S.photoButtonText, { color: colors.textPrimary }]}>
-                {isPickingPhoto
+                {t(isPickingPhoto
                   ? "Opening photos…"
                   : photoUri
                     ? "Change photo"
-                    : "Add photo"}
+                    : "Add photo")}
               </Text>
             </FocusablePressable>
             {photoUri && (
@@ -109,7 +111,7 @@ export const ProfileEditor = ({
                 style={S.removeButton}
               >
                 <Text style={[S.removeText, { color: colors.textSecondary }]}>
-                  Remove photo
+                  {t("Remove photo")}
                 </Text>
               </FocusablePressable>
             )}
@@ -119,13 +121,13 @@ export const ProfileEditor = ({
 
       <View style={S.field}>
         <Text style={[S.label, { color: colors.textPrimary }]}>
-          {Platform.isTV ? "TV name" : "Display name"}
+          {t(Platform.isTV ? "TV name" : "Display name")}
         </Text>
         <TextInput
-          accessibilityLabel={Platform.isTV ? "TV name" : "Display name"}
+          accessibilityLabel={t(Platform.isTV ? "TV name" : "Display name")}
           value={name}
           onChangeText={onNameChange}
-          placeholder="Optional"
+          placeholder={t("Optional")}
           placeholderTextColor={colors.textMuted}
           maxLength={40}
           autoCapitalize="words"
@@ -144,20 +146,20 @@ export const ProfileEditor = ({
       <FocusablePressable
         accessibilityRole="switch"
         accessibilityState={{ checked: visible }}
-        accessibilityLabel="Show profile in nearby search"
+        accessibilityLabel={t("Show profile in nearby search")}
         onPress={() => onVisibilityChange(!visible)}
         style={[S.visibilityRow, { borderTopColor: colors.border }]}
       >
         <View style={S.visibilityCopy}>
           <Text style={[S.label, { color: colors.textPrimary }]}>
-            {compact ? "Share profile" : "Show in nearby search"}
+            {t(compact ? "Share profile" : "Show in nearby search")}
           </Text>
           <Text style={[S.description, { color: colors.textSecondary }]}>
-            {Platform.isTV
+            {t(Platform.isTV
               ? "Nearby devices can see your TV profile."
               : compact
                 ? "Show your name and photo to nearby devices."
-                : "Nearby devices on your local network can see your name and a small profile photo."}
+                : "Nearby devices on your local network can see your name and a small profile photo.")}
           </Text>
         </View>
         <View

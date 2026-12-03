@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n/useLanguage";
 import React, { useEffect, useRef } from "react";
 import {
   Animated,
@@ -108,6 +109,7 @@ const PlatformIcon = ({
 
 const PulseDot = ({ active }: { active: boolean }) => {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const { reduceMotion } = useMotion();
   const s = useRef(new Animated.Value(1)).current;
 
@@ -190,6 +192,7 @@ const DeviceRow = ({
   compact?: boolean;
 }) => {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const { reduceMotion } = useMotion();
   const animate = !compact && !reduceMotion;
   const fade = useRef(new Animated.Value(animate ? 0 : 1)).current;
@@ -261,7 +264,7 @@ const DeviceRow = ({
                     strokeWidth={2.5}
                   />
                   <Text style={[S.trustedText, { color: colors.success }]}>
-                    SAVED
+                    {t("Saved")}
                   </Text>
                 </View>
               )}
@@ -270,22 +273,22 @@ const DeviceRow = ({
               style={[S.deviceMeta, { color: colors.textSecondary }]}
               numberOfLines={1}
             >
-              {platformLabel[device.platform]}
+              {t(platformLabel[device.platform])}
             </Text>
             <Text
               style={[S.routeStatus, { color: colors.textMuted }]}
               numberOfLines={2}
             >
-              {compact
+              {t(compact
                 ? deviceReadinessLabel(device)
-                : (device.statusMessage ?? stateLabel)}
+                : (device.statusMessage ?? stateLabel))}
             </Text>
           </View>
           {!compact && <PulseDot active={Boolean(device.isTransferReady)} />}
           {onSaveDevice && canSave && (
             <FocusablePressable
               onPress={() => onSaveDevice(device)}
-              accessibilityLabel={`Save ${device.name}`}
+              accessibilityLabel={t("Save {device}", { device: device.name })}
               style={[
                 S.saveButton,
                 {
@@ -300,7 +303,7 @@ const DeviceRow = ({
                 <Bookmark size={20} color={colors.accentLight} />
               ) : (
                 <Text style={[S.sendText, { color: colors.textPrimary }]}>
-                  Save
+                  {t("Save")}
                 </Text>
               )}
             </FocusablePressable>
@@ -336,7 +339,7 @@ const DeviceRow = ({
                   },
                 ]}
               >
-                {compact && device.isTransferReady ? "Send" : stateLabel}
+                {t(compact && device.isTransferReady ? "Send" : stateLabel)}
               </Text>
             </FocusablePressable>
           )}
@@ -371,6 +374,7 @@ export function NearbyDevicesSection({
   discoveryError = null,
 }: NearbyDevicesProps) {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const { reduceMotion } = useMotion();
   const phase = isRefreshing
     ? "searching"
@@ -406,10 +410,10 @@ export function NearbyDevicesSection({
               accessibilityRole="header"
               style={[S.sectionTitle, { color: colors.textPrimary }]}
             >
-              Nearby
+              {t("Nearby")}
             </Text>
             <Text style={[S.compactCount, { color: colors.textMuted }]}>
-              {devices.length} found
+              {t("{count} found", { count: devices.length })}
             </Text>
           </View>
           <View
@@ -432,7 +436,7 @@ export function NearbyDevicesSection({
               <CrossBeamActivity size={34} active={isRefreshing} />
               <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
                 <Text style={[S.compactKicker, { color: colors.accentLight }]}>
-                  NEARBY DISCOVERY
+                  {t("Nearby discovery")}
                 </Text>
                 <Text
                   accessibilityLiveRegion="polite"
@@ -443,9 +447,9 @@ export function NearbyDevicesSection({
                     },
                   ]}
                 >
-                  {discoveryError && !isRefreshing
+                  {t(discoveryError && !isRefreshing
                     ? discoveryError
-                    : nearbyHint}
+                    : nearbyHint)}
                 </Text>
               </View>
               <FocusablePressable
@@ -463,12 +467,12 @@ export function NearbyDevicesSection({
                 {!isRefreshing && <RefreshCcw size={15} color="#FFFFFF" />}
                 <Text style={[S.sendText, { color: "#FFFFFF" }]}>
                   {isRefreshing
-                    ? "Searching…"
+                    ? t("Searching…")
                     : phase === "permission"
-                      ? "Allow access"
+                      ? t("Allow access")
                       : phase === "idle"
-                        ? "Find devices"
-                        : "Search again"}
+                        ? t("Find devices")
+                        : t("Search again")}
                 </Text>
               </FocusablePressable>
             </View>
@@ -478,14 +482,14 @@ export function NearbyDevicesSection({
                 style={S.settingsAction}
               >
                 <Text style={[S.discoveryHint, { color: colors.accentLight }]}>
-                  Open device settings
+                  {t("Open device settings")}
                 </Text>
               </FocusablePressable>
             )}
             {onScanQr && (
               <FocusablePressable onPress={onScanQr} style={S.settingsAction}>
                 <Text style={[S.discoveryHint, { color: colors.accentLight }]}>
-                  Scan QR code
+                  {t("Scan QR code")}
                 </Text>
               </FocusablePressable>
             )}
@@ -497,13 +501,13 @@ export function NearbyDevicesSection({
             <DiscoveryMark searching={isRefreshing} />
             <Text style={[S.scanTitle, { color: colors.textPrimary }]}>
               {isRefreshing
-                ? "Looking nearby…"
+                ? t("Looking nearby…")
                 : discoveryEnabled
-                  ? "Nearby devices"
-                  : "Find a device"}
+                  ? t("Nearby devices")
+                  : t("Find a device")}
             </Text>
             <Text style={[S.scanSub, { color: colors.textSecondary }]}>
-              {statusMessage}
+              {t(statusMessage)}
             </Text>
             <FocusablePressable
               onPress={() => {
@@ -524,12 +528,12 @@ export function NearbyDevicesSection({
                 )}
                 <Text style={S.scanBtnText}>
                   {nearbyAccessMissing
-                    ? "Allow nearby access"
+                    ? t("Allow nearby access")
                     : isRefreshing
-                      ? "Searching for devices…"
+                      ? t("Searching for devices…")
                       : discoveryEnabled
-                        ? "Look again"
-                        : "Find devices"}
+                        ? t("Look again")
+                        : t("Find devices")}
                 </Text>
               </LinearGradient>
             </FocusablePressable>
@@ -540,7 +544,7 @@ export function NearbyDevicesSection({
                 }}
               >
                 <Text style={{ color: colors.accent }}>
-                  Open Android settings
+                  {t("Open Android settings")}
                 </Text>
               </FocusablePressable>
             )}
@@ -555,15 +559,15 @@ export function NearbyDevicesSection({
               <Wifi size={42} color={colors.accentLight} strokeWidth={2.1} />
               <Text style={[S.emptyTitle, { color: colors.textPrimary }]}>
                 {isRefreshing
-                  ? "Searching for devices…"
+                  ? t("Searching for devices…")
                   : discoveryEnabled
-                    ? "No devices found"
-                    : "Ready when you are"}
+                    ? t("No devices found")
+                    : t("Ready when you are")}
               </Text>
               <Text style={[S.emptySub, { color: colors.textSecondary }]}>
                 {discoveryEnabled
-                  ? "Keep both devices nearby, unlocked, and open in CrossBeam."
-                  : "Find phones, tablets, and TVs near you."}
+                  ? t("Keep both devices nearby, unlocked, and open in CrossBeam.")
+                  : t("Find phones, tablets, and TVs near you.")}
               </Text>
               {!discoveryEnabled && (
                 <FocusablePressable
@@ -577,7 +581,7 @@ export function NearbyDevicesSection({
                     style={S.emptyBtn}
                   >
                     <RefreshCcw size={14} color="#FFFFFF" strokeWidth={2.5} />
-                    <Text style={S.emptyBtnText}>Find devices</Text>
+                    <Text style={S.emptyBtnText}>{t("Find devices")}</Text>
                   </LinearGradient>
                 </FocusablePressable>
               )}
@@ -588,7 +592,7 @@ export function NearbyDevicesSection({
         <View style={S.list}>
           {!compact && (
             <Text style={[S.listHeader, { color: colors.textMuted }]}>
-              FOUND · {devices.length}
+              {t("{count} found", { count: devices.length })}
             </Text>
           )}
           {devices.map((device, index) =>

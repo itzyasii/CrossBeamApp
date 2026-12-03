@@ -12,10 +12,13 @@ function deviceLocale(): string {
 }
 const LanguageContext = createContext<{ preference: LanguagePreference; language: Language }>({ preference: "system", language: "en" });
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const preference = useAppStore(state => normalizePreference(state.languagePreference));
+  const savedPreference = useAppStore(state => normalizePreference(state.languagePreference));
+  // Android TV is English-only, independent of device locale or saved preference.
+  const preference: LanguagePreference = Platform.isTV ? "en" : savedPreference;
   const loaded = useAppStore(state => state.settingsLoaded);
   const [locale, setLocale] = useState(deviceLocale);
   useEffect(() => {
+    if (Platform.isTV) return;
     let disposed = false;
     const refresh = () => {
       setLocale(deviceLocale());

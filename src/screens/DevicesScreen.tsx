@@ -97,7 +97,7 @@ export function DevicesScreen({
   scrollToTopRequest = 0,
 }: Props) {
   const { colors } = useTheme();
-  const { t } = useLanguage();
+  const { t, count } = useLanguage();
   const [devices, setDevices] = useState<Device[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const scrollView = useRef<ScrollView>(null);
@@ -274,7 +274,7 @@ export function DevicesScreen({
             <View style={TV.sectionHeader}>
               <Message style={[TV.heading, { color: colors.textPrimary }]} message="Nearby" />
               <Text style={[TV.meta, { color: colors.textMuted }]}>
-                {t("{count} found", { count: peers.length })}
+                {count("{count} found", peers.length)}
               </Text>
             </View>
             <ScrollView
@@ -316,7 +316,7 @@ export function DevicesScreen({
             <View style={TV.sectionHeader}>
               <Message style={[TV.heading, { color: colors.textPrimary }]} message="Saved" />
               <Text style={[TV.meta, { color: colors.textMuted }]}>
-                {t("{count} saved", { count: devices.length })}
+                {count("{count} saved", devices.length)}
               </Text>
             </View>
             <ScrollView
@@ -413,7 +413,7 @@ export function DevicesScreen({
                message="Saved" />
             </View>
             <Text style={[S.deviceCount, { color: colors.textMuted }]}>
-              {t("{count} saved", { count: devices.length })}
+              {count("{count} saved", devices.length)}
             </Text>
           </View>
 

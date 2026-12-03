@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n/useLanguage";
 import { Message } from "@/i18n/Message";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -148,6 +149,7 @@ const tvSteps = [
 
 export const OnboardingScreen = () => {
   const { colors, isDark } = useTheme();
+  const { t, rtl } = useLanguage();
   const saveProfile = useAppStore((state) => state.saveProfile);
   const currentName = useAppStore((state) => state.profileName);
   const currentPhotoUri = useAppStore((state) => state.profilePhotoUri);
@@ -183,8 +185,8 @@ export const OnboardingScreen = () => {
         } catch (error) {
           console.warn("[Onboarding] Always Ready could not start:", error);
           Alert.alert(
-            "Always Ready unavailable",
-            "You can still use CrossBeam. Try enabling Always Ready again in Settings.",
+            t("Always Ready unavailable"),
+            t("You can still use CrossBeam. Try enabling Always Ready again in Settings."),
           );
         }
       }
@@ -197,8 +199,8 @@ export const OnboardingScreen = () => {
     } catch (error) {
       console.error("[Onboarding] Could not save device profile:", error);
       Alert.alert(
-        "Couldn't complete setup",
-        "Please try again. You can skip profile setup.",
+        t("Couldn't complete setup"),
+        t("Please try again. You can skip profile setup."),
       );
     } finally {
       savingRef.current = false;
@@ -264,7 +266,7 @@ export const OnboardingScreen = () => {
         >
           {welcome && (
             <View
-              accessibilityLabel="CrossBeam phone to TV sharing"
+              accessibilityLabel={t("CrossBeam phone to TV sharing")}
               style={[
                 S.welcomeMark,
                 {
@@ -419,7 +421,7 @@ export const OnboardingScreen = () => {
       <View style={[S.top, wide && S.wideTop]}>
         <CrossBeamWordmark width={150} />
         <FocusablePressable
-          accessibilityLabel="Skip onboarding and go to Home"
+          accessibilityLabel={t("Skip onboarding and go to Home")}
           disabled={saving}
           onPress={() => void finish(true)}
           style={S.skipButton}
@@ -511,7 +513,7 @@ export const OnboardingScreen = () => {
       >
         <View
           style={S.dots}
-          accessibilityLabel={`Step ${step + 1} of ${steps.length + 1}`}
+          accessibilityLabel={t("Step {current} of {total}", { current: step + 1, total: steps.length + 1 })}
         >
           {Array.from({ length: steps.length + 1 }, (_, index) => (
             <View
@@ -530,12 +532,12 @@ export const OnboardingScreen = () => {
         <View style={[S.actions, !Platform.isTV && S.mobileActions]}>
           {Platform.isTV && step > 0 && (
             <FocusablePressable
-              accessibilityLabel="Previous step"
+              accessibilityLabel={t("Previous step")}
               disabled={saving}
               onPress={() => navigate(step - 1)}
               style={[S.back, { backgroundColor: colors.surfaceHover }]}
             >
-              <ArrowLeft size={22} color={colors.textPrimary} />
+              {rtl ? <ArrowRight size={22} color={colors.textPrimary} /> : <ArrowLeft size={22} color={colors.textPrimary} />}
             </FocusablePressable>
           )}
           <FocusablePressable
@@ -552,15 +554,15 @@ export const OnboardingScreen = () => {
             style={[S.primary, { backgroundColor: colors.accent }]}
           >
             <Text style={S.primaryText}>
-              {saving
+              {t(saving
                 ? "Opening…"
                 : profileStep
                   ? "Get started"
                   : readyStep
                     ? "Enable Always Ready"
-                    : "Next"}
+                    : "Next")}
             </Text>
-            {!saving && <ArrowRight size={20} color="#FFFFFF" />}
+            {!saving && (rtl ? <ArrowLeft size={20} color="#FFFFFF" /> : <ArrowRight size={20} color="#FFFFFF" />)}
           </FocusablePressable>
         </View>
         {readyStep && (
@@ -573,7 +575,7 @@ export const OnboardingScreen = () => {
             style={S.skipButton}
           >
             <Text style={[S.skipText, { color: colors.textSecondary }]}>
-              Maybe later
+              {t("Maybe later")}
             </Text>
           </FocusablePressable>
         )}
@@ -584,7 +586,7 @@ export const OnboardingScreen = () => {
             style={S.skipButton}
           >
             <Text style={[S.skipText, { color: colors.textSecondary }]}>
-              Set up later
+              {t("Set up later")}
             </Text>
           </FocusablePressable>
         )}

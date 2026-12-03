@@ -1,3 +1,4 @@
+import { AppLockScreen } from "@/components/AppLockScreen";
 import { Message } from "@/i18n/Message";
 import React, {
   useCallback,
@@ -81,7 +82,6 @@ import {
   Home,
   History as HistoryIcon,
   Settings as SettingsIcon,
-  Fingerprint,
   Bug,
   Radar,
   Activity,
@@ -1080,27 +1080,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
   if (isLocked) {
     if (!biometricLockEnabled) return screenLoading("Opening CrossBeam…", true);
 
-    return (
-      <View style={[S.lockScreen, { backgroundColor: colors.background }]}>
-        <Fingerprint size={64} color={colors.accent} strokeWidth={1} />
-        <Text style={[S.lockTitle, { color: colors.textPrimary }]}>
-          CrossBeam is locked
-        </Text>
-        <FocusablePressable
-          accessibilityRole="button"
-          disabled={isAuthenticating}
-          style={[S.unlockBtn, { borderColor: colors.borderStrong }]}
-          onPress={() => void unlock()}
-        >
-          <Text style={[S.unlockText, { color: colors.textSecondary }]}>
-            Unlock
-          </Text>
-        </FocusablePressable>
-        <Text style={{ color: colors.textSecondary }}>
-          Use your device screen lock.
-        </Text>
-      </View>
-    );
+    return <AppLockScreen busy={isAuthenticating} onUnlock={() => void unlock()} />;
   }
 
   if (!profileSetupComplete) return <OnboardingScreen />;
@@ -2416,20 +2396,6 @@ const S = StyleSheet.create({
   androidCenterTab: { top: 0 },
   centerTabFocused: { borderWidth: 7 },
 
-  lockScreen: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 32,
-  },
-  lockTitle: { fontSize: 14, fontWeight: "900", letterSpacing: 4 },
-  unlockBtn: {
-    borderWidth: 0.5,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 4,
-  },
-  unlockText: { fontSize: 10, fontWeight: "800", letterSpacing: 2 },
 
   drawer: {
     position: "absolute",

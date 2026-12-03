@@ -276,7 +276,7 @@ function ScannerSession({
                       phase === "error" && styles.errorText,
                     ]}
                   >
-                    {message}
+                    {t(message)}
                   </Text>
                 </MotionView>
               </View>

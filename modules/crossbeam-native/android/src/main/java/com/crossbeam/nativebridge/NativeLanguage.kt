@@ -11,7 +11,7 @@ internal object NativeLanguage {
     fun deviceLocale(context: Context): String = context.resources.configuration.locales[0].toLanguageTag()
     fun setPreference(context: Context, preference: String) {
         require(preference in supported) { "Unsupported language" }
-        context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("language", preference).apply()
+        context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("language", if (CrossBeamEngine.isAndroidTv(context)) "en" else preference).apply()
     }
     private fun resolve(tag: String): String {
         val value = tag.replace('_', '-').lowercase(Locale.ROOT)
@@ -30,7 +30,7 @@ internal object NativeLanguage {
     }
     fun context(context: Context): Context {
         val pref = context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("language", "system") ?: "system"
-        val tag = if (pref == "system") resolve(deviceLocale(context)) else if (pref in supported) pref else "en"
+        val tag = if (CrossBeamEngine.isAndroidTv(context)) "en" else if (pref == "system") resolve(deviceLocale(context)) else if (pref in supported) pref else "en"
         val locale = Locale.forLanguageTag(tag)
         val config = Configuration(context.resources.configuration)
         config.setLocale(locale)

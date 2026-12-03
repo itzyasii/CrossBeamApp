@@ -9,6 +9,7 @@ import { Platform, StyleSheet, Text, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming, cancelAnimation, interpolate, Extrapolation } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { useMotion } from "@/theme/motion";
+import type { SharedValue } from "react-native-reanimated";
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { ArrowDown, Check } from "lucide-react-native";
@@ -33,9 +34,9 @@ export function useBrandedRefresh(onRefresh: () => void | Promise<void>) {
   const show = useCallback(() => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
     closeTimer.current = null;
-    setVisible(true);
     if (!shown.current) {
       shown.current = true;
+      setVisible(true);
       reveal.value = reduceMotion ? 1 : withTiming(1, { duration: 130 });
     }
   }, [reduceMotion, reveal]);
@@ -88,7 +89,9 @@ export function useBrandedRefresh(onRefresh: () => void | Promise<void>) {
         hide();
       }
     }
-  }, [hide, pullAmount, reduceMotion, show]); = useMemo(() => {
+  }, [hide, pullAmount, reduceMotion, show]);
+
+  const gesture = useMemo(() => {
     const native = Gesture.Native();
     const pull = Gesture.Pan()
       .runOnJS(true)
@@ -124,9 +127,10 @@ export function useBrandedRefresh(onRefresh: () => void | Promise<void>) {
         }
       })
       .onFinalize(() => {
+        const wasEligible = eligible.current;
         eligible.current = false;
         armed.current = false;
-        if (!running.current) hide();
+        if (wasEligible && !running.current && shown.current) hide();
       });
     return Gesture.Simultaneous(native, pull);
   }, [refresh, hide, pullAmount, show]);
@@ -167,8 +171,8 @@ function BrandedRefreshIndicator({
 }: {
   refreshing: boolean;
   ready: boolean;
-  pullAmount: ReturnType<typeof useSharedValue<number>>;
-  reveal: ReturnType<typeof useSharedValue<number>>;
+  pullAmount: SharedValue<number>;
+  reveal: SharedValue<number>;
 }) {
   const { colors } = useTheme();
   const { reduceMotion } = useMotion();

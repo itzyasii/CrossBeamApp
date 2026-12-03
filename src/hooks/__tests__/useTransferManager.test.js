@@ -1,6 +1,7 @@
 import React from "react";
 import { act, create } from "react-test-renderer";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
+import { getTransferHistory, saveTransferHistory } from "@/store/database";
 import { useTransferManager } from "../useTransferManager";
 
 jest.mock("expo-document-picker", () => ({}));
@@ -11,11 +12,13 @@ jest.mock("@/services/haptics", () => ({
 jest.mock("@/services/chunkedTransferService", () => ({}));
 jest.mock("@/store", () => ({ useAppStore: (select) => select({}) }));
 jest.mock("@/store/database", () => ({
+  getTransferHistory: jest.fn().mockResolvedValue([]),
   saveTransferHistory: jest.fn().mockResolvedValue(undefined),
   deleteTransferHistory: jest.fn().mockResolvedValue(undefined),
 }));
 jest.mock("@/native/crossbeamNative", () => ({
   nativeCrossBeam: {
+    getNativeActiveReceiptIds: jest.fn().mockResolvedValue([]),
     cleanupPartialTransfers: jest.fn().mockResolvedValue(undefined),
     addIncomingTransferRequestListener: jest.fn(() => jest.fn()),
     addTransferProgressListener: jest.fn(() => jest.fn()),
@@ -27,9 +30,9 @@ jest.mock("@/native/crossbeamNative", () => ({
 let view;
 let manager;
 
-async function renderManager(onIncomingTransferStarted) {
+async function renderManager(onIncomingTransferStarted, loadHistory = false) {
   function TestScreen() {
-    manager = useTransferManager([], false, onIncomingTransferStarted);
+    manager = useTransferManager([], loadHistory, onIncomingTransferStarted);
     return null;
   }
   await act(async () => {
@@ -107,4 +110,39 @@ test("incoming navigation waits for an approved transfer to start", async () => 
   expect(manager.transfers.find((job) => job.id === "incoming").status).toBe(
     "completed",
   );
+});
+
+test("does not overwrite a transfer receipt already persisted by native code", async () => {
+  await renderManager();
+  const [[progress]] = nativeCrossBeam.addTransferProgressListener.mock.calls;
+  await act(async () => {
+    progress({
+      transferId: "native-receipt",
+      peerId: "peer-phone",
+      peerName: "Phone",
+      bytesTransferred: 10,
+      totalBytes: 10,
+      batchFileNames: ["sample.txt"],
+      status: "completed",
+      nativePersisted: true,
+    });
+  });
+  expect(manager.transfers.find((job) => job.id === "native-receipt").status).toBe("completed");
+  expect(saveTransferHistory).not.toHaveBeenCalled();
+});
+
+test("restores an active native receipt without marking it interrupted", async () => {
+  getTransferHistory.mockResolvedValueOnce([{
+    id: "background-receipt",
+    fileNames: ["sample.txt"],
+    startedAt: 1,
+    updatedAt: 2,
+    status: "in-progress",
+    fromDeviceName: "Phone",
+    toDeviceName: "This Device",
+  }]);
+  nativeCrossBeam.getNativeActiveReceiptIds.mockResolvedValueOnce(["background-receipt"]);
+  await renderManager(undefined, true);
+  expect(manager.transfers.find((job) => job.id === "background-receipt").status).toBe("in-progress");
+  expect(saveTransferHistory).not.toHaveBeenCalled();
 });

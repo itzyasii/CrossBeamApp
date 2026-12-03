@@ -17,7 +17,7 @@ jest.mock("@/components/CrossBeamLogo", () => ({
   CrossBeamWordmark: "Wordmark",
 }));
 jest.mock("@/components/PairingFrame", () => ({
-  PairingFrame: ({ children }) => children,
+  PairingFrame: "PairingFrame",
 }));
 jest.mock("react-native-safe-area-context", () => ({
   SafeAreaProvider: "SafeAreaProvider",
@@ -75,7 +75,9 @@ test("reserves the quiet zone inside the frame and removes the actual code when 
   await act(async () => { screen = create(<DevicePairingCode mobile />); });
   const qr = screen.root.findByType("QrCode").props;
   expect(qr.quietZone).toBeGreaterThan(0);
-  expect(qr.size + qr.quietZone * 2).toBeLessThanOrEqual(400);
+  expect(qr.size + qr.quietZone * 2).toBe(screen.root.findByType("PairingFrame").props.size - 20);
+  expect(qr.color).toBe("#071524");
+  expect(qr.backgroundColor).toBe("#FFFFFF");
   expect(qr.ecl).toBe("H");
   await act(async () => screen.update(<DevicePairingCode mobile hidden />));
   expect(screen.root.findAllByType("QrCode")).toHaveLength(0);

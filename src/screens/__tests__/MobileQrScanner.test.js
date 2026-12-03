@@ -17,6 +17,9 @@ jest.mock("@/hooks/useTheme", () => ({
     isDark: true,
   }),
 }));
+jest.mock("@/components/PairingFrame", () => ({ PairingFrame: "PairingFrame" }));
+jest.mock("@/components/CrossBeamActivity", () => ({ CrossBeamActivity: "Activity" }));
+jest.mock("@/components/CrossBeamLogo", () => ({ CrossBeamLogo: "Logo" }));
 jest.mock("@/components/MotionView", () => ({ MotionView: "MotionView" }));
 jest.mock("expo-camera", () => ({
   CameraView: "CameraView",
@@ -110,6 +113,14 @@ describe("mobile scanner lifecycle", () => {
       darkColors.background,
     );
     expect(content.props.edges).toEqual(["left", "right", "bottom"]);
+  });
+
+  it("enables the decorative scan beam only when the camera is ready", async () => {
+    const frame = screen.root.findByType("PairingFrame");
+    expect(frame.props.scanner).toBe(true);
+    expect(frame.props.scanning).toBe(true);
+    await act(async () => screen.root.findByType(CameraView).props.onBarcodeScanned({ data }));
+    expect(screen.root.findAllByType("PairingFrame")).toHaveLength(0);
   });
 
   it("releases the preview in the background and rechecks revoked permission", async () => {

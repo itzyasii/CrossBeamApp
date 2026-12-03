@@ -451,7 +451,7 @@ export function NearbyDevicesSection({
               <FocusablePressable
                 disabled={isRefreshing}
                 accessibilityState={{ busy: isRefreshing }}
-                onPress={onRefresh}
+                onPress={() => { if (!isRefreshing) onRefresh(); }}
                 style={[
                   S.compactSearch,
                   {

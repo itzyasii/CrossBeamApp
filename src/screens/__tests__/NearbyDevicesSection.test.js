@@ -3,6 +3,7 @@ import { Image, Text } from "react-native";
 import { act, create } from "react-test-renderer";
 import { NearbyDevicesSection } from "../DiscoverScreen";
 
+jest.mock("@/components/CrossBeamActivity", () => ({ CrossBeamActivity: "Activity" }));
 jest.mock("@/components/GlassCard", () => ({ GlassCard: "DiscoveryCard" }));
 jest.mock("@/components/FocusablePressable", () => ({
   FocusablePressable: "DiscoveryButton",
@@ -28,8 +29,12 @@ jest.mock("react-native-reanimated", () => {
   };
 });
 jest.mock("lucide-react-native", () => ({
-  Radar: "RadarIcon",
-  ScanLine: "ScanIcon",
+  Bookmark: "BookmarkIcon",
+  RefreshCcw: "RefreshIcon",
+  Send: "SendIcon",
+  Tablet: "TabletIcon",
+  Tv: "TvIcon",
+  Wifi: "WifiIcon",
   ShieldCheck: "ShieldIcon",
   Smartphone: "PhoneIcon",
 }));
@@ -56,19 +61,17 @@ describe("Nearby devices actions", () => {
   };
 
   const labels = (buttons) =>
-    buttons.map((button) => button.findByType(Text).props.children);
+    buttons.map((button) => button.findAllByType(Text)[0]?.props.children ?? button.props.accessibilityLabel);
 
   afterEach(async () => {
     if (screen) await act(async () => screen.unmount());
     screen = undefined;
   });
 
-  it("places Scan QR below Find devices in the same card", async () => {
+  it("keeps Scan QR accessible alongside Find devices in compact discovery", async () => {
     const onScanQr = jest.fn();
     const buttons = await render({ onScanQr });
     expect(labels(buttons)).toEqual(["Find devices", "Scan QR code"]);
-    expect(buttons[0].parent).toBe(buttons[1].parent);
-    expect(screen.root.findAllByType("DiscoveryCard")).toHaveLength(1);
     await act(async () => buttons[1].props.onPress());
     expect(onScanQr).toHaveBeenCalledTimes(1);
   });
@@ -80,9 +83,9 @@ describe("Nearby devices actions", () => {
       onScanQr: jest.fn(),
     });
     expect(labels(buttons)).toEqual([
-      "Allow nearby access",
+      "Allow access",
+      "Open device settings",
       "Scan QR code",
-      "Open Android settings",
     ]);
   });
 
@@ -168,7 +171,7 @@ describe("Nearby devices actions", () => {
       ...options,
       devices: [device, { ...device, id: "unidentified-phone" }],
     });
-    expect(labels(buttons)).toEqual(["Search again", "Save"]);
+    expect(labels(buttons)).toEqual(["Search again", "Save Nearby phone"]);
     await act(async () => buttons[1].props.onPress());
     expect(onSaveDevice).toHaveBeenCalledWith(device);
 

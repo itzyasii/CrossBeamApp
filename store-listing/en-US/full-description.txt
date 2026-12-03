@@ -1,15 +1,36 @@
-CrossBeam sends photos, videos, documents, text, and other files directly between nearby devices.
+From your phone to the big screen. From one device to another.
 
-No account is required. CrossBeam discovers compatible devices on your local network and transfers the content you select without uploading it to CrossBeam cloud storage.
+CrossBeam makes local file sharing simple. Send photos, videos, music, documents and more directly between nearby Android phones, tablets, Android TV and Google TV. No account, cloud upload or internet access is required for local transfers on a compatible network.
 
-Highlights:
-• Send one file or an entire batch
-• Receive files on Android phones, tablets, and Android TV
-• Share directly to CrossBeam from Gallery, Files, browsers, and other apps
-• Pair a phone with Android TV using a QR code
-• Approve new senders before accepting files
-• Track progress and retry interrupted transfers
-• Keep transfer history and settings on your device
-• Use the app without ads, accounts, or analytics
+SEND AND RECEIVE
+• Share individual files or entire batches.
+• Send files, media, text and links straight from your Android share menu.
+• Discover nearby devices or scan a pairing QR code to choose your receiver.
+• Save frequently used devices for quicker access.
+• Track transfer progress, cancel active transfers and retry eligible interrupted transfers.
+• Search and filter your local transfer history, view file results and open or share available received files.
 
-Transfers depend on compatible devices and local network conditions. For the current release, use CrossBeam only with devices and networks you trust.
+BUILT FOR THE BIG SCREEN
+• Enjoy a dedicated TV interface with remote-friendly navigation and clear focus indicators.
+• Scan the TV's pairing QR code with your phone — no TV camera or touchscreen needed.
+• Keep pairing codes hidden when not in use and reveal them when needed.
+• Open recently received files or their folder, where compatible viewers are installed.
+• Send available received files back to another device from TV History.
+
+ALWAYS READY ON TV
+Enable the optional Always Ready receiver to receive files while using other TV apps. Choose whether to restore receiving after reboot or display floating approval requests over other apps, subject to Android permissions and device support. Previously authorized, verified senders can be accepted automatically. You remain in control of who can send files.
+
+MAKE CROSSBEAM YOURS
+• Customize your device name, optional profile photo and visibility.
+• Choose light, dark or system appearance.
+• Choose the app language in Settings. Selected interface text is available in English, Urdu, Hindi, Arabic, Spanish, Brazilian Portuguese and Simplified Chinese, with English fallback.
+• Adjust notification sounds, haptics and TV-specific receiving preferences.
+• Access QR scanning through supported Android launcher shortcuts and widgets.
+• Protect app access with supported device authentication.
+
+LOCAL-FIRST BY DESIGN
+No ads, account registration or developer-operated file relay. Your selected content travels directly to the chosen receiver. Transfer history and settings are stored locally. Unknown senders require approval, and file integrity checks help detect transfer corruption.
+
+Transfers require compatible devices and a reachable local Wi-Fi, Ethernet or supported Wi-Fi Direct connection. Transfer speed and background availability depend on your devices, network and Android restrictions. File opening depends on installed viewers. Transfers are not currently end-to-end encrypted; share only with people and on networks you trust.
+
+CrossBeam — Your devices. Your network. Your files.

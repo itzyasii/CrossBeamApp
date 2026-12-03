@@ -1001,9 +1001,7 @@ const S = StyleSheet.create({
 
   approvalCopy: { flex: 1 },
   approvalBtn: {
-    minHeight: tvSize(0, 54),
-    justifyContent: "center",
-    minHeight: 38,
+    minHeight: tvSize(38, 54),
     borderRadius: RADIUS.sm,
     paddingHorizontal: SPACING.md,
     alignItems: "center",

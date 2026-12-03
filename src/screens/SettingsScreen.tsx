@@ -1,5 +1,5 @@
 import { Message } from "@/i18n/Message";
-import { LANGUAGES } from "@/i18n/catalog";
+import { LanguagePicker } from "@/components/LanguagePicker";
 import { useLanguage } from "@/i18n/useLanguage";
 import React, { useEffect, useState } from "react";
 import {
@@ -9,7 +9,6 @@ import {
   StyleSheet,
   Switch,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import {
@@ -114,11 +113,7 @@ export const SettingsScreen = ({
 }) => {
   const { colors, themePreference } = useTheme();
   const alwaysReady = useAlwaysReady();
-  const { preference, t } = useLanguage();
-  const [languageExpanded, setLanguageExpanded] = useState(false);
-  const [languageQuery, setLanguageQuery] = useState("");
-  const [savingLanguage, setSavingLanguage] = useState(false);
-  const setLanguagePreference = useAppStore(state => state.setLanguagePreference);
+  const { t } = useLanguage();
   const {
     setThemePreference,
     tvKeepAwake,
@@ -244,19 +239,14 @@ export const SettingsScreen = ({
     await setBiometricLock(enabled);
   };
 
-  return (
-    <ScrollView
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={S.content}
-    >
-      <View style={S.header}>
+  const headerSection = (<View style={S.header}>
         <Message style={[S.title, { color: colors.textPrimary }]} message="Settings" />
         <Message style={[S.subtitle, { color: colors.textSecondary }]} message={Platform.isTV
             ? "Manage sharing and preferences on this TV."
             : "Make CrossBeam work your way."} />
-      </View>
+      </View>);
 
-      {Platform.isTV && (
+  const alwaysReadySection = (Platform.isTV && (
         <View style={S.section}>
           <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
             ALWAYS READY
@@ -308,8 +298,9 @@ export const SettingsScreen = ({
             />
           </GlassCard>
         </View>
-      )}
-      <GlassCard animate accentBorder>
+      ));
+
+  const identitySummarySection = (<GlassCard animate accentBorder>
         <View style={S.nodeHeader}>
           <View
             style={[S.nodeAvatar, { backgroundColor: colors.accentHighlight }]}
@@ -336,9 +327,9 @@ export const SettingsScreen = ({
             <Text style={[S.statusText, { color: colors.success }]}>LOCAL</Text>
           </View>
         </View>
-      </GlassCard>
+      </GlassCard>);
 
-      {Platform.isTV && (
+  const receivingSection = (Platform.isTV && (
         <View style={S.section}>
           <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
             TV RECEIVING
@@ -457,8 +448,9 @@ export const SettingsScreen = ({
             </FocusablePressable>
           </GlassCard>
         </View>
-      )}
-      <View style={S.section}>
+      ));
+
+  const profileSection = (<View style={S.section}>
         <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
           {Platform.isTV ? "TV IDENTITY" : "YOUR PROFILE"}
         </Text>
@@ -487,9 +479,9 @@ export const SettingsScreen = ({
             </Text>
           </FocusablePressable>
         </GlassCard>
-      </View>
+      </View>);
 
-      {diagnostics && (
+  const diagnosticsSection = (diagnostics && (
         <View style={S.section}>
           <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
             {Platform.OS === "android" ? "HELP" : "STATUS"}
@@ -584,68 +576,14 @@ export const SettingsScreen = ({
             )}
           </GlassCard>
         </View>
-      )}
+      ));
 
-      <View style={S.section}>
+  const languageSection = (<View style={S.section}>
         <Message style={[S.sectionLabel, { color: colors.textMuted }]} message="Language" />
-        <GlassCard padding={SPACING.md}>
-          <FocusablePressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded: languageExpanded }}
-            accessibilityLabel={t("Language")}
-            onPress={() => { setLanguageExpanded(value => !value); setLanguageQuery(""); }}
-            style={{ minHeight: Platform.isTV ? 64 : 52, flexDirection: "row", alignItems: "center", gap: 12 }}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={[S.settingTitle, { color: colors.textPrimary }]}>{preference === "system" ? t("System language") : LANGUAGES.find(item => item.id === preference)?.name}</Text>
-              <Message style={[S.settingDescription, { color: colors.textSecondary }]} message="Choose your app language." />
-            </View>
-            <ChevronDown size={22} color={colors.textSecondary} style={{ transform: [{ rotate: languageExpanded ? "180deg" : "0deg" }] }} />
-          </FocusablePressable>
-          {languageExpanded && (
-            <View style={{ gap: 8, marginTop: 12 }}>
-              {!Platform.isTV && (
-                <TextInput
-                  accessibilityLabel={t("Search languages")}
-                  placeholder={t("Search languages")}
-                  placeholderTextColor={colors.textMuted}
-                  value={languageQuery}
-                  onChangeText={setLanguageQuery}
-                  autoCorrect={false}
-                  style={{ minHeight: 48, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 12, color: colors.textPrimary }}
-                />
-              )}
-              {LANGUAGES.filter(item => [item.name, item.englishName, item.id, item.id === "system" ? t(item.name) : ""].some(value => value.toLowerCase().includes(languageQuery.trim().toLowerCase()))).map(item => (
-                <FocusablePressable key={item.id}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: preference === item.id, disabled: savingLanguage }}
-                  disabled={savingLanguage}
-                  onPress={async () => {
-                    setSavingLanguage(true);
-                    try {
-                      await setLanguagePreference(item.id);
-                    } catch {
-                      Alert.alert(t("Could not save language"), t("Try again"));
-                    } finally {
-                      setSavingLanguage(false);
-                    }
-                  }}
-                  style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: Platform.isTV ? 66 : 54, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, backgroundColor: colors.surfaceHover, borderWidth: 1, borderColor: preference === item.id ? colors.accent : colors.borderStrong }}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: Platform.isTV ? 19 : 16, color: colors.textPrimary }}>{item.id === "system" ? t(item.name) : item.name}</Text>
-                    {item.id !== "system" && item.englishName !== item.name && <Text style={{ color: colors.textSecondary }}>{item.englishName}</Text>}
-                  </View>
-                  {preference === item.id && <Text accessibilityElementsHidden importantForAccessibility="no" style={{ color: colors.accent, fontSize: 22 }}>✓</Text>}
-                </FocusablePressable>
-              ))}
-              {languageQuery.trim() !== "" && !LANGUAGES.some(item => [item.name, item.englishName, item.id, item.id === "system" ? t(item.name) : ""].some(value => value.toLowerCase().includes(languageQuery.trim().toLowerCase()))) && <Message message="No languages found" style={{ color: colors.textSecondary }} />}
-            </View>
-          )}
-        </GlassCard>
-      </View>
+        <LanguagePicker />
+      </View>);
 
-      <View style={S.section}>
+  const appearanceSection = (<View style={S.section}>
         <Message style={[S.sectionLabel, { color: colors.textMuted }]} message="APPEARANCE" />
         <GlassCard padding={SPACING.md}>
           <View style={S.appearanceRow}>
@@ -702,9 +640,9 @@ export const SettingsScreen = ({
             })}
           </View>
         </GlassCard>
-      </View>
+      </View>);
 
-      <View style={S.section}>
+  const alertsSection = (<View style={S.section}>
         <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
           {Platform.isTV ? "ALERTS & REMOTE SOUNDS" : "SOUND & VIBRATION"}
         </Text>
@@ -776,9 +714,9 @@ export const SettingsScreen = ({
             </>
           )}
         </GlassCard>
-      </View>
+      </View>);
 
-      <View style={S.section}>
+  const transfersSection = (<View style={S.section}>
         <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
           TRANSFERS
         </Text>
@@ -811,9 +749,9 @@ export const SettingsScreen = ({
             }
           />
         </GlassCard>
-      </View>
+      </View>);
 
-      <View style={S.section}>
+  const securitySection = (<View style={S.section}>
         <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
           PRIVACY & SECURITY
         </Text>
@@ -872,9 +810,9 @@ export const SettingsScreen = ({
             />
           )}
         </GlassCard>
-      </View>
+      </View>);
 
-      <View style={S.section}>
+  const privacySection = (<View style={S.section}>
         <Text style={[S.sectionLabel, { color: colors.textMuted }]}>
           YOUR PRIVACY
         </Text>
@@ -897,9 +835,9 @@ export const SettingsScreen = ({
             </View>
           ))}
         </GlassCard>
-      </View>
+      </View>);
 
-      <GlassCard>
+  const dataSection = (<GlassCard>
         <View style={S.dataRow}>
           <View style={[S.iconBox, { backgroundColor: colors.warningMuted }]}>
             <Database size={18} color={colors.warning} strokeWidth={2.4} />
@@ -923,11 +861,44 @@ export const SettingsScreen = ({
             </Text>
           </FocusablePressable>
         </View>
-      </GlassCard>
+      </GlassCard>);
 
-      <Text style={[S.footer, { color: colors.textMuted }]}>
+  const footerSection = (<Text style={[S.footer, { color: colors.textMuted }]}>
         CrossBeam · Simple nearby sharing
-      </Text>
+      </Text>);
+
+  return (
+    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={[S.content, Platform.isTV && S.tvContent]}>
+      {headerSection}
+      {identitySummarySection}
+      {Platform.isTV ? (
+        <>
+          {alwaysReadySection}
+          {receivingSection}
+          {transfersSection}
+          {alertsSection}
+          {profileSection}
+          {languageSection}
+          {appearanceSection}
+          {securitySection}
+          {privacySection}
+          {diagnosticsSection}
+          {dataSection}
+        </>
+      ) : (
+        <>
+          {profileSection}
+          {languageSection}
+          {appearanceSection}
+          {alertsSection}
+          {transfersSection}
+          {securitySection}
+          {privacySection}
+          {diagnosticsSection}
+          {dataSection}
+        </>
+      )}
+      {footerSection}
     </ScrollView>
   );
 };
@@ -936,6 +907,7 @@ import { tvSize } from "@/theme/tv";
 
 const S = StyleSheet.create({
   content: { gap: SPACING.lg, paddingBottom: SPACING.xl },
+  tvContent: { gap: 24, paddingHorizontal: 12, paddingBottom: 40 },
   header: { gap: SPACING.xs },
   title: { fontSize: tvSize(FONT_SIZE.xxl, 36), fontWeight: "900", letterSpacing: -1 },
   subtitle: { fontSize: tvSize(FONT_SIZE.sm, 18), lineHeight: tvSize(20, 26), fontWeight: "500" },
@@ -965,20 +937,20 @@ const S = StyleSheet.create({
     marginLeft: 4,
   },
   settingRow: {
-    minHeight: 76,
+    minHeight: tvSize(76, 88),
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.md,
     padding: SPACING.lg,
   },
   iconBox: {
-    width: 38,
-    height: 38,
+    width: tvSize(38, 48),
+    height: tvSize(38, 48),
     borderRadius: RADIUS.sm,
     alignItems: "center",
     justifyContent: "center",
   },
-  settingCopy: { flex: 1, gap: 2 },
+  settingCopy: { flex: 1, minWidth: 0, gap: 4 },
   settingTitle: { fontSize: tvSize(FONT_SIZE.base, 20), fontWeight: "800" },
   settingDescription: {
     fontSize: tvSize(FONT_SIZE.sm, 18),
@@ -1081,10 +1053,10 @@ const S = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    paddingVertical: 10,
+    paddingVertical: tvSize(10, 15),
     borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: "transparent",
   },
-  themeOptionText: { fontSize: 13, fontWeight: "800" },
+  themeOptionText: { fontSize: tvSize(13, 18), fontWeight: "800" },
 });

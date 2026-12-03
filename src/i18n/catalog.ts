@@ -46,11 +46,14 @@ export function formatMessage(language: Language, source: string, values: Messag
 }
 
 function interpolate(language: Language, template: string, values: MessageValues): string {
-  const numberFormat = new Intl.NumberFormat(language);
+  let numberFormat: Intl.NumberFormat | undefined;
+  try {
+    if (typeof Intl !== "undefined" && typeof Intl.NumberFormat === "function") numberFormat = new Intl.NumberFormat(language);
+  } catch { /* Older Hermes builds may not implement the requested locale. */ }
   return template.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g, (token, key: string) => {
     if (!Object.prototype.hasOwnProperty.call(values, key)) return token;
     const value = values[key];
-    return typeof value === "number" ? numberFormat.format(value) : value;
+    return typeof value === "number" ? (numberFormat?.format(value) ?? String(value)) : value;
   });
 }
 
@@ -62,9 +65,59 @@ const QUANTITY_KEYS: Readonly<Record<string, string>> = {
   "{count} sec": "seconds",
 };
 
+/** Cardinal categories for integer UI counts when Hermes lacks Intl.PluralRules. */
+export function selectPluralCategory(language: Language, count: number): Intl.LDMLPluralRule {
+  try {
+    if (typeof Intl !== "undefined" && typeof Intl.PluralRules === "function") {
+      if (Intl.PluralRules.supportedLocalesOf([language]).length) {
+        return new Intl.PluralRules(language).select(count);
+      }
+    }
+  } catch { /* Use the offline cardinal rules below. */ }
+  const n = Math.abs(count);
+  const integer = Number.isInteger(n);
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  const base = language.split("-")[0];
+  if (base === "ar") {
+    if (n === 0) return "zero";
+    if (n === 1) return "one";
+    if (n === 2) return "two";
+    if (integer && mod100 >= 3 && mod100 <= 10) return "few";
+    if (integer && mod100 >= 11 && mod100 <= 99) return "many";
+    return "other";
+  }
+  if (base === "ru" || base === "uk") {
+    if (!integer) return "other";
+    if (mod10 === 1 && mod100 !== 11) return "one";
+    if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) return "few";
+    return "many";
+  }
+  if (base === "pl") {
+    if (!integer) return "other";
+    if (n === 1) return "one";
+    if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) return "few";
+    return "many";
+  }
+  if (base === "cs") {
+    if (!integer) return "many";
+    return n === 1 ? "one" : n >= 2 && n <= 4 ? "few" : "other";
+  }
+  if (base === "ro") {
+    if (n === 1) return "one";
+    return !integer || n === 0 || (mod100 >= 1 && mod100 <= 19) ? "few" : "other";
+  }
+  if (["zh", "ja", "ko", "id", "vi", "th", "ms", "my", "km", "lo"].includes(base)) return "other";
+  if (base === "fil") return integer && ![4, 6, 9].includes(mod10) ? "one" : "other";
+  if (["fr", "hi", "bn", "gu", "fa", "pa", "kn", "si"].includes(base) || language === "pt-BR") {
+    return n === 0 || n === 1 ? "one" : "other";
+  }
+  return n === 1 ? "one" : "other";
+}
+
 /** Select a full phrase with CLDR plural rules, then interpolate localized numbers. */
 export function formatCount(language: Language, source: string, count: number, values: MessageValues = {}, singularSource = source): string {
-  const category = new Intl.PluralRules(language).select(count);
+  const category = selectPluralCategory(language, count);
   const forms = source === "{count} files"
     ? FILE_PLURALS[language]
     : QUANTITY_PLURALS[language]?.[QUANTITY_KEYS[source]];

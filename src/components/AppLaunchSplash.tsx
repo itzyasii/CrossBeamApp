@@ -5,6 +5,7 @@ import {
   Image,
   Platform,
   StyleSheet,
+  View,
   useWindowDimensions,
 } from "react-native";
 import { useMotion } from "@/theme/motion";

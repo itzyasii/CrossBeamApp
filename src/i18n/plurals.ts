@@ -99,14 +99,6 @@ export const FILE_PLURALS: Readonly<Record<string, PluralForms>> = {
     "one": "{count} فایل",
     "other": "{count} فایلونه"
   },
-  "pa-Arab": {
-    "one": "{count} فائل",
-    "other": "{count} فائلاں"
-  },
-  "pa-Guru": {
-    "one": "{count} ਫ਼ਾਈਲ",
-    "other": "{count} ਫ਼ਾਈਲਾਂ"
-  },
   "ms": {
     "other": "{count} fail"
   },
@@ -650,44 +642,6 @@ export const QUANTITY_PLURALS: Readonly<Record<string, Readonly<Record<string, P
     },
     "seconds": {
       "other": "{count} ثانیې"
-    }
-  },
-  "pa-Arab": {
-    "items": {
-      "one": "{count} چیز تیار",
-      "other": "{count} چیزاں تیار"
-    },
-    "found": {
-      "other": "{count} لبھے"
-    },
-    "saved": {
-      "other": "{count} محفوظ"
-    },
-    "active": {
-      "one": "چلدی منتقلی: {count}",
-      "other": "چلدیاں منتقلیاں: {count}"
-    },
-    "seconds": {
-      "other": "{count} سیکنڈ"
-    }
-  },
-  "pa-Guru": {
-    "items": {
-      "one": "{count} ਆਈਟਮ ਤਿਆਰ",
-      "other": "{count} ਆਈਟਮਾਂ ਤਿਆਰ"
-    },
-    "found": {
-      "other": "{count} ਮਿਲੇ"
-    },
-    "saved": {
-      "other": "{count} ਸੰਭਾਲੇ"
-    },
-    "active": {
-      "one": "ਸਰਗਰਮ ਟ੍ਰਾਂਸਫਰ: {count}",
-      "other": "ਸਰਗਰਮ ਟ੍ਰਾਂਸਫਰ: {count}"
-    },
-    "seconds": {
-      "other": "{count} ਸਕਿੰਟ"
     }
   },
   "ms": {

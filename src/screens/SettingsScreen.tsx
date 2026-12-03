@@ -134,6 +134,7 @@ export const SettingsScreen = ({
   } = useAppStore();
   const { authenticate, isAuthenticating } = useBiometrics();
   const [diagnostics, setDiagnostics] = useState<DiagnosticsReport | null>(
+  const [languageListTouchActive, setLanguageListTouchActive] = useState(false);
     null,
   );
   const [showDiagnostics, setShowDiagnostics] = useState(
@@ -549,7 +550,7 @@ export const SettingsScreen = ({
 
   const languageSection = (<View style={S.section}>
         <Message style={[S.sectionLabel, { color: colors.textMuted }]} message="Language" />
-        <LanguagePicker />
+        <LanguagePicker onListTouchChange={setLanguageListTouchActive} />
       </View>);
 
   const appearanceSection = (<View style={S.section}>
@@ -809,7 +810,7 @@ export const SettingsScreen = ({
   const footerSection = (<Message style={[S.footer, { color: colors.textMuted }]} message="CrossBeam · Simple nearby sharing" />);
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ direction: rtl ? "rtl" : "ltr", flex: 1 }} contentContainerStyle={[S.content, Platform.isTV && S.tvContent, { direction: rtl ? "rtl" : "ltr" }]}>
+    <ScrollView scrollEnabled={!languageListTouchActive} nestedScrollEnabled showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ direction: rtl ? "rtl" : "ltr", flex: 1 }} contentContainerStyle={[S.content, Platform.isTV && S.tvContent, { direction: rtl ? "rtl" : "ltr" }]}>
       {headerSection}
       {identitySummarySection}
       {Platform.isTV ? (

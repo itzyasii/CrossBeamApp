@@ -1,4 +1,4 @@
-import { layoutDirection, LTR_LAYOUT, directionalIcon, physicalPage, logicalPage, drawerSwipe } from "@/i18n/rtl";
+import { layoutDirection, LTR_LAYOUT, directionalIcon, drawerSwipe } from "@/i18n/rtl";
 import { useLanguage } from "@/i18n/useLanguage";
 import { AppLockScreen } from "@/components/AppLockScreen";
 import { Message } from "@/i18n/Message";
@@ -296,9 +296,8 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
   const exitPromptVisible = useRef(false);
   const pagerRef = useRef<FlatList>(null);
   const positionedPageWidth = useRef(0);
-  const positionedDirection = useRef(rtl);
   const pagerX = useRef(
-    new Animated.Value(physicalPage(HOME_TAB_INDEX, TABS.length, rtl) * screenWidth),
+    new Animated.Value(HOME_TAB_INDEX * screenWidth),
   ).current;
   const tvPage = useRef(new Animated.Value(HOME_TAB_INDEX)).current;
   const tvScreenProgress = useRef(new Animated.Value(1)).current;
@@ -341,8 +340,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
 
   const movingDot = useMemo(() => {
     if (!ANDROID_NAVIGATION || reduceMotion || screenWidth <= 0) return null;
-    const orderedTabs = !Platform.isTV && rtl ? [...TABS].reverse() : TABS;
-    const centers = orderedTabs.map(({ id }) => tabCenters[id]);
+    const centers = TABS.map(({ id }) => tabCenters[id]);
     const homeCenter = tabCenters.home;
     if (
       homeCenter === undefined || !centers.every((center): center is number => typeof center === "number")
@@ -355,7 +353,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
       outputRange: centers.map((center) => center - homeCenter),
       extrapolate: "clamp",
     });
-  }, [pagerX, reduceMotion, screenWidth, tabCenters, tvPage, rtl]);
+  }, [pagerX, reduceMotion, screenWidth, tabCenters, tvPage]);
 
   const pageTransitionStyles = useMemo(() => {
     if (!ANDROID_NAVIGATION || reduceMotion || screenWidth <= 0) return [];
@@ -422,11 +420,11 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
       setTabIndex(idx);
       if (!Platform.isTV)
         pagerRef.current?.scrollToIndex({
-          index: physicalPage(idx, TABS.length, rtl),
+          index: idx,
           animated: !reduceMotion,
         });
     },
-    [reduceMotion, rtl],
+    [reduceMotion],
   );
 
   const openTransferHistory = useCallback(() => {
@@ -442,18 +440,17 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
     if (
       Platform.isTV ||
       screenWidth <= 0 ||
-      (positionedPageWidth.current === screenWidth && positionedDirection.current === rtl)
+      positionedPageWidth.current === screenWidth
     )
       return;
     positionedPageWidth.current = screenWidth;
-    positionedDirection.current = rtl;
-    const page = physicalPage(pendingTab.current, TABS.length, rtl);
+    const page = pendingTab.current;
     if (ANDROID_NAVIGATION) pagerX.setValue(page * screenWidth);
     pagerRef.current?.scrollToIndex({
       index: page,
       animated: false,
     });
-  }, [pagerX, screenWidth, rtl]);
+  }, [pagerX, screenWidth]);
 
   useLayoutEffect(() => { positionInitialTab(); }, [positionInitialTab]);
 
@@ -847,9 +844,9 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
     () =>
       drawerProgress.interpolate({
         inputRange: [0, 1],
-        outputRange: [rtl ? DRAWER_W : -DRAWER_W, 0],
+        outputRange: [-DRAWER_W, 0],
       }),
-    [drawerProgress, rtl],
+    [drawerProgress],
   );
 
   const moveDrawer = (open: boolean) => {
@@ -1065,7 +1062,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
 
       // Horizontal Swipe for Drawer (only from left edge or when drawer is open)
       if (isHorizontal && Math.abs(velocityX) > 300) {
-        const action = drawerSwipe(rtl, translationX, x - translationX, windowWidth, drawerOpen);
+        const action = drawerSwipe(false, translationX, x - translationX, windowWidth, drawerOpen);
         if (action === "open") openDrawer();
         else if (action === "close") closeDrawer();
       }
@@ -1095,7 +1092,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <GestureDetector gesture={mainSwipeGesture}>
-        <View style={[S.root, layoutDirection(rtl), { backgroundColor: colors.background }]}>
+        <View style={[S.root, LTR_LAYOUT, { backgroundColor: colors.background }]}>
           {!launchSplashVisible && <StatusBar style={isDark ? "light" : "dark"} translucent />}
 
           {/* Top Handle for vertical swipe down */}
@@ -1351,13 +1348,13 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
               style={[{ flex: 1 }, LTR_LAYOUT]}
               ref={pagerRef}
               data={
-                Platform.isTV ? [TABS[tabIndex] ?? TABS[HOME_TAB_INDEX]] : rtl ? [...TABS].reverse() : TABS
+                Platform.isTV ? [TABS[tabIndex] ?? TABS[HOME_TAB_INDEX]] : TABS
               }
               keyExtractor={(t) => t.id}
               horizontal
               nestedScrollEnabled
               pagingEnabled
-              initialScrollIndex={Platform.isTV ? 0 : physicalPage(HOME_TAB_INDEX, TABS.length, rtl)}
+              initialScrollIndex={Platform.isTV ? 0 : HOME_TAB_INDEX}
               getItemLayout={(_, index) => ({
                 length: screenWidth,
                 offset: screenWidth * index,
@@ -1379,9 +1376,8 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                     Math.round(nativeEvent.contentOffset.x / screenWidth),
                   ),
                 );
-                const logical = logicalPage(index, TABS.length, rtl);
-                pendingTab.current = logical;
-                setTabIndex(logical);
+                pendingTab.current = index;
+                setTabIndex(index);
               }}
               renderItem={({ item: t, index }) => (
                 <Animated.View
@@ -1570,7 +1566,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         : (activeJob.fileNames[0] ?? tr("Transfer"))}
                     </Text>
                   </View>
-                  <ChevronRight size={16} color={colors.accent} style={directionalIcon(rtl)} />
+                  <ChevronRight size={16} color={colors.accent} />
                 </FocusablePressable>
               )}
               <View
@@ -1909,7 +1905,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                   borderEndColor: DRAWER_BORDER,
                 }}
                 contentContainerStyle={[
-                  S.drawerInner,
+                  S.drawerInner, layoutDirection(rtl),
                   { paddingTop: insets.top + 24, paddingBottom: insets.bottom },
                 ]}
               >

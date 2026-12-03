@@ -1,4 +1,4 @@
-/** Urdu device discovery and saved-device copy. */
+/** Device discovery, saved devices and device picker copy. */
 export const URDU_DEVICES: Readonly<Record<string, string>> = {
   "Devices": "ڈیوائسز",
   "Nearby": "قریبی ڈیوائسز",
@@ -68,5 +68,19 @@ export const URDU_DEVICES: Readonly<Record<string, string>> = {
   "iOS": "آئی او ایس",
   "Refreshing…": "تازہ کیا جا رہا ہے…",
   "Release to refresh": "تازہ کرنے کے لیے چھوڑیں",
-  "Pull to refresh": "تازہ کرنے کے لیے نیچے کھینچیں"
+  "Pull to refresh": "تازہ کرنے کے لیے نیچے کھینچیں",
+  "Choose a device": "ڈیوائس منتخب کریں",
+  "Close device picker": "ڈیوائس کا انتخاب بند کریں",
+  "{count} files to send": "بھیجنے کے لیے {count} فائلیں",
+  "{count} file to send": "بھیجنے کے لیے {count} فائل",
+  "Keep CrossBeam open on both devices.": "دونوں ڈیوائسز پر کراس بیم کھلا رکھیں۔",
+  "Allow nearby access or scan a QR code.": "قریبی ڈیوائسز تک رسائی دیں یا کیو آر کوڈ اسکین کریں۔",
+  "Open CrossBeam on the other device and tap Receive.": "دوسری ڈیوائس پر کراس بیم کھولیں اور وصول کریں دبائیں۔",
+  "Scan QR": "کیو آر اسکین کریں",
+  "Ready to receive": "وصولی کے لیے تیار",
+  "Could not start nearby discovery. Try again.": "قریبی ڈیوائسز کی تلاش شروع نہیں ہو سکی۔ دوبارہ کوشش کریں۔",
+  "Allow nearby access in Settings.": "ترتیبات میں قریبی ڈیوائسز تک رسائی کی اجازت دیں۔",
+  "Connect to Wi-Fi or Ethernet and try again.": "وائی فائی یا ایتھرنیٹ سے منسلک ہو کر دوبارہ کوشش کریں۔",
+  "Discovery port is busy. Restart CrossBeam and try again.": "تلاش کا پورٹ مصروف ہے۔ کراس بیم دوبارہ شروع کر کے کوشش کریں۔",
+  "Nearby sharing is unavailable in this build. Install the latest CrossBeam APK.": "اس ورژن میں قریبی ڈیوائسز سے تبادلہ دستیاب نہیں۔ کراس بیم کا تازہ ترین ورژن انسٹال کریں۔"
 };

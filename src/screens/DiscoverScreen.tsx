@@ -629,7 +629,7 @@ export function NearbyDevicesSection({
 const S = StyleSheet.create({
   compactHeading: { flexDirection: "row", alignItems: "center", gap: 8 },
   beam: { width: 3, height: 16, borderRadius: 2 },
-  compactCount: { marginLeft: "auto", fontSize: FONT_SIZE.xs },
+  compactCount: { marginStart: "auto", fontSize: FONT_SIZE.xs },
   compactBar: {
     borderWidth: 1,
     borderRadius: RADIUS.md,

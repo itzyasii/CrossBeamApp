@@ -51,7 +51,7 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
   const baseStyle =
     typeof style === "function" ? style({ pressed: isPressed }) : style;
   const flatBase = StyleSheet.flatten(baseStyle) ?? {};
-  const focusBorderWidth = focusedStyle?.borderWidth ?? 2;
+  const focusBorderWidth = focusedStyle?.borderWidth ?? (Platform.isTV ? 3 : 2);
   const combinedStyle = [
     baseStyle,
     Platform.isTV && {
@@ -59,14 +59,15 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
       borderColor: flatBase.borderColor ?? "transparent",
     },
     isFocused &&
-      (focusedStyle || {
-        borderColor: colors.accent,
-        borderWidth: 2,
+      ({
+        borderColor: Platform.isTV ? colors.accentLight : colors.accent,
+        borderWidth: focusBorderWidth,
         shadowColor: colors.accent,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.5,
         shadowRadius: 10,
         elevation: 5,
+        ...focusedStyle,
       }),
   ];
   const baseOpacity = StyleSheet.flatten(combinedStyle)?.opacity ?? 1;

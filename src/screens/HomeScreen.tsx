@@ -304,7 +304,7 @@ export function HomeScreen({
                   : "Ready to receive"
             }
             footer={
-              <View style={{ flexDirection: "row", gap: 12 }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
                 <FocusablePressable
                   hasTVPreferredFocus={preferTVHistoryControl}
                   onPress={() => onGoToTab("history")}
@@ -326,7 +326,7 @@ export function HomeScreen({
                     },
                   ]}
                 >
-                  <Text style={{ color: colors.textPrimary }}>
+                  <Text style={{ color: colors.textPrimary, fontSize: 18 }}>
                     {qrVisible ? "Hide code" : "Show code"}
                   </Text>
                 </FocusablePressable>
@@ -828,12 +828,14 @@ export function HomeScreen({
   );
 }
 
+import { tvSize } from "@/theme/tv";
+
 const S = StyleSheet.create({
   container: { flex: 1, paddingTop: SPACING.md },
 
   tvStatusCard: { marginBottom: SPACING.xl, paddingVertical: SPACING.lg },
-  tvStatusTitle: { fontSize: 20, fontWeight: "900" },
-  tvStatusSub: { fontSize: 14, fontWeight: "600", marginTop: 4 },
+  tvStatusTitle: { fontSize: 24, fontWeight: "900" },
+  tvStatusSub: { fontSize: 18, fontWeight: "600", marginTop: 4 },
 
   platformCard: { gap: SPACING.md, marginBottom: SPACING.xl },
   platformHeader: {
@@ -999,13 +1001,15 @@ const S = StyleSheet.create({
 
   approvalCopy: { flex: 1 },
   approvalBtn: {
+    minHeight: tvSize(0, 54),
+    justifyContent: "center",
     minHeight: 38,
     borderRadius: RADIUS.sm,
     paddingHorizontal: SPACING.md,
     alignItems: "center",
     justifyContent: "center",
   },
-  approvalBtnText: { color: "#FFF", fontSize: 12, fontWeight: "900" },
+  approvalBtnText: { color: "#FFF", fontSize: tvSize(12, 18), fontWeight: "900" },
 
   section: { gap: SPACING.md, marginBottom: SPACING.xl },
   sectionHeader: {

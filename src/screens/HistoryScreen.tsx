@@ -818,16 +818,18 @@ export function HistoryScreen({
   );
 }
 
+import { tvSize } from "@/theme/tv";
+
 const S = StyleSheet.create({
   container: { gap: SPACING.sm, paddingBottom: SPACING.lg },
   title: {
-    fontSize: FONT_SIZE.xxl,
+    fontSize: tvSize(FONT_SIZE.xxl, 36),
     fontWeight: "800",
     marginBottom: SPACING.md,
   },
   searchArea: { gap: SPACING.xs, marginBottom: SPACING.sm },
   searchBox: {
-    minHeight: 46,
+    minHeight: tvSize(46, 54),
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: RADIUS.md,
     flexDirection: "row",
@@ -838,8 +840,8 @@ const S = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    minHeight: 44,
-    fontSize: FONT_SIZE.base,
+    minHeight: tvSize(44, 54),
+    fontSize: tvSize(FONT_SIZE.base, 20),
     paddingVertical: 0,
   },
   clearSearch: {
@@ -852,14 +854,14 @@ const S = StyleSheet.create({
   filterRow: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.xs },
   filterChip: {
     flexGrow: 1,
-    minHeight: 44,
+    minHeight: tvSize(44, 54),
     alignItems: "center",
     justifyContent: "center",
     borderRadius: RADIUS.sm,
     paddingHorizontal: SPACING.sm,
   },
   filterText: {
-    fontSize: FONT_SIZE.sm,
+    fontSize: tvSize(FONT_SIZE.sm, 18),
     fontWeight: "700",
     textTransform: "capitalize",
   },
@@ -872,8 +874,8 @@ const S = StyleSheet.create({
     justifyContent: "center",
   },
   itemCopy: { flex: 1, minWidth: 0, gap: SPACING.xs },
-  name: { fontSize: FONT_SIZE.base, fontWeight: "800" },
-  route: { fontSize: FONT_SIZE.sm },
+  name: { fontSize: tvSize(FONT_SIZE.base, 20), fontWeight: "800" },
+  route: { fontSize: tvSize(FONT_SIZE.sm, 18) },
   metadata: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -881,8 +883,8 @@ const S = StyleSheet.create({
     columnGap: SPACING.sm,
     rowGap: SPACING.xs,
   },
-  metaText: { fontSize: FONT_SIZE.xs },
-  statusText: { fontSize: FONT_SIZE.xs, fontWeight: "800" },
+  metaText: { fontSize: tvSize(FONT_SIZE.xs, 15) },
+  statusText: { fontSize: tvSize(FONT_SIZE.xs, 15), fontWeight: "800" },
   progressTrack: {
     height: 4,
     borderRadius: RADIUS.full,
@@ -890,7 +892,7 @@ const S = StyleSheet.create({
     overflow: "hidden",
   },
   progressFill: { height: "100%", borderRadius: RADIUS.full },
-  extraLine: { marginTop: SPACING.sm, fontSize: FONT_SIZE.sm },
+  extraLine: { marginTop: SPACING.sm, fontSize: tvSize(FONT_SIZE.sm, 18) },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.xs },
   rowActions: {
     flexDirection: "row",
@@ -899,7 +901,7 @@ const S = StyleSheet.create({
     marginTop: SPACING.sm,
   },
   action: {
-    minHeight: 44,
+    minHeight: tvSize(44, 54),
     borderRadius: RADIUS.sm,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs,
@@ -908,7 +910,7 @@ const S = StyleSheet.create({
     gap: SPACING.xs,
     maxWidth: "100%",
   },
-  actionText: { fontSize: FONT_SIZE.sm, fontWeight: "700", flexShrink: 1 },
+  actionText: { fontSize: tvSize(FONT_SIZE.sm, 18), fontWeight: "700", flexShrink: 1 },
   details: {
     alignItems: "flex-start",
     gap: SPACING.xs,
@@ -923,19 +925,19 @@ const S = StyleSheet.create({
     alignItems: "center",
     gap: SPACING.xs,
   },
-  collectionName: { flex: 1, fontSize: FONT_SIZE.base, fontWeight: "800" },
-  collectionMeta: { fontSize: FONT_SIZE.sm, marginTop: SPACING.xs },
-  date: { fontSize: FONT_SIZE.xs, marginTop: SPACING.xs },
+  collectionName: { flex: 1, fontSize: tvSize(FONT_SIZE.base, 20), fontWeight: "800" },
+  collectionMeta: { fontSize: tvSize(FONT_SIZE.sm, 18), marginTop: SPACING.xs },
+  date: { fontSize: tvSize(FONT_SIZE.xs, 15), marginTop: SPACING.xs },
   empty: {
     alignItems: "center",
     gap: SPACING.sm,
     paddingVertical: SPACING.xxl,
   },
-  emptyTitle: { fontSize: FONT_SIZE.lg, fontWeight: "800" },
+  emptyTitle: { fontSize: tvSize(FONT_SIZE.lg, 24), fontWeight: "800" },
   emptyText: {
     textAlign: "center",
-    fontSize: FONT_SIZE.sm,
-    lineHeight: 20,
+    fontSize: tvSize(FONT_SIZE.sm, 18),
+    lineHeight: tvSize(20, 26),
     maxWidth: 280,
   },
 });

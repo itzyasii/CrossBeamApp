@@ -260,6 +260,8 @@ export function IncomingTransferApprovalModal({
   );
 }
 
+import { tvSize } from "@/theme/tv";
+
 const S = StyleSheet.create({
   overlay: {
     flex: 1,
@@ -277,9 +279,9 @@ const S = StyleSheet.create({
     width: "100%",
     maxWidth: 480,
   },
-  tvModal: { maxWidth: 620, padding: 24, gap: 16 },
+  tvModal: { maxWidth: 740, padding: 24, gap: 16 },
   tvActions: { flexDirection: "row", flexWrap: "wrap" },
-  tvButton: { flex: 1, minWidth: 140, minHeight: 48, paddingHorizontal: 8 },
+  tvButton: { flex: 1, minWidth: 140, minHeight: tvSize(48, 54), paddingHorizontal: 8 },
   header: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -293,8 +295,8 @@ const S = StyleSheet.create({
     justifyContent: "center",
   },
   headerCopy: { flex: 1, gap: 4 },
-  title: { fontSize: FONT_SIZE.lg, fontWeight: "900" },
-  subtitle: { fontSize: FONT_SIZE.sm, lineHeight: 20 },
+  title: { fontSize: tvSize(FONT_SIZE.lg, 24), fontWeight: "900" },
+  subtitle: { fontSize: tvSize(FONT_SIZE.sm, 18), lineHeight: tvSize(20, 26) },
   closeBtn: {
     width: 36,
     height: 36,
@@ -317,19 +319,19 @@ const S = StyleSheet.create({
     justifyContent: "center",
   },
   senderCopy: { flex: 1, minWidth: 0 },
-  senderName: { fontSize: FONT_SIZE.base, fontWeight: "800" },
-  senderMeta: { fontSize: FONT_SIZE.sm, marginTop: 3 },
-  fileList: { maxHeight: 96 },
-  fileItem: { fontSize: FONT_SIZE.sm, lineHeight: 20 },
+  senderName: { fontSize: tvSize(FONT_SIZE.base, 20), fontWeight: "800" },
+  senderMeta: { fontSize: tvSize(FONT_SIZE.sm, 18), marginTop: 3 },
+  fileList: { maxHeight: tvSize(96, 72) },
+  fileItem: { fontSize: tvSize(FONT_SIZE.sm, 18), lineHeight: tvSize(20, 26) },
   warningBox: {
     borderWidth: 1,
     borderRadius: RADIUS.sm,
     padding: SPACING.sm,
   },
-  warningText: { fontSize: FONT_SIZE.sm, fontWeight: "700" },
+  warningText: { fontSize: tvSize(FONT_SIZE.sm, 18), fontWeight: "700" },
   actions: { gap: SPACING.sm },
   primaryBtn: {
-    minHeight: 48,
+    minHeight: tvSize(48, 54),
     borderWidth: 3,
     borderColor: "transparent",
     flexDirection: "row",
@@ -340,11 +342,11 @@ const S = StyleSheet.create({
   },
   primaryBtnText: {
     color: "#FFFFFF",
-    fontSize: FONT_SIZE.base,
+    fontSize: tvSize(FONT_SIZE.base, 20),
     fontWeight: "900",
   },
   secondaryBtn: {
-    minHeight: 46,
+    minHeight: tvSize(46, 54),
     borderWidth: 2,
     borderRadius: RADIUS.md,
     flexDirection: "row",
@@ -352,5 +354,5 @@ const S = StyleSheet.create({
     justifyContent: "center",
     gap: SPACING.xs,
   },
-  secondaryBtnText: { fontSize: FONT_SIZE.sm, fontWeight: "800" },
+  secondaryBtnText: { fontSize: tvSize(FONT_SIZE.sm, 18), fontWeight: "800" },
 });

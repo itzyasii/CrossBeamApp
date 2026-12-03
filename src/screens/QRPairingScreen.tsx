@@ -28,6 +28,8 @@ import { Device } from "@/types/domain";
 import qrCenterBadge from "../../assets/QR/crossbeam-qr-center-badge.png";
 import hiddenMark from "../../assets/QR/crossbeam-x-transparent.png";
 
+import { TV_UI, tvQrSize } from "@/theme/tv";
+
 const QR_LIGHT_SURFACE = "#FFFFFF";
 const QR_DARK_MODULE = "#071524";
 const QR_CODE_SIZE = 400;
@@ -71,7 +73,7 @@ export const DevicePairingCode = ({
   const [qrGeneration, setQrGeneration] = useState(0);
   const qrExpiresLocally = useRef(0);
   const { width, height } = useWindowDimensions();
-  const qrSize = Math.min(
+  const qrSize = !mobile && Platform.isTV ? tvQrSize(width, height, Boolean(onBack)) : Math.min(
     QR_CODE_SIZE,
     Math.round(width * (mobile ? 0.75 : 0.4)),
     Math.round(height * (onBack ? 0.55 : 0.47)),
@@ -248,7 +250,7 @@ export const DevicePairingCode = ({
   }
 
   const content = (
-    <View style={[S.tvLayout, !onBack && S.embedded]}>
+    <View style={[S.tvLayout, !onBack && S.embedded, { minHeight: Math.round(height * 0.75) }]}>
       <View style={S.tvContent}>
         {onBack && <CrossBeamWordmark width={168} />}
         <Text style={[S.tvTitle, { color: colors.textPrimary }]}>
@@ -257,7 +259,7 @@ export const DevicePairingCode = ({
         <Text style={[S.tvSub, { color: colors.textSecondary }]}>
           {hidden
             ? "Reveal the pairing code to scan it from your phone."
-            : "Open the scanner in CrossBeam on your phone and aim it at this code."}
+            : "Scan this code with CrossBeam on your phone."}
         </Text>
 
         <View style={S.tvStatusRow}>
@@ -303,7 +305,12 @@ export const DevicePairingCode = ({
         </View>
       </View>
 
-      {pairingFrame}
+      <View style={{ alignItems: "center", gap: 12 }}>
+        {pairingFrame}
+        <Text style={{ color: colors.textPrimary, fontSize: TV_UI.label, fontWeight: "700" }}>
+          {hidden ? "Code hidden" : qrData ? "Ready to scan" : "Pairing code"}
+        </Text>
+      </View>
     </View>
   );
   return (
@@ -346,12 +353,12 @@ const S = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-evenly",
-    gap: 24,
-    paddingHorizontal: 32,
+    gap: 20,
+    paddingHorizontal: 24,
     paddingVertical: 16,
   },
   tvContent: { flex: 1, maxWidth: 450, alignItems: "flex-start", gap: 12 },
-  embedded: { flex: 0, paddingHorizontal: 12 },
+  embedded: { flex: 0, paddingHorizontal: 8 },
   mobileHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -380,8 +387,8 @@ const S = StyleSheet.create({
     fontSize: 15,
     lineHeight: 21,
   },
-  tvTitle: { fontSize: 30, fontWeight: "900", letterSpacing: 2 },
-  tvSub: { fontSize: 18, lineHeight: 26, opacity: 0.8 },
+  tvTitle: { fontSize: TV_UI.heading, fontWeight: "900", letterSpacing: 0 },
+  tvSub: { fontSize: TV_UI.body, lineHeight: 28 },
   tvStatusRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -389,6 +396,6 @@ const S = StyleSheet.create({
     marginTop: 4,
   },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
-  statusText: { fontSize: 14, fontWeight: "800", letterSpacing: 2 },
-  actions: { flexDirection: "row", gap: 12 },
+  statusText: { fontSize: TV_UI.label, fontWeight: "800", letterSpacing: 0 },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
 });

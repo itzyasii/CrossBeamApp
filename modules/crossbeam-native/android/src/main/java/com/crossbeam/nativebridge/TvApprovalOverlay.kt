@@ -89,17 +89,17 @@ internal object TvApprovalOverlay {
                 maxLines = 2; ellipsize = TextUtils.TruncateAt.END
                 setPadding(0, 0, 0, dp(8))
             }.also { root.addView(it) }
-        label("CROSSBEAM  ·  INCOMING TRANSFER", 13f, "#8ADCF2", true)
-        label((request["peerName"] as? String ?: "Nearby device").take(80), 23f, "#FDFDFE", true)
+        label("CROSSBEAM  ·  INCOMING TRANSFER", 16f, "#8ADCF2", true)
+        label((request["peerName"] as? String ?: "Nearby device").take(80), 27f, "#FDFDFE", true)
         val names = (request["fileNames"] as? List<*>)?.filterIsInstance<String>().orEmpty()
         val bytes = (request["sizeBytes"] as? Number)?.toLong() ?: 0L
-        label("${names.size} file(s) · ${android.text.format.Formatter.formatFileSize(context, bytes)}", 16f, "#D1DADD")
-        label(names.take(2).joinToString("\n").take(180) + if (names.size > 2) "\n+${names.size - 2} more" else "", 14f, "#B9C5C9")
-        val countdown = label("Waiting for approval", 14f, "#B9C5C9")
+        label("${names.size} file(s) · ${android.text.format.Formatter.formatFileSize(context, bytes)}", 20f, "#D1DADD")
+        label(names.take(2).joinToString("\n").take(180) + if (names.size > 2) "\n+${names.size - 2} more" else "", 18f, "#B9C5C9")
+        val countdown = label("Waiting for approval", 18f, "#B9C5C9")
         val buttons = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         root.addView(buttons)
         fun action(title: String, accept: Boolean): Button = Button(context).apply {
-            text = title; isAllCaps = false; textSize = 16f; setTextColor(Color.WHITE)
+            text = title; isAllCaps = false; textSize = 20f; setTextColor(Color.WHITE)
             isFocusable = true
             background = StateListDrawable().apply {
                 addState(intArrayOf(android.R.attr.state_focused), background(Color.parseColor("#176982"), true))
@@ -116,7 +116,7 @@ internal object TvApprovalOverlay {
                 } else key == KeyEvent.KEYCODE_BACK
             }
         }.also { button ->
-            val params = LinearLayout.LayoutParams(0, dp(54), 1f).apply { marginEnd = dp(8) }
+            val params = LinearLayout.LayoutParams(0, dp(60), 1f).apply { marginEnd = dp(8) }
             buttons.addView(button, params)
         }
         val decline = action("Decline", false)
@@ -124,7 +124,7 @@ internal object TvApprovalOverlay {
         decline.id = View.generateViewId(); accept.id = View.generateViewId()
         decline.nextFocusRightId = accept.id; accept.nextFocusLeftId = decline.id
         val manager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        val width = minOf(dp(460), (context.resources.displayMetrics.widthPixels - dp(48)).coerceAtLeast(dp(200)))
+        val width = minOf(dp(540), (context.resources.displayMetrics.widthPixels - dp(48)).coerceAtLeast(dp(200)))
         val params = WindowManager.LayoutParams(
             width, WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,

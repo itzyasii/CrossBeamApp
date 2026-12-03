@@ -140,6 +140,8 @@ export function AppModal({
   );
 }
 
+import { tvSize } from "@/theme/tv";
+
 const S = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)" },
   overlay: {
@@ -160,8 +162,8 @@ const S = StyleSheet.create({
   tvCard: { maxWidth: 980, maxHeight: "82%", padding: 32 },
   header: { flexDirection: "row", alignItems: "center", gap: 12 },
   headerText: { flex: 1, minWidth: 0, gap: 4 },
-  title: { fontSize: 20, fontWeight: "900", letterSpacing: 0.5 },
-  subtitle: { fontSize: 11, fontWeight: "700", letterSpacing: 0.5 },
+  title: { fontSize: tvSize(20, 28), fontWeight: "900", letterSpacing: 0.5 },
+  subtitle: { fontSize: tvSize(11, 17), fontWeight: "700", letterSpacing: 0.5 },
   close: {
     width: 44,
     height: 44,

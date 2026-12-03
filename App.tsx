@@ -226,7 +226,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
     </View>
   );
   const { width: windowWidth } = useWindowDimensions();
-  const tvRailWidth = Math.min(188, Math.round(windowWidth * 0.23));
+  const tvRailWidth = Math.min(220, Math.round(windowWidth * 0.24));
   const screenWidth = Platform.isTV ? windowWidth - tvRailWidth : windowWidth;
   const DRAWER_BACKGROUND = colors.background;
   const DRAWER_TEXT_PRIMARY = colors.textPrimary;
@@ -1234,7 +1234,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                   },
                 ]}
               >
-                <CrossBeamWordmark width={Math.min(140, tvRailWidth - 28)} />
+                <CrossBeamWordmark width={Math.min(170, tvRailWidth - 28)} />
                 {TV_RAIL_ITEMS.map((item) => {
                   const index = TABS.findIndex((tab) => tab.id === item.id);
                   const active = index === tabIndex;
@@ -1264,7 +1264,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                       }}
                     >
                       <Icon
-                        size={19}
+                        size={23}
                         color={
                           active ? colors.accentLight : colors.textSecondary
                         }
@@ -1272,7 +1272,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                       <Text
                         style={{
                           flex: 1,
-                          fontSize: 14,
+                          fontSize: 18,
                           fontWeight: active ? "800" : "600",
                           color: colors.textPrimary,
                         }}
@@ -1293,9 +1293,9 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                   onPress={() => setShowBugReport(true)}
                   style={S.tvRailItem}
                 >
-                  <Bug size={19} color={colors.textSecondary} />
+                  <Bug size={23} color={colors.textSecondary} />
                   <Text
-                    style={{ flex: 1, color: colors.textPrimary, fontSize: 14 }}
+                    style={{ flex: 1, color: colors.textPrimary, fontSize: 18 }}
                   >
                     Report a bug
                   </Text>
@@ -1307,9 +1307,9 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                   }
                   style={S.tvRailItem}
                 >
-                  <Info size={19} color={colors.textSecondary} />
+                  <Info size={23} color={colors.textSecondary} />
                   <Text
-                    style={{ flex: 1, color: colors.textPrimary, fontSize: 14 }}
+                    style={{ flex: 1, color: colors.textPrimary, fontSize: 18 }}
                   >
                     About
                   </Text>
@@ -1324,7 +1324,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                       style={{
                         flex: 1,
                         color: colors.textPrimary,
-                        fontSize: 12,
+                        fontSize: 16,
                       }}
                     >
                       Active transfer
@@ -1332,7 +1332,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                   </FocusablePressable>
                 )}
                 <View style={{ flex: 1 }} />
-                <Text style={{ color: colors.textMuted, fontSize: 11 }}>
+                <Text style={{ color: colors.textMuted, fontSize: 13 }}>
                   Version {DISPLAY_VERSION}
                 </Text>
               </View>
@@ -2239,9 +2239,9 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
 
 const S = StyleSheet.create({
   root: { flex: 1 },
-  tvRail: { borderRightWidth: 1, paddingHorizontal: 12, gap: 8 },
+  tvRail: { borderRightWidth: 1, paddingHorizontal: 12, gap: 6 },
   tvRailItem: {
-    minHeight: 42,
+    minHeight: 54,
     borderWidth: 2,
     borderColor: "transparent",
     borderRadius: 10,

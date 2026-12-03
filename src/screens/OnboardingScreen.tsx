@@ -602,6 +602,8 @@ export const OnboardingScreen = () => {
   );
 };
 
+import { tvSize } from "@/theme/tv";
+
 const S = StyleSheet.create({
   safeArea: { flex: 1 },
   top: {
@@ -638,14 +640,14 @@ const S = StyleSheet.create({
   },
   eyebrow: { fontSize: 11, fontWeight: "800", letterSpacing: 1.5 },
   title: {
-    fontSize: FONT_SIZE.xxl,
+    fontSize: tvSize(FONT_SIZE.xxl, 36),
     fontWeight: "900",
     textAlign: "center",
     letterSpacing: -0.8,
   },
   subtitle: {
-    fontSize: FONT_SIZE.base,
-    lineHeight: 22,
+    fontSize: tvSize(FONT_SIZE.base, 20),
+    lineHeight: tvSize(22, 26),
     textAlign: "center",
     maxWidth: 420,
   },
@@ -666,8 +668,8 @@ const S = StyleSheet.create({
     justifyContent: "center",
   },
   featureCopy: { flex: 1, gap: 4 },
-  featureTitle: { fontSize: FONT_SIZE.base, fontWeight: "800" },
-  featureDetail: { fontSize: FONT_SIZE.sm, lineHeight: 19 },
+  featureTitle: { fontSize: tvSize(FONT_SIZE.base, 20), fontWeight: "800" },
+  featureDetail: { fontSize: tvSize(FONT_SIZE.sm, 18), lineHeight: tvSize(19, 26) },
   footer: { paddingHorizontal: 24, paddingVertical: 12, gap: 12 },
   tvFooter: { paddingBottom: 32, paddingTop: 12, gap: 14 },
   compactContent: {
@@ -692,7 +694,7 @@ const S = StyleSheet.create({
   compactPage: { gap: 20 },
   compactIntro: { alignItems: "flex-start", gap: 6 },
   compactTitle: { fontSize: 28, letterSpacing: -0.5 },
-  compactSubtitle: { fontSize: FONT_SIZE.sm, lineHeight: 20 },
+  compactSubtitle: { fontSize: tvSize(FONT_SIZE.sm, 18), lineHeight: tvSize(20, 26) },
   compactFeature: { borderWidth: 0, paddingHorizontal: 0, paddingVertical: 8 },
   compactFeatureIcon: { width: 38, height: 38, borderRadius: 12 },
   mobileFooter: { paddingBottom: 40, paddingTop: 8, gap: 12 },
@@ -713,7 +715,7 @@ const S = StyleSheet.create({
   },
   primary: {
     flex: 1,
-    minHeight: 52,
+    minHeight: tvSize(52, 54),
     borderRadius: RADIUS.md,
     alignItems: "center",
     justifyContent: "center",
@@ -722,22 +724,22 @@ const S = StyleSheet.create({
   },
   primaryText: {
     color: "#FFFFFF",
-    fontSize: FONT_SIZE.base,
+    fontSize: tvSize(FONT_SIZE.base, 20),
     fontWeight: "800",
   },
   back: {
     minWidth: 52,
-    minHeight: 52,
+    minHeight: tvSize(52, 54),
     borderRadius: RADIUS.md,
     alignItems: "center",
     justifyContent: "center",
   },
   skipButton: {
-    minHeight: 44,
+    minHeight: tvSize(44, 54),
     paddingHorizontal: 12,
     alignItems: "center",
     justifyContent: "center",
     alignSelf: "center",
   },
-  skipText: { fontSize: FONT_SIZE.sm, fontWeight: "800" },
+  skipText: { fontSize: tvSize(FONT_SIZE.sm, 18), fontWeight: "800" },
 });

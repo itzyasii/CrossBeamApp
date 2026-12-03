@@ -875,11 +875,13 @@ export const SettingsScreen = ({
   );
 };
 
+import { tvSize } from "@/theme/tv";
+
 const S = StyleSheet.create({
   content: { gap: SPACING.lg, paddingBottom: SPACING.xl },
   header: { gap: SPACING.xs },
-  title: { fontSize: FONT_SIZE.xxl, fontWeight: "900", letterSpacing: -1 },
-  subtitle: { fontSize: FONT_SIZE.sm, lineHeight: 20, fontWeight: "500" },
+  title: { fontSize: tvSize(FONT_SIZE.xxl, 36), fontWeight: "900", letterSpacing: -1 },
+  subtitle: { fontSize: tvSize(FONT_SIZE.sm, 18), lineHeight: tvSize(20, 26), fontWeight: "500" },
   nodeHeader: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   nodeAvatar: {
     width: 56,
@@ -889,18 +891,18 @@ const S = StyleSheet.create({
     justifyContent: "center",
   },
   nodeCopy: { flex: 1 },
-  nodeTitle: { fontSize: FONT_SIZE.lg, fontWeight: "800" },
-  nodeMeta: { fontSize: FONT_SIZE.sm, marginTop: 3, fontWeight: "500" },
+  nodeTitle: { fontSize: tvSize(FONT_SIZE.lg, 24), fontWeight: "800" },
+  nodeMeta: { fontSize: tvSize(FONT_SIZE.sm, 18), marginTop: 3, fontWeight: "500" },
   statusPill: {
     borderWidth: 1,
     borderRadius: RADIUS.full,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 5,
   },
-  statusText: { fontSize: FONT_SIZE.xs, fontWeight: "800", letterSpacing: 0.8 },
+  statusText: { fontSize: tvSize(FONT_SIZE.xs, 15), fontWeight: "800", letterSpacing: 0.8 },
   section: { gap: SPACING.md },
   sectionLabel: {
-    fontSize: FONT_SIZE.xs,
+    fontSize: tvSize(FONT_SIZE.xs, 15),
     fontWeight: "900",
     letterSpacing: 1.5,
     marginLeft: 4,
@@ -920,10 +922,10 @@ const S = StyleSheet.create({
     justifyContent: "center",
   },
   settingCopy: { flex: 1, gap: 2 },
-  settingTitle: { fontSize: FONT_SIZE.base, fontWeight: "800" },
+  settingTitle: { fontSize: tvSize(FONT_SIZE.base, 20), fontWeight: "800" },
   settingDescription: {
-    fontSize: FONT_SIZE.sm,
-    lineHeight: 18,
+    fontSize: tvSize(FONT_SIZE.sm, 18),
+    lineHeight: tvSize(18, 26),
     fontWeight: "500",
   },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: 68 },
@@ -934,9 +936,9 @@ const S = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
   },
-  clearButtonText: { fontSize: FONT_SIZE.sm, fontWeight: "800" },
+  clearButtonText: { fontSize: tvSize(FONT_SIZE.sm, 18), fontWeight: "800" },
   saveProfileButton: {
-    minHeight: 46,
+    minHeight: tvSize(46, 54),
     alignItems: "center",
     justifyContent: "center",
     borderRadius: RADIUS.md,
@@ -944,12 +946,12 @@ const S = StyleSheet.create({
   },
   saveProfileText: {
     color: "#FFFFFF",
-    fontSize: FONT_SIZE.sm,
+    fontSize: tvSize(FONT_SIZE.sm, 18),
     fontWeight: "800",
   },
   footer: {
     textAlign: "center",
-    fontSize: FONT_SIZE.xs,
+    fontSize: tvSize(FONT_SIZE.xs, 15),
     paddingVertical: SPACING.sm,
     fontWeight: "600",
   },
@@ -972,7 +974,7 @@ const S = StyleSheet.create({
     borderRadius: RADIUS.full,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 5,
-    fontSize: FONT_SIZE.xs,
+    fontSize: tvSize(FONT_SIZE.xs, 15),
     fontWeight: "800",
   },
   blockedList: {
@@ -980,7 +982,7 @@ const S = StyleSheet.create({
     paddingBottom: SPACING.md,
     gap: 4,
   },
-  blockedText: { fontSize: FONT_SIZE.xs, fontWeight: "800" },
+  blockedText: { fontSize: tvSize(FONT_SIZE.xs, 15), fontWeight: "800" },
   auditRow: {
     minHeight: 64,
     flexDirection: "row",
@@ -991,8 +993,8 @@ const S = StyleSheet.create({
   },
   auditText: {
     flex: 1,
-    fontSize: FONT_SIZE.sm,
-    lineHeight: 19,
+    fontSize: tvSize(FONT_SIZE.sm, 18),
+    lineHeight: tvSize(19, 26),
     fontWeight: "600",
   },
   protocolGrid: { gap: SPACING.sm },
@@ -1004,7 +1006,7 @@ const S = StyleSheet.create({
   },
   footerLabel: { fontSize: 10, fontWeight: "900", letterSpacing: 0.8 },
   footerValue: {
-    fontSize: FONT_SIZE.sm,
+    fontSize: tvSize(FONT_SIZE.sm, 18),
     fontWeight: "800",
     textAlign: "right",
   },

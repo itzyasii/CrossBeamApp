@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { AppState, NativeModules, Platform } from "react-native";
 import { useAppStore } from "@/store/appStore";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
-import { isRtl, normalizePreference, resolveLanguage, translate, LanguagePreference, Language } from "./catalog";
+import { isRtl, normalizePreference, resolveLanguage, translate, formatMessage, formatCount, MessageValues, LanguagePreference, Language } from "./catalog";
 
 function deviceLocale(): string {
   try {
@@ -37,5 +37,5 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 }
 export function useLanguage() {
   const { preference, language } = useContext(LanguageContext);
-  return { preference, language, rtl: isRtl(language), t: (source: string) => translate(language, source) };
+  return { preference, language, rtl: isRtl(language), t: (source: string, values?: MessageValues) => values ? formatMessage(language, source, values) : translate(language, source), count: (source: string, count: number, values?: MessageValues) => formatCount(language, source, count, values) };
 }

@@ -12,9 +12,9 @@ import { useMotion } from "@/theme/motion";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 
-const portrait = require("../../assets/splash/launch-mobile.webp");
-const landscape = require("../../assets/splash/launch-tv.webp");
-const nativeMark = require("../../assets/splash/native-splash-mark.png");
+import portrait from "../../assets/splash/launch-mobile.webp";
+import landscape from "../../assets/splash/launch-tv.webp";
+import nativeMark from "../../assets/splash/native-splash-mark.png";
 
 interface Props {
   shouldStart: boolean;

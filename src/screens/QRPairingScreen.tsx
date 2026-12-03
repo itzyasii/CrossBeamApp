@@ -26,10 +26,10 @@ import { useTheme } from "@/hooks/useTheme";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
 import { Device } from "@/types/domain";
 import qrCenterBadge from "../../assets/QR/crossbeam-qr-center-badge.png";
+import hiddenMark from "../../assets/QR/crossbeam-x-transparent.png";
 
 const QR_LIGHT_SURFACE = "#FFFFFF";
 const QR_DARK_MODULE = "#071524";
-const hiddenMark = require("../../assets/QR/crossbeam-x-transparent.png");
 const QR_CODE_SIZE = 400;
 const QR_QUIET_ZONE = 32;
 // Decorative, deliberately non-QR pattern. Never render a real pairing token

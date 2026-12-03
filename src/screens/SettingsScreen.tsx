@@ -18,7 +18,6 @@ import {
   Eye,
   LockKeyhole,
   ShieldCheck,
-  Smartphone,
   Wifi,
   Palette,
   Moon,

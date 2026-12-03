@@ -9,17 +9,14 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Reanimated, {
-  FadeIn,
   FadeInDown,
   FadeOut,
   LinearTransition,
   ReduceMotion,
 } from "react-native-reanimated";
 import {
-  Radar,
   Bookmark,
   RefreshCcw,
-  ScanLine,
   Send,
   ShieldCheck,
   Smartphone,
@@ -52,10 +49,6 @@ export type NearbyDevicesProps = {
   discoveryError?: string | null;
 };
 
-const COPY_ENTER = FadeIn.duration(MOTION.fade).reduceMotion(
-  ReduceMotion.System,
-);
-const COPY_EXIT = FadeOut.duration(100).reduceMotion(ReduceMotion.System);
 const DEVICE_ENTER = FadeInDown.duration(MOTION.reveal)
   .withInitialValues({
     opacity: 0,
@@ -377,7 +370,7 @@ export function NearbyDevicesSection({
   nearbyAccessMissing = false,
   discoveryError = null,
 }: NearbyDevicesProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const { reduceMotion } = useMotion();
   const phase = isRefreshing
     ? "searching"
@@ -390,14 +383,6 @@ export function NearbyDevicesSection({
           : devices.length
             ? "found"
             : "empty";
-  const searchLabel =
-    phase === "searching"
-      ? "Searching for devices…"
-      : phase === "permission"
-        ? "Allow nearby access"
-        : phase === "idle"
-          ? "Find devices"
-          : "Search again";
   const nearbyHint =
     phase === "searching"
       ? "Looking for nearby devices. Keep CrossBeam open on both."

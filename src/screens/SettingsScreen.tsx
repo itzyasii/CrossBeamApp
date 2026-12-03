@@ -87,6 +87,7 @@ const SettingRow = ({
         <Message style={[S.settingDescription, { color: colors.textSecondary }]} message={description} />
       </View>
       <View
+        style={{ direction: "ltr" }}
         pointerEvents="none"
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
@@ -850,7 +851,7 @@ const S = StyleSheet.create({
   tvContent: { gap: 24, paddingHorizontal: 12, paddingBottom: 40 },
   header: { gap: SPACING.xs },
   title: { fontSize: tvSize(FONT_SIZE.xxl, 36), fontWeight: "900", letterSpacing: 0 },
-  subtitle: { fontSize: tvSize(FONT_SIZE.sm, 18), lineHeight: tvSize(20, 26), fontWeight: "500" },
+  subtitle: { fontSize: tvSize(14, 19), lineHeight: tvSize(24, 30), fontWeight: "500" },
   nodeHeader: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   nodeAvatar: {
     width: 56,
@@ -859,19 +860,20 @@ const S = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  nodeCopy: { flex: 1 },
+  nodeCopy: { flex: 1, minWidth: 0, gap: 4 },
   nodeTitle: { fontSize: tvSize(FONT_SIZE.lg, 24), fontWeight: "800" },
-  nodeMeta: { fontSize: tvSize(FONT_SIZE.sm, 18), marginTop: 3, fontWeight: "500" },
+  nodeMeta: { fontSize: tvSize(14, 19), lineHeight: tvSize(23, 29), marginTop: 3, fontWeight: "500" },
   statusPill: {
     borderWidth: 1,
     borderRadius: RADIUS.full,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 5,
   },
-  statusText: { fontSize: tvSize(FONT_SIZE.xs, 15), fontWeight: "800", letterSpacing: 0.8 },
+  statusText: { textAlign: "center", fontSize: tvSize(FONT_SIZE.xs, 15), fontWeight: "800", letterSpacing: 0.8 },
   section: { gap: SPACING.md },
   sectionLabel: {
-    fontSize: tvSize(FONT_SIZE.xs, 15),
+    fontSize: tvSize(13, 18),
+    lineHeight: tvSize(21, 28),
     fontWeight: "900",
     letterSpacing: 0.3,
     marginStart: 4,
@@ -891,13 +893,13 @@ const S = StyleSheet.create({
     justifyContent: "center",
   },
   settingCopy: { flex: 1, minWidth: 0, gap: 4 },
-  settingTitle: { fontSize: tvSize(FONT_SIZE.base, 20), fontWeight: "800" },
+  settingTitle: { fontSize: tvSize(16, 22), lineHeight: tvSize(25, 33), fontWeight: "700" },
   settingDescription: {
-    fontSize: tvSize(FONT_SIZE.sm, 18),
-    lineHeight: tvSize(18, 26),
+    fontSize: tvSize(14, 19),
+    lineHeight: tvSize(24, 30),
     fontWeight: "500",
   },
-  divider: { height: StyleSheet.hairlineWidth, marginStart: 68 },
+  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: SPACING.lg },
   dataRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   clearButton: {
     borderWidth: 1,
@@ -905,7 +907,7 @@ const S = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
   },
-  clearButtonText: { fontSize: tvSize(FONT_SIZE.sm, 18), fontWeight: "800" },
+  clearButtonText: { textAlign: "center", fontSize: tvSize(FONT_SIZE.sm, 18), fontWeight: "800" },
   saveProfileButton: {
     minHeight: tvSize(46, 54),
     alignItems: "center",
@@ -914,6 +916,7 @@ const S = StyleSheet.create({
     marginTop: SPACING.lg,
   },
   saveProfileText: {
+    textAlign: "center",
     color: "#FFFFFF",
     fontSize: tvSize(FONT_SIZE.sm, 18),
     fontWeight: "800",
@@ -963,7 +966,7 @@ const S = StyleSheet.create({
   auditText: {
     flex: 1,
     fontSize: tvSize(FONT_SIZE.sm, 18),
-    lineHeight: tvSize(19, 26),
+    lineHeight: tvSize(24, 30),
     fontWeight: "600",
   },
   protocolGrid: { gap: SPACING.sm },

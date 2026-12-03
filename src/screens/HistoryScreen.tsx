@@ -127,7 +127,7 @@ export function HistoryScreen({
   viewRequest = null,
 }: HistoryScreenProps) {
   const { colors } = useTheme();
-  const { t } = useLanguage();
+  const { t, count } = useLanguage();
   const [, setRefreshing] = useState(false);
   const [expandedJob, setExpandedJob] = useState<string | null>(null);
   const [showCollections, setShowCollections] = useState(false);
@@ -663,7 +663,7 @@ export function HistoryScreen({
                       )}
                       <Text style={[S.metaText, { color: colors.textMuted }]}>
                         {[
-                          fileCount > 1 && fileCount + " files",
+                          fileCount > 1 && count("{count} files", fileCount, {}, "{count} file"),
                           formatBytes(job.sizeBytes),
                           formatDate(job.updatedAt),
                         ]
@@ -701,8 +701,7 @@ export function HistoryScreen({
                 )}
                 {partial && !active && (
                   <Text style={[S.extraLine, { color: colors.textSecondary }]}>
-                    {committedCount} of {fileCount} files{" "}
-                    {received ? "saved" : "sent"}
+                    {t(received ? "{committed} of {total} files saved" : "{committed} of {total} files sent", { committed: committedCount, total: fileCount })}
                   </Text>
                 )}
                 <View style={S.rowActions}>

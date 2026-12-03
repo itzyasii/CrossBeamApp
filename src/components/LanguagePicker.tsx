@@ -1,3 +1,4 @@
+import { layoutDirection } from "@/i18n/rtl";
 import React, { useMemo, useState } from "react";
 import { Alert, Keyboard, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Check, ChevronDown, Globe, Search, X } from "lucide-react-native";
@@ -12,7 +13,7 @@ const fold = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g,
 
 export function LanguagePicker() {
   const { colors } = useTheme();
-  const { preference, t } = useLanguage();
+  const { preference, t, rtl } = useLanguage();
   const save = useAppStore(state => state.setLanguagePreference);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -32,7 +33,7 @@ export function LanguagePicker() {
   }, [query, t]);
   const close = () => { Keyboard.dismiss(); setOpen(false); setQuery(""); };
   return (
-    <View style={S.root}>
+    <View style={[S.root, layoutDirection(rtl)]}>
       <FocusablePressable accessibilityRole="button" accessibilityLabel={t("Language")} accessibilityState={{ expanded: open }} onPress={() => open ? close() : setOpen(true)}
         style={[S.trigger, { backgroundColor: colors.surfaceHover, borderColor: open ? colors.accent : colors.borderStrong }]}>
         <Globe size={22} color={colors.accentLight} />
@@ -55,7 +56,7 @@ export function LanguagePicker() {
               autoFocus={!Platform.isTV}
               autoCorrect={false}
               autoCapitalize="none"
-              style={[S.input, { color: colors.textPrimary }]}
+              style={[S.input, { color: colors.textPrimary, textAlign: rtl ? "right" : "left" }]}
             />
             {!!query && <FocusablePressable accessibilityLabel={t("Clear search")} onPress={() => setQuery("")} style={S.clear}><X size={20} color={colors.textSecondary} /></FocusablePressable>}
           </View>

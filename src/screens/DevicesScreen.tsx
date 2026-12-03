@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n/useLanguage";
 import { Message } from "@/i18n/Message";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -96,6 +97,7 @@ export function DevicesScreen({
   scrollToTopRequest = 0,
 }: Props) {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const [devices, setDevices] = useState<Device[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const scrollView = useRef<ScrollView>(null);
@@ -126,26 +128,26 @@ export function DevicesScreen({
     if (await saveDevice({ ...device, isTrusted: true })) {
       await loadData();
     } else {
-      Alert.alert("Couldn’t save device", "Try saving the device again.");
+      Alert.alert(t("Couldn’t save device"), t("Try saving the device again."));
     }
   };
 
   const confirmRemove = (device: Device) => {
     Alert.alert(
-      "Remove saved device?",
+      t("Remove saved device?"),
       `Remove ${device.name} from your saved devices and revoke any automatic receiving permission.`,
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("Cancel"), style: "cancel" },
         {
-          text: "Remove",
+          text: t("Remove"),
           style: "destructive",
           onPress: async () => {
             if (await removeTrustedDevice(device.id)) {
               await loadData();
             } else {
               Alert.alert(
-                "Couldn’t remove device",
-                "Try removing the device again.",
+                t("Couldn’t remove device"),
+                t("Try removing the device again."),
               );
             }
           },
@@ -230,9 +232,9 @@ export function DevicesScreen({
                 numberOfLines={2}
                 style={[TV.meta, { color: colors.textSecondary }]}
               >
-                {platformLabel[device.platform]} ·{" "}
-                {live ? deviceReadinessLabel(live) : "Not seen nearby"}
-                {saved && device.trustedFingerprint ? " · Auto-accept" : ""}
+                {t(platformLabel[device.platform])} ·{" "}
+                {live ? t(deviceReadinessLabel(live)) : t("Not seen nearby")}
+                {saved && device.trustedFingerprint ? ` · ${t("Auto-accept")}` : ""}
               </Text>
             </View>
           </View>
@@ -299,12 +301,12 @@ export function DevicesScreen({
                   )}
                   <Text style={[TV.name, { color: colors.textPrimary }]}>
                     {nearby?.isRefreshing
-                      ? "Looking for devices…"
-                      : "No new devices nearby"}
+                      ? t("Looking for devices…")
+                      : t("No new devices nearby")}
                   </Text>
                   <Text style={[TV.emptyText, { color: colors.textSecondary }]}>
                     {nearby?.discoveryError ??
-                      "Open CrossBeam on your phone to find it here."}
+                      t("Open CrossBeam on your phone to find it here.")}
                   </Text>
                 </View>
               )}
@@ -337,10 +339,10 @@ export function DevicesScreen({
                 >
                   <ShieldCheck size={30} color={colors.accentLight} />
                   <Text style={[TV.name, { color: colors.textPrimary }]}>
-                    {refreshing ? "Loading devices…" : "Nothing saved yet"}
+                    {refreshing ? t("Loading devices…") : t("Nothing saved yet")}
                   </Text>
                   <Text style={[TV.emptyText, { color: colors.textSecondary }]}>
-                    Save a nearby device for quick access next time.
+                    {t("Save a nearby device for quick access next time.")}
                   </Text>
                 </View>
               )}
@@ -365,8 +367,8 @@ export function DevicesScreen({
               <Message style={[S.title, { color: colors.textPrimary }]} message="Devices" />
               <Text style={[S.subtitle, { color: colors.textSecondary }]}>
                 {nearby
-                  ? "Nearby devices & saved connections."
-                  : "Manage devices you've chosen to remember."}
+                  ? t("Nearby devices & saved connections.")
+                  : t("Manage devices you've chosen to remember.")}
               </Text>
             </View>
             {!nearby && !Platform.isTV && (
@@ -375,7 +377,7 @@ export function DevicesScreen({
                 style={[S.pairButton, { backgroundColor: colors.accent }]}
               >
                 <PlusCircle size={18} color="#FFFFFF" strokeWidth={2.4} />
-                <Text style={S.pairText}>Add</Text>
+                <Text style={S.pairText}>{t("Add")}</Text>
               </FocusablePressable>
             )}
           </View>
@@ -431,12 +433,12 @@ export function DevicesScreen({
               </View>
               <View style={S.emptyCopy}>
                 <Text style={[S.emptyTitle, { color: colors.textPrimary }]}>
-                  {refreshing ? "Loading saved devices…" : "Nothing saved yet"}
+                  {refreshing ? t("Loading saved devices…") : t("Nothing saved yet")}
                 </Text>
                 <Text style={[S.emptyText, { color: colors.textSecondary }]}>
                   {nearby
-                    ? "Tap the bookmark to save a nearby device."
-                    : "Add a device to make it easy to find next time."}
+                    ? t("Tap the bookmark to save a nearby device.")
+                    : t("Add a device to make it easy to find next time.")}
                 </Text>
               </View>
             </View>
@@ -452,10 +454,10 @@ export function DevicesScreen({
                 );
                 const name = liveDevice?.name ?? device.name;
                 const readiness = liveDevice
-                  ? deviceReadinessLabel(liveDevice)
+                  ? t(deviceReadinessLabel(liveDevice))
                   : nearby?.discoveryEnabled
-                    ? "Not seen nearby"
-                    : "Search nearby to connect";
+                    ? t("Not seen nearby")
+                    : t("Search nearby to connect");
                 const profilePhoto =
                   liveDevice?.profilePhoto ?? device.profilePhoto;
                 return (
@@ -493,14 +495,14 @@ export function DevicesScreen({
                           ]}
                           numberOfLines={1}
                         >
-                          {platformLabel[device.platform]}
+                          {t(platformLabel[device.platform])}
                         </Text>
                         <Text
                           style={[S.deviceStatus, { color: colors.textMuted }]}
                           numberOfLines={1}
                         >
                           {readiness}
-                          {device.trustedFingerprint ? " · Auto-accept" : ""}
+                          {device.trustedFingerprint ? ` · ${t("Auto-accept")}` : ""}
                         </Text>
                       </View>
                       <FocusablePressable

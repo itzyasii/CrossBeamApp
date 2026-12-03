@@ -1,4 +1,4 @@
-/** Market roadmap. Planned entries are not advertised as translated languages. */
+/** Locale registry. Preview locales have partial translations and English fallback. */
 export const LOCALE_REGISTRY = [
   {
     "id": "en",
@@ -62,7 +62,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Bengali",
     "region": "south-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "id",
@@ -70,7 +70,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Indonesian",
     "region": "southeast-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "vi",
@@ -78,7 +78,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Vietnamese",
     "region": "southeast-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "fil",
@@ -86,7 +86,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Filipino",
     "region": "southeast-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "th",
@@ -94,7 +94,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Thai",
     "region": "southeast-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "de",
@@ -102,7 +102,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "German",
     "region": "eu",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "fr",
@@ -110,7 +110,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "French",
     "region": "eu",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "it",
@@ -118,7 +118,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Italian",
     "region": "eu",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "ta",
@@ -126,7 +126,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Tamil",
     "region": "south-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "te",
@@ -134,7 +134,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Telugu",
     "region": "south-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "mr",
@@ -142,7 +142,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Marathi",
     "region": "south-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "gu",
@@ -150,7 +150,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Gujarati",
     "region": "south-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "ml",
@@ -158,7 +158,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Malayalam",
     "region": "south-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "kn",
@@ -166,7 +166,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Kannada",
     "region": "south-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "ne",
@@ -174,7 +174,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Nepali",
     "region": "south-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "si",
@@ -182,7 +182,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Sinhala",
     "region": "south-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "ps",
@@ -190,7 +190,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Pashto",
     "region": "south-asia",
     "rtl": true,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "pa-Arab",
@@ -198,7 +198,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Punjabi (Shahmukhi)",
     "region": "south-asia",
     "rtl": true,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "pa-Guru",
@@ -206,7 +206,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Punjabi (Gurmukhi)",
     "region": "south-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "ms",
@@ -214,7 +214,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Malay",
     "region": "southeast-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "my",
@@ -222,7 +222,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Burmese",
     "region": "southeast-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "km",
@@ -230,7 +230,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Khmer",
     "region": "southeast-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "lo",
@@ -238,7 +238,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Lao",
     "region": "southeast-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "es-ES",
@@ -246,7 +246,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "European Spanish",
     "region": "eu",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "es-419",
@@ -254,7 +254,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Latin American Spanish",
     "region": "south-america",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "pl",
@@ -262,7 +262,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Polish",
     "region": "eu",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "ro",
@@ -270,7 +270,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Romanian",
     "region": "eu",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "nl",
@@ -278,7 +278,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Dutch",
     "region": "eu",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "pt-PT",
@@ -286,7 +286,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "European Portuguese",
     "region": "eu",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "cs",
@@ -294,7 +294,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Czech",
     "region": "eu",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "el",
@@ -302,7 +302,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Greek",
     "region": "eu",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "sv",
@@ -310,7 +310,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Swedish",
     "region": "eu",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "hu",
@@ -318,7 +318,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Hungarian",
     "region": "eu",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "ja",
@@ -326,7 +326,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Japanese",
     "region": "east-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "ko",
@@ -334,7 +334,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Korean",
     "region": "east-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "tr",
@@ -342,7 +342,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Turkish",
     "region": "additional",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "ru",
@@ -350,7 +350,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Russian",
     "region": "additional",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "uk",
@@ -358,7 +358,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Ukrainian",
     "region": "additional",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "fa",
@@ -366,7 +366,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Persian",
     "region": "additional",
     "rtl": true,
-    "status": "planned"
+    "status": "preview"
   },
   {
     "id": "zh-Hant",
@@ -374,7 +374,7 @@ export const LOCALE_REGISTRY = [
     "englishName": "Traditional Chinese",
     "region": "east-asia",
     "rtl": false,
-    "status": "planned"
+    "status": "preview"
   }
 ] as const;
 

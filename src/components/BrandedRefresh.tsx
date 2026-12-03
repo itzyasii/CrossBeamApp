@@ -137,6 +137,8 @@ export function useBrandedRefresh(onRefresh: () => void | Promise<void>) {
 
   return {
     gesture,
+    refresh,
+    refreshing,
     scrollProps: Platform.isTV
       ? {}
       : {

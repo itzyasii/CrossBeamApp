@@ -1,3 +1,4 @@
+import { layoutDirection } from "@/i18n/rtl";
 import { useLanguage } from "@/i18n/useLanguage";
 import { Message } from "@/i18n/Message";
 import React, { useEffect, useRef, useState } from "react";
@@ -76,7 +77,7 @@ export function IncomingTransferApprovalModal({
       statusBarTranslucent
       onRequestClose={() => void respond(onReject)}
     >
-      <View style={S.overlay}>
+      <View style={[S.overlay, layoutDirection(rtl)]}>
         {!Platform.isTV && (
           <BlurView
             intensity={70}
@@ -95,7 +96,7 @@ export function IncomingTransferApprovalModal({
             },
           ]}
         >
-          <View style={[S.header, rtl && { flexDirection: "row-reverse" }]}>
+          <View style={S.header}>
             <View
               style={[S.iconWrap, { backgroundColor: `${colors.accent}22` }]}
             >
@@ -182,7 +183,7 @@ export function IncomingTransferApprovalModal({
             </View>
           )}
 
-          <View style={[S.actions, Platform.isTV && S.tvActions, rtl && Platform.isTV && { flexDirection: "row-reverse" }]}>
+          <View style={[S.actions, Platform.isTV && S.tvActions]}>
             <FocusablePressable
               hasTVPreferredFocus={Platform.isTV}
               disabled={busy}

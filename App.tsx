@@ -12,6 +12,7 @@ import React, {
 } from "react";
 import {
   Animated,
+  Easing,
   AppState,
   Alert,
   useWindowDimensions,
@@ -101,7 +102,7 @@ import {
   Moon,
 } from "lucide-react-native";
 import { SPACING } from "@/theme/colors";
-import { easeIn, easeOut, MOTION, useMotion } from "@/theme/motion";
+import { easeOut, MOTION, useMotion } from "@/theme/motion";
 import {
   Gesture,
   GestureDetector,
@@ -868,38 +869,87 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
     [drawerProgress],
   );
 
+  const drawerFrame = useRef<number | null>(null);
+  const drawerAnimationId = useRef(0);
+  const drawerAfterClose = useRef<(() => void) | null>(null);
+
+  const finishDrawerClose = () => {
+    setDrawerOpen(false);
+    const action = drawerAfterClose.current;
+    drawerAfterClose.current = null;
+    action?.();
+  };
+
   const moveDrawer = (open: boolean) => {
     if (drawerRequestedOpen.current === open) return;
     drawerRequestedOpen.current = open;
+    const animationId = ++drawerAnimationId.current;
+    if (drawerFrame.current !== null) {
+      cancelAnimationFrame(drawerFrame.current);
+      drawerFrame.current = null;
+    }
     drawerProgress.stopAnimation();
+    if (open) drawerAfterClose.current = null;
     if (reduceMotion) {
       drawerProgress.setValue(open ? 1 : 0);
-      setDrawerOpen(open);
+      if (open) setDrawerOpen(true);
+      else finishDrawerClose();
       return;
     }
     if (open) setDrawerOpen(true);
-    Animated.timing(drawerProgress, {
-      toValue: open ? 1 : 0,
-      duration: open ? MOTION.drawerIn : MOTION.drawerOut,
-      easing: open ? easeOut : easeIn,
-      useNativeDriver: true,
-    }).start(({ finished }) => {
-      if (finished && !drawerRequestedOpen.current) setDrawerOpen(false);
+    // Start after the drawer and backdrop have been mounted.
+    drawerFrame.current = requestAnimationFrame(() => {
+      drawerFrame.current = null;
+      if (animationId !== drawerAnimationId.current) return;
+      Animated.timing(drawerProgress, {
+        toValue: open ? 1 : 0,
+        duration: open ? 340 : 280,
+        easing: open ? Easing.bezier(0.16, 1, 0.3, 1) : Easing.bezier(0.4, 0, 0.6, 1),
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished && animationId === drawerAnimationId.current && !drawerRequestedOpen.current) {
+          finishDrawerClose();
+        }
+      });
     });
   };
 
   useEffect(() => {
     if (!reduceMotion) return;
+    ++drawerAnimationId.current;
+    if (drawerFrame.current !== null) {
+      cancelAnimationFrame(drawerFrame.current);
+      drawerFrame.current = null;
+    }
+    drawerProgress.stopAnimation();
     const open = drawerRequestedOpen.current;
     drawerProgress.setValue(open ? 1 : 0);
     setDrawerOpen(open);
+    if (!open) {
+      const action = drawerAfterClose.current;
+      drawerAfterClose.current = null;
+      action?.();
+    }
   }, [drawerProgress, reduceMotion]);
 
+  useEffect(() => () => {
+    ++drawerAnimationId.current;
+    if (drawerFrame.current !== null) cancelAnimationFrame(drawerFrame.current);
+    drawerProgress.stopAnimation();
+    drawerAfterClose.current = null;
+  }, [drawerProgress]);
+
   const openDrawer = () => {
+    if (drawerRequestedOpen.current) return;
     void haptics.menu();
     moveDrawer(true);
   };
   const closeDrawer = () => moveDrawer(false);
+  const closeDrawerThen = (action: () => void) => {
+    if (!drawerRequestedOpen.current) return;
+    drawerAfterClose.current = action;
+    closeDrawer();
+  };
 
   useEffect(() => {
     if (sharedFiles.length > 0) {
@@ -1986,8 +2036,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         <FocusablePressable
                           key={t.id}
                           hasTVPreferredFocus={Platform.isTV && isActive}
-                          onPress={() => {
-                            closeDrawer();
+                          onPress={() => closeDrawerThen(() => {
                             if (ANDROID_NAVIGATION && t.id === "settings") {
                               setShowSettings(true);
                               return;
@@ -1995,7 +2044,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                             if (ANDROID_NAVIGATION && t.id === "devices")
                               openNearbyDevices();
                             else goToTab(routeIndex);
-                          }}
+                          })}
                           style={[
                             S.drawerItem,
                             isActive && {
@@ -2052,10 +2101,9 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                     })}
                     <FocusablePressable
                       accessibilityLabel={tr("Report a bug")}
-                      onPress={() => {
-                        closeDrawer();
+                      onPress={() => closeDrawerThen(() => {
                         setShowBugReport(true);
-                      }}
+                      })}
                       style={S.drawerItem}
                     >
                       <View
@@ -2122,10 +2170,9 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                   <View style={[S.legalLinks, LTR_LAYOUT]}>
                     {ANDROID_NAVIGATION && (
                       <FocusablePressable
-                        onPress={() => {
-                          closeDrawer();
+                        onPress={() => closeDrawerThen(() => {
                           setDocumentModal({ kind: "about", visible: true });
-                        }}
+                        })}
                         style={S.legalLink}
                       >
                         <Info size={16} color={DRAWER_TEXT_SECONDARY} />
@@ -2138,10 +2185,9 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                       </FocusablePressable>
                     )}
                     <FocusablePressable
-                      onPress={() => {
-                        closeDrawer();
+                      onPress={() => closeDrawerThen(() => {
                         setDocumentModal({ kind: "privacy", visible: true });
-                      }}
+                      })}
                       style={S.legalLink}
                     >
                       <ShieldCheck size={16} color={DRAWER_TEXT_SECONDARY} />
@@ -2153,10 +2199,9 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                        message={"Privacy"} />
                     </FocusablePressable>
                     <FocusablePressable
-                      onPress={() => {
-                        closeDrawer();
+                      onPress={() => closeDrawerThen(() => {
                         setDocumentModal({ kind: "terms", visible: true });
-                      }}
+                      })}
                       style={S.legalLink}
                     >
                       <FileText size={16} color={DRAWER_TEXT_SECONDARY} />
@@ -2260,7 +2305,7 @@ const S = StyleSheet.create({
   },
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.85)",
+    backgroundColor: "rgba(0,0,0,0.62)",
     zIndex: 100,
   },
   header: {

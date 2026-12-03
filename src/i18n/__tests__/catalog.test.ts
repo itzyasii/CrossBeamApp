@@ -30,11 +30,13 @@ test("market registry includes unique locales and keeps planned locales disabled
 
 test("existing locale dictionaries retain all original keys", () => {
   const keys = Object.keys(DICTIONARIES.es).sort();
-  expect(keys).toHaveLength(110);
+  expect(keys.length).toBeGreaterThanOrEqual(110);
   for (const dictionary of Object.values(DICTIONARIES)) {
     expect(Object.keys(dictionary).sort()).toEqual(keys);
     expect(Object.values(dictionary).every(value => value.trim().length > 0)).toBe(true);
   }
   expect(translate("es", "HOME")).toBe("Inicio");
+  expect(translate("ur", "Search languages")).toBe("زبانیں تلاش کریں");
+  expect(translate("zh-Hans", "Nearby devices")).toBe("附近设备");
   expect(translate("es", "constructor")).toBe("constructor");
 });

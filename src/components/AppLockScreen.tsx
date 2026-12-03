@@ -1,3 +1,4 @@
+import { layoutDirection } from "@/i18n/rtl";
 import React from "react";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Fingerprint, ShieldCheck } from "lucide-react-native";
@@ -12,9 +13,9 @@ import { useTheme } from "@/hooks/useTheme";
 
 export function AppLockScreen({ busy, onUnlock }: { busy: boolean; onUnlock: () => void }) {
   const { colors } = useTheme();
-  const { t } = useLanguage();
+  const { t, rtl } = useLanguage();
   return (
-    <SafeAreaView style={[S.screen, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[S.screen, layoutDirection(rtl), { backgroundColor: colors.background }]}>
       <LinearGradient colors={[colors.background, colors.accentHighlight, colors.background]} style={StyleSheet.absoluteFill} />
       <ScrollView contentContainerStyle={S.content} keyboardShouldPersistTaps="handled" bounces={false}>
         <View style={S.brand}>

@@ -110,7 +110,10 @@ describe("mobile scanner lifecycle", () => {
     const camera = screen.root.findByType(CameraView);
     const [header, content] = screen.root.findAllByType(SafeAreaView);
 
-    expect(camera.props.style).toBe(StyleSheet.absoluteFill);
+    expect(StyleSheet.flatten(camera.props.style)).toEqual({
+      ...StyleSheet.flatten(StyleSheet.absoluteFill),
+      direction: "ltr",
+    });
     expect(camera.parent).toBe(header.parent);
     expect(header.props.edges).toEqual(["top", "left", "right"]);
     expect(StyleSheet.flatten(header.props.style).backgroundColor).toBe(

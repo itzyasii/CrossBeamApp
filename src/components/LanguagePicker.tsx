@@ -1,3 +1,4 @@
+import { Message } from "@/i18n/Message";
 import { layoutDirection } from "@/i18n/rtl";
 import React, { useMemo, useState, useCallback } from "react";
 import { Alert, Keyboard, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -42,7 +43,7 @@ export function LanguagePicker() {
         <Globe size={22} color={colors.accentLight} />
         <View style={S.copy}>
           <Text style={[S.title, { color: colors.textPrimary }]}>{selectedName}</Text>
-          <Text style={[S.subtitle, { color: colors.textSecondary }]}>{t("Choose your app language.")}</Text>
+          <Message style={[S.subtitle, { color: colors.textSecondary }]} message="Choose your app language." />
         </View>
         <ChevronDown size={22} color={colors.textSecondary} style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }} />
       </FocusablePressable>
@@ -94,7 +95,7 @@ const S = StyleSheet.create({
   trigger: { minHeight: Platform.isTV ? 72 : 60, borderWidth: 1, borderRadius: 16, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
   copy: { flex: 1, minWidth: 0, gap: 3 },
   title: { fontSize: Platform.isTV ? 20 : 16, fontWeight: "700" },
-  subtitle: { fontSize: Platform.isTV ? 16 : 13 },
+  subtitle: { fontSize: Platform.isTV ? 17 : 14, lineHeight: Platform.isTV ? 27 : 23 },
   dropdown: { borderWidth: 1, borderRadius: 16, padding: 8, gap: 8 },
   search: { minHeight: Platform.isTV ? 58 : 48, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 9 },
   input: { flex: 1, minWidth: 0, fontSize: Platform.isTV ? 20 : 16, paddingVertical: 8 },

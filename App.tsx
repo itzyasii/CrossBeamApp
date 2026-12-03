@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n/useLanguage";
 import { AppLockScreen } from "@/components/AppLockScreen";
 import { Message } from "@/i18n/Message";
 import React, {
@@ -210,6 +211,7 @@ const DOCUMENT_SECTIONS = {
 
 export default function App({ launchSplashVisible = false }: { launchSplashVisible?: boolean } = {}) {
   const { colors, isDark } = useTheme();
+  const { t: tr } = useLanguage();
   const { reduceMotion } = useMotion();
   const screenLoading = (label: string, fullScreen = false) => (
     <View
@@ -1098,7 +1100,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
             <Animated.View style={[S.overlay, { opacity: drawerProgress }]}>
               <FocusablePressable
                 style={StyleSheet.absoluteFill}
-                accessibilityLabel="Close menu"
+                accessibilityLabel={tr("Close menu")}
                 onPress={closeDrawer}
               >
                 {null}
@@ -1110,7 +1112,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
           {!Platform.isTV && (
             <View style={[S.header, { paddingTop: insets.top + 10 }]}>
               <FocusablePressable
-                accessibilityLabel="Open menu"
+                accessibilityLabel={tr("Open menu")}
                 onPress={openDrawer}
                 hitSlop={6}
                 style={S.menuIcon}
@@ -1124,7 +1126,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                 </Text>
               </View>
               <FocusablePressable
-                accessibilityLabel="Scan QR code"
+                accessibilityLabel={tr("Scan QR code")}
                 onPress={handleScanPress}
                 style={[
                   S.headerIcon,
@@ -1209,7 +1211,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                     ]}
                   >
                     <FocusablePressable
-                      accessibilityLabel="Close settings"
+                      accessibilityLabel={tr("Close settings")}
                       hasTVPreferredFocus={Platform.isTV}
                       onPress={() => setShowSettings(false)}
                       style={[S.modalClose, { alignSelf: "flex-end" }]}
@@ -1252,7 +1254,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                       key={item.id}
                       accessibilityRole="tab"
                       accessibilityState={{ selected: active }}
-                      accessibilityLabel={item.label}
+                      accessibilityLabel={tr(item.label)}
                       onPress={() => {
                         if (index >= 0) goToTab(index);
                       }}
@@ -1306,7 +1308,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                    message="Report a bug" />
                 </FocusablePressable>
                 <FocusablePressable
-                  accessibilityLabel="About CrossBeam"
+                  accessibilityLabel={tr("About CrossBeam")}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: TABS[tabIndex]?.id === "about" }}
                   onPress={() => goToTab(TABS.findIndex((tab) => tab.id === "about"))}
@@ -1330,13 +1332,13 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         fontSize: 16,
                       }}
                     >
-                      Active transfer
+                      {tr("Active transfer")}
                     </Text>
                   </FocusablePressable>
                 )}
                 <View style={{ flex: 1 }} />
                 <Text style={{ color: colors.textMuted, fontSize: 13 }}>
-                  Version {DISPLAY_VERSION}
+                  {tr("Version {version}", { version: DISPLAY_VERSION })}
                 </Text>
               </View>
             )}
@@ -1534,7 +1536,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
             >
               {activeJob && !isLocked && tabIndex !== HISTORY_TAB_INDEX && (
                 <FocusablePressable
-                  accessibilityLabel={`${transferPhaseLabel(activeJob)}. Open transfer history`}
+                  accessibilityLabel={`${tr(transferPhaseLabel(activeJob))}. ${tr("Open transfer history")}`}
                   onPress={() => goToTab(HISTORY_TAB_INDEX, "active")}
                   style={[
                     S.activeTransferLink,
@@ -1557,8 +1559,8 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                       style={{ color: colors.textSecondary }}
                     >
                       {activeJobs.length > 1
-                        ? `${activeJobs.length} active transfers`
-                        : (activeJob.fileNames[0] ?? "Transfer")}
+                        ? tr("{count} active transfers", { count: activeJobs.length })
+                        : (activeJob.fileNames[0] ?? tr("Transfer"))}
                     </Text>
                   </View>
                   <ChevronRight size={16} color={colors.accent} />
@@ -1630,7 +1632,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                           : undefined
                       }
                       accessibilityRole="tab"
-                      accessibilityLabel={label}
+                      accessibilityLabel={tr(label)}
                       accessibilityState={{ selected: isActive }}
                       onPress={() => {
                         void haptics.light();
@@ -1686,7 +1688,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                       : undefined
                   }
                   accessibilityRole="tab"
-                  accessibilityLabel="Home"
+                  accessibilityLabel={tr("Home")}
                   accessibilityState={{ selected: tabIndex === HOME_TAB_INDEX }}
                   onPress={() => {
                     void haptics.medium();
@@ -1753,10 +1755,10 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                 <View style={S.modalHeader}>
                   <Smartphone size={24} color={colors.accent} />
                   <Text style={[S.modalTitle, { color: colors.textPrimary }]}>
-                    Choose a device
+                    {tr("Choose a device")}
                   </Text>
                   <FocusablePressable
-                    accessibilityLabel="Close device picker"
+                    accessibilityLabel={tr("Close device picker")}
                     onPress={closeDevicePicker}
                     style={S.modalClose}
                   >
@@ -1773,7 +1775,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                   >
                     {pickerFiles.length === 1
                       ? pickerFiles[0].name
-                      : `${pickerFiles.length} files to send`}
+                      : tr("{count} files to send", { count: pickerFiles.length })}
                   </Text>
                 )}
                 <ScrollView contentContainerStyle={S.devicePickerList}>
@@ -1781,12 +1783,12 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                     <>
                       {pickerDevices.length === 0 && (
                         <Text style={{ color: colors.textSecondary }}>
-                          {isRefreshing
+                          {tr(isRefreshing
                             ? "Keep CrossBeam open on both devices."
                             : nearbyAccessMissing
                               ? "Allow nearby access or scan a QR code."
                               : (discoveryError ??
-                                "Open CrossBeam on the other device and tap Receive.")}
+                                "Open CrossBeam on the other device and tap Receive."))}
                         </Text>
                       )}
                       {!Platform.isTV && (
@@ -1800,7 +1802,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         >
                           <ScanLine size={20} color={colors.accent} />
                           <Text style={{ color: colors.textPrimary }}>
-                            Scan QR
+                            {tr("Scan QR")}
                           </Text>
                         </FocusablePressable>
                       )}
@@ -1812,11 +1814,11 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         >
                           {isRefreshing && <CrossBeamActivity size={24} />}
                           <Text style={{ color: colors.textPrimary }}>
-                            {isRefreshing
+                            {tr(isRefreshing
                               ? "Searching…"
                               : nearbyAccessMissing
                                 ? "Allow nearby access"
-                                : "Search again"}
+                                : "Search again")}
                           </Text>
                         </FocusablePressable>
                       )}
@@ -1828,7 +1830,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                           style={S.devicePickerItem}
                         >
                           <Text style={{ color: colors.textPrimary }}>
-                            Open Android settings
+                            {tr("Open Android settings")}
                           </Text>
                         </FocusablePressable>
                       )}
@@ -1872,12 +1874,12 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                             { color: colors.textSecondary },
                           ]}
                         >
-                          {ANDROID_NAVIGATION
+                          {tr(ANDROID_NAVIGATION
                             ? deviceReadinessLabel(device)
                             : (device.statusMessage ??
                               (device.isTransferReady
                                 ? "Ready to share"
-                                : "Nearby"))}
+                                : "Nearby")))}
                         </Text>
                       </View>
                       <ChevronRight size={18} color={colors.accent} />
@@ -1911,7 +1913,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                     <Text
                       style={[S.drawerVersion, { color: DRAWER_TEXT_MUTED }]}
                     >
-                      Version {DISPLAY_VERSION}
+                      {tr("Version {version}", { version: DISPLAY_VERSION })}
                     </Text>
                   </View>
 
@@ -1948,7 +1950,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         },
                       ]}
                     >
-                      {discoveryEnabled ? "FINDING DEVICES" : "NOT LOOKING"}
+                      {tr(discoveryEnabled ? "Finding devices" : "Not looking")}
                     </Text>
                   </View>
                 </View>
@@ -2026,19 +2028,19 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                                 isActive && { fontWeight: "900" },
                               ]}
                             >
-                              {t.label}
+                              {tr(t.label)}
                             </Text>
                             <Text
                               style={[S.itemDesc, { color: DRAWER_TEXT_MUTED }]}
                             >
-                              {t.desc}
+                              {tr(t.desc)}
                             </Text>
                           </View>
                         </FocusablePressable>
                       );
                     })}
                     <FocusablePressable
-                      accessibilityLabel="Report a bug"
+                      accessibilityLabel={tr("Report a bug")}
                       onPress={() => {
                         closeDrawer();
                         setShowBugReport(true);
@@ -2064,7 +2066,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         <Text
                           style={[S.itemDesc, { color: DRAWER_TEXT_MUTED }]}
                         >
-                          Send feedback by email
+                          {tr("Send feedback by email")}
                         </Text>
                       </View>
                     </FocusablePressable>
@@ -2074,7 +2076,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                 {/* Quick Stats */}
                 <View style={S.drawerSection}>
                   <Text style={[S.sectionLabel, { color: DRAWER_TEXT_MUTED }]}>
-                    AT A GLANCE
+                    {tr("AT A GLANCE")}
                   </Text>
                   <View style={S.statsRow}>
                     <View
@@ -2085,7 +2087,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         {devices.length}
                       </Text>
                       <Text style={[S.statLabel, { color: DRAWER_TEXT_MUTED }]}>
-                        NEARBY
+                        {tr("NEARBY")}
                       </Text>
                     </View>
                     <View
@@ -2099,7 +2101,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         }
                       </Text>
                       <Text style={[S.statLabel, { color: DRAWER_TEXT_MUTED }]}>
-                        SENDING
+                        {tr("SENDING")}
                       </Text>
                     </View>
                   </View>
@@ -2146,7 +2148,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                           { color: DRAWER_TEXT_PRIMARY },
                         ]}
                       >
-                        Privacy
+                        {tr("Privacy")}
                       </Text>
                     </FocusablePressable>
                     <FocusablePressable
@@ -2163,7 +2165,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                           { color: DRAWER_TEXT_PRIMARY },
                         ]}
                       >
-                        Terms
+                        {tr("Terms")}
                       </Text>
                     </FocusablePressable>
                   </View>
@@ -2193,7 +2195,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         { color: DRAWER_TEXT_PRIMARY },
                       ]}
                     >
-                      {isDark ? "Light Mode" : "Dark Mode"}
+                      {tr(isDark ? "Light Mode" : "Dark Mode")}
                     </Text>
                   </FocusablePressable>
                 </View>

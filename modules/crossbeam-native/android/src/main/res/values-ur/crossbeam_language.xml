@@ -14,4 +14,12 @@
     <string name="cb_lang_results">منتقلی کے نتائج</string>
     <string name="cb_lang_failed">منتقلی ناکام</string>
     <string name="cb_lang_cancelled">منتقلی منسوخ</string>
+    <plurals name="cb_lang_files">
+        <item quantity="one">%d فائل</item>
+        <item quantity="other">%d فائلیں</item>
+    </plurals>
+    <plurals name="cb_lang_more">
+        <item quantity="one">مزید %d</item>
+        <item quantity="other">مزید %d</item>
+    </plurals>
 </resources>

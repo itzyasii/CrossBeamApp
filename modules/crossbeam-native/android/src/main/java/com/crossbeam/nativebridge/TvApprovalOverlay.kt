@@ -88,18 +88,20 @@ internal object TvApprovalOverlay {
         fun label(value: String, size: Float, color: String, bold: Boolean = false): TextView =
             TextView(localized).apply {
                 textDirection = View.TEXT_DIRECTION_FIRST_STRONG
-                gravity = Gravity.START
+                gravity = if (rtl) Gravity.RIGHT else Gravity.LEFT
                 text = value; textSize = size; setTextColor(Color.parseColor(color))
                 if (bold) setTypeface(typeface, Typeface.BOLD)
-                maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+                maxLines = 3; ellipsize = TextUtils.TruncateAt.END
                 setPadding(0, 0, 0, dp(8))
             }.also { root.addView(it) }
         label("CrossBeam · " + localized.getString(R.string.cb_lang_incoming), 16f, "#8ADCF2", true)
         label((request["peerName"] as? String ?: localized.getString(R.string.cb_lang_nearby)).take(80), 27f, "#FDFDFE", true)
         val names = (request["fileNames"] as? List<*>)?.filterIsInstance<String>().orEmpty()
         val bytes = (request["sizeBytes"] as? Number)?.toLong() ?: 0L
-        label("${names.size} file(s) · ${android.text.format.Formatter.formatFileSize(context, bytes)}", 20f, "#D1DADD")
-        label(names.take(2).joinToString("\n").take(180) + if (names.size > 2) "\n+${names.size - 2} more" else "", 18f, "#B9C5C9")
+        val fileCount = localized.resources.getQuantityString(R.plurals.cb_lang_files, names.size, names.size)
+        val fileSize = android.text.format.Formatter.formatFileSize(localized, bytes)
+        label("$fileCount · \u2068$fileSize\u2069", 20f, "#D1DADD")
+        label(names.take(2).joinToString("\n").take(180) + if (names.size > 2) "\n" + localized.resources.getQuantityString(R.plurals.cb_lang_more, names.size - 2, names.size - 2) else "", 18f, "#B9C5C9")
         val countdown = label(localized.getString(R.string.cb_lang_waiting), 18f, "#B9C5C9")
         val buttons = LinearLayout(localized).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = root.layoutDirection }
         root.addView(buttons)

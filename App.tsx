@@ -1930,10 +1930,10 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
               >
                 {/* Header */}
                 <View style={S.drawerHeader}>
-                  <View style={S.drawerHeaderTop}>
+                  <View style={[S.drawerHeaderTop, { alignItems: "center" }]}>
                     <CrossBeamWordmark width={220} />
                     <Text
-                      style={[S.drawerVersion, { color: DRAWER_TEXT_MUTED }]}
+                      style={[S.drawerVersion, { color: DRAWER_TEXT_MUTED, textAlign: rtl ? "right" : "left", writingDirection: rtl ? "rtl" : "ltr", letterSpacing: rtl ? 0 : 1 }]}
                     >
                       {tr("Version {version}", { version: DISPLAY_VERSION })}
                     </Text>
@@ -1962,7 +1962,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         },
                       ]}
                     />
-                    <Text
+                    <Message
                       style={[
                         S.statusText,
                         {
@@ -1971,9 +1971,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                             : DRAWER_TEXT_MUTED,
                         },
                       ]}
-                    >
-                      {tr(discoveryEnabled ? "Finding devices" : "Not looking")}
-                    </Text>
+                     message={discoveryEnabled ? "Finding devices" : "Not looking"} />
                   </View>
                 </View>
 
@@ -2039,7 +2037,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                             />
                           </View>
                           <View style={S.itemTextWrap}>
-                            <Text
+                            <Message
                               style={[
                                 S.itemName,
                                 {
@@ -2049,14 +2047,10 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                                 },
                                 isActive && { fontWeight: "900" },
                               ]}
-                            >
-                              {tr(t.label)}
-                            </Text>
-                            <Text
+                             message={t.label} />
+                            <Message
                               style={[S.itemDesc, { color: DRAWER_TEXT_MUTED }]}
-                            >
-                              {tr(t.desc)}
-                            </Text>
+                             message={t.desc} />
                           </View>
                         </FocusablePressable>
                       );
@@ -2085,11 +2079,9 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         <Message
                           style={[S.itemName, { color: DRAWER_TEXT_PRIMARY }]}
                          message="Report a bug" />
-                        <Text
+                        <Message
                           style={[S.itemDesc, { color: DRAWER_TEXT_MUTED }]}
-                        >
-                          {tr("Send feedback by email")}
-                        </Text>
+                         message={"Send feedback by email"} />
                       </View>
                     </FocusablePressable>
                   </View>
@@ -2097,10 +2089,8 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
 
                 {/* Quick Stats */}
                 <View style={S.drawerSection}>
-                  <Text style={[S.sectionLabel, { color: DRAWER_TEXT_MUTED }]}>
-                    {tr("AT A GLANCE")}
-                  </Text>
-                  <View style={S.statsRow}>
+                  <Message style={[S.sectionLabel, { color: DRAWER_TEXT_MUTED }]} message={"AT A GLANCE"} />
+                  <View style={[S.statsRow, LTR_LAYOUT]}>
                     <View
                       style={[S.statBox, { backgroundColor: DRAWER_SURFACE }]}
                     >
@@ -2108,9 +2098,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                       <Text style={[S.statVal, { color: DRAWER_TEXT_PRIMARY }]}>
                         {devices.length}
                       </Text>
-                      <Text style={[S.statLabel, { color: DRAWER_TEXT_MUTED }]}>
-                        {tr("NEARBY")}
-                      </Text>
+                      <Message style={[S.statLabel, { color: DRAWER_TEXT_MUTED }]} message={"NEARBY"} />
                     </View>
                     <View
                       style={[S.statBox, { backgroundColor: DRAWER_SURFACE }]}
@@ -2122,9 +2110,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                             .length
                         }
                       </Text>
-                      <Text style={[S.statLabel, { color: DRAWER_TEXT_MUTED }]}>
-                        {tr("SENDING")}
-                      </Text>
+                      <Message style={[S.statLabel, { color: DRAWER_TEXT_MUTED }]} message={"SENDING"} />
                     </View>
                   </View>
                 </View>
@@ -2138,7 +2124,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                     },
                   ]}
                 >
-                  <View style={S.legalLinks}>
+                  <View style={[S.legalLinks, LTR_LAYOUT]}>
                     {ANDROID_NAVIGATION && (
                       <FocusablePressable
                         onPress={() => {
@@ -2164,14 +2150,12 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                       style={S.legalLink}
                     >
                       <ShieldCheck size={16} color={DRAWER_TEXT_SECONDARY} />
-                      <Text
+                      <Message
                         style={[
                           S.legalLinkText,
                           { color: DRAWER_TEXT_PRIMARY },
                         ]}
-                      >
-                        {tr("Privacy")}
-                      </Text>
+                       message={"Privacy"} />
                     </FocusablePressable>
                     <FocusablePressable
                       onPress={() => {
@@ -2181,14 +2165,12 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                       style={S.legalLink}
                     >
                       <FileText size={16} color={DRAWER_TEXT_SECONDARY} />
-                      <Text
+                      <Message
                         style={[
                           S.legalLinkText,
                           { color: DRAWER_TEXT_PRIMARY },
                         ]}
-                      >
-                        {tr("Terms")}
-                      </Text>
+                       message={"Terms"} />
                     </FocusablePressable>
                   </View>
                   <FocusablePressable
@@ -2211,14 +2193,12 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                     ) : (
                       <Moon size={18} color={colors.accent} strokeWidth={2.2} />
                     )}
-                    <Text
+                    <Message
                       style={[
                         S.themeSwitchText,
                         { color: DRAWER_TEXT_PRIMARY },
                       ]}
-                    >
-                      {tr(isDark ? "Light Mode" : "Dark Mode")}
-                    </Text>
+                     message={isDark ? "Light Mode" : "Dark Mode"} />
                   </FocusablePressable>
                 </View>
               </ScrollView>
@@ -2449,14 +2429,14 @@ const S = StyleSheet.create({
     gap: 8,
   },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
-  statusText: { fontSize: 9, fontWeight: "900", letterSpacing: 1 },
+  statusText: { fontSize: 11, fontWeight: "800" },
 
   drawerSection: { gap: 16 },
   sectionLabel: {
     fontSize: 10,
     fontWeight: "900",
-    letterSpacing: 2,
-    opacity: 0.5,
+    letterSpacing: 0.3,
+    opacity: 0.7,
   },
 
   drawerList: { gap: 12 },
@@ -2498,7 +2478,7 @@ const S = StyleSheet.create({
     gap: 4,
   },
   statVal: { fontSize: 18, fontWeight: "900" },
-  statLabel: { fontSize: 9, fontWeight: "800", letterSpacing: 1 },
+  statLabel: { fontSize: 11, fontWeight: "800", textAlign: "center" },
 
   drawerFooter: {
     paddingTop: 24,
@@ -2517,7 +2497,7 @@ const S = StyleSheet.create({
     gap: 8,
     borderRadius: 12,
   },
-  legalLinkText: { fontSize: 12, fontWeight: "800" },
+  legalLinkText: { fontSize: 12, fontWeight: "800", flexShrink: 1, textAlign: "center" },
   themeSwitch: {
     flexDirection: "row",
     alignItems: "center",
@@ -2530,9 +2510,9 @@ const S = StyleSheet.create({
     fontSize: 14,
     fontWeight: "800",
   },
-  itemTextWrap: { flex: 1, gap: 2 },
+  itemTextWrap: { flex: 1, minWidth: 0, gap: 4 },
   itemName: { fontSize: 15, fontWeight: "800" },
-  itemDesc: { fontSize: 11, fontWeight: "600", opacity: 0.7 },
+  itemDesc: { fontSize: 12, lineHeight: 18, fontWeight: "600" },
 
   modalContainer: {
     flex: 1,

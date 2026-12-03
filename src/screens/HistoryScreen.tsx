@@ -131,16 +131,16 @@ export function HistoryScreen({
   const direction = layoutDirection(rtl);
   const copyAlign = rtl ? S.rtlText : S.ltrText;
   const localDate = (timestamp: number) => {
-    if (language !== "ur") return formatDate(timestamp);
+    if (language !== "ur" && language !== "ar") return formatDate(timestamp);
     const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
     if (seconds < 10) return t("Just now");
-    if (seconds < 60) return t("{count} seconds ago", { count: seconds });
-    if (seconds < 3600) return t("{count} minutes ago", { count: Math.floor(seconds / 60) });
-    if (seconds < 86400) return t("{count} hours ago", { count: Math.floor(seconds / 3600) });
-    return t("{count} days ago", { count: Math.floor(seconds / 86400) });
+    if (seconds < 60) return count("{count} seconds ago", seconds);
+    if (seconds < 3600) return count("{count} minutes ago", Math.floor(seconds / 60));
+    if (seconds < 86400) return count("{count} hours ago", Math.floor(seconds / 3600));
+    return count("{count} days ago", Math.floor(seconds / 86400));
   };
   const routeCopy = (job: TransferJob) => {
-    if (language !== "ur") return transferRouteLabel(job);
+    if (language !== "ur" && language !== "ar") return transferRouteLabel(job);
     if (job.fromDeviceName === "This Device") return t(job.status === "completed" ? "Sent to {device}" : "To {device}", { device: "\u2068" + job.toDeviceName + "\u2069" });
     if (job.toDeviceName === "This Device") return t(job.status === "completed" ? "Received from {device}" : "From {device}", { device: "\u2068" + job.fromDeviceName + "\u2069" });
     return transferRouteLabel(job);
@@ -649,7 +649,7 @@ export function HistoryScreen({
             };
             const statusLabel = transferPhaseLabel(job);
             const progressMatch = /^(Sending|Receiving) · (\d+)%$/.exec(statusLabel);
-            const statusCopy = progressMatch ? t(`${progressMatch[1]} · {progress}%`, { progress: Number(progressMatch[2]) }) : received && job.status === "completed" ? (language === "ur" ? t("File saved") : t(statusLabel)) : t(statusLabel);
+            const statusCopy = progressMatch ? t(`${progressMatch[1]} · {progress}%`, { progress: Number(progressMatch[2]) }) : received && job.status === "completed" ? ((language === "ur" || language === "ar") ? t("File saved") : t(statusLabel)) : t(statusLabel);
             const progress = Math.min(100, Math.max(0, job.progress));
             return (
               <GlassCard padding={SPACING.md} accentBorder={active}>

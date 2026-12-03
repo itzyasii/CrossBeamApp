@@ -820,7 +820,6 @@ export const SettingsScreen = ({
           {transfersSection}
           {alertsSection}
           {profileSection}
-          {languageSection}
           {appearanceSection}
           {securitySection}
           {privacySection}

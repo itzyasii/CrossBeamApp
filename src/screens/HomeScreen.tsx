@@ -903,7 +903,7 @@ const S = StyleSheet.create({
   brandLabel: { fontSize: 15, fontWeight: "900" },
 
   actionHub: { gap: SPACING.md, marginBottom: SPACING.xl },
-  mainButtons: { flexDirection: "row", gap: SPACING.md },
+  mainButtons: { direction: "ltr", flexDirection: "row", gap: SPACING.md },
   bigBtn: {
     flex: 1,
     height: 140,
@@ -1057,6 +1057,7 @@ const S = StyleSheet.create({
   jobName: { fontSize: 14, fontWeight: "700", flex: 1 },
   jobProgress: { fontSize: 14, fontWeight: "800" },
   progressTrack: {
+    direction: "ltr",
     height: 4,
     borderRadius: 2,
     backgroundColor: "rgba(255,255,255,0.1)",

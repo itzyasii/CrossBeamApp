@@ -58,3 +58,47 @@ test("all preview locales have core translations or an explicit Spanish regional
   expect(translate("de", "Settings")).toBe("Einstellungen");
   expect(translate("zh-Hant", "Settings")).toBe("設定");
 });
+
+import { formatCount, formatMessage, selectPluralCategory } from "../catalog";
+
+describe("Hermes runtime without Intl plural rules", () => {
+  const descriptor = Object.getOwnPropertyDescriptor(Intl, "PluralRules");
+  beforeEach(() => {
+    Object.defineProperty(Intl, "PluralRules", { configurable: true, value: undefined });
+  });
+  afterEach(() => {
+    if (descriptor) Object.defineProperty(Intl, "PluralRules", descriptor);
+    else Reflect.deleteProperty(Intl, "PluralRules");
+  });
+  test("device and transfer counts do not crash in any selectable locale", () => {
+    for (const locale of LOCALE_REGISTRY) {
+      for (const value of [0, 1, 2, 3, 5, 11, 21, 22, 100]) {
+        for (const source of ["{count} files", "{count} found", "{count} saved", "{count} items ready", "{count} active transfers", "{count} sec"]) {
+          const result = formatCount(locale.id, source, value);
+          expect(result).not.toContain("{count}");
+          expect(result.length).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+  test("offline cardinal rules preserve common grammatical categories", () => {
+    expect([0, 1, 2, 3, 11, 100].map(n => selectPluralCategory("ar", n))).toEqual(["zero", "one", "two", "few", "many", "other"]);
+    expect([1, 2, 5, 11, 21, 22].map(n => selectPluralCategory("ru", n))).toEqual(["one", "few", "many", "many", "one", "few"]);
+    expect([1, 2, 5, 21, 22].map(n => selectPluralCategory("pl", n))).toEqual(["one", "few", "many", "many", "few"]);
+    expect([0, 1, 2, 20, 101].map(n => selectPluralCategory("ro", n))).toEqual(["few", "one", "few", "other", "few"]);
+    expect(formatCount("en", "{count} files", 1)).toBe("1 file");
+    expect(formatCount("ru", "{count} files", 22)).toBe("22 файла");
+  });
+});
+
+test("message formatting survives unavailable Intl.NumberFormat", () => {
+  const descriptor = Object.getOwnPropertyDescriptor(Intl, "NumberFormat");
+  try {
+    Object.defineProperty(Intl, "NumberFormat", { configurable: true, value: undefined });
+    expect(formatMessage("en", "Version {version}", { version: 12 })).toBe("Version 12");
+    expect(formatCount("en", "{count} files", 2)).toBe("2 files");
+  } finally {
+    if (descriptor) Object.defineProperty(Intl, "NumberFormat", descriptor);
+    else Reflect.deleteProperty(Intl, "NumberFormat");
+  }
+});

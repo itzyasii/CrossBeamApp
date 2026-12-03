@@ -9,6 +9,19 @@ import { nativeCrossBeam } from "@/native/crossbeamNative";
 import { DevicePairingCode } from "../QRPairingScreen";
 
 jest.mock("react-native-qrcode-svg", () => "QrCode");
+jest.mock("react-native-reanimated", () => {
+  const { View } = jest.requireActual("react-native");
+  const builder = {
+    duration: () => builder,
+    reduceMotion: () => builder,
+  };
+  return {
+    __esModule: true,
+    default: { View },
+    FadeIn: builder,
+    ReduceMotion: { System: "system" },
+  };
+});
 jest.mock("../MobileQrScanner", () => ({ MobileQrScanner: "Scanner" }));
 jest.mock("@/components/CrossBeamActivity", () => ({
   CrossBeamActivity: "Activity",

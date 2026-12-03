@@ -1,3 +1,4 @@
+import { layoutDirection, LTR_LAYOUT } from "@/i18n/rtl";
 import { useLanguage } from "@/i18n/useLanguage";
 import { Message } from "@/i18n/Message";
 import React, { useState, useEffect, useCallback, useRef } from "react";
@@ -16,7 +17,7 @@ import Animated, {
   FadeIn,
   ReduceMotion,
 } from "react-native-reanimated";
-import { ArrowLeft, EyeOff } from "lucide-react-native";
+import { ArrowLeft, ArrowRight, EyeOff } from "lucide-react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { CrossBeamWordmark } from "@/components/CrossBeamLogo";
 import { CrossBeamActivity } from "@/components/CrossBeamActivity";
@@ -70,7 +71,7 @@ export const DevicePairingCode = ({
   hidden?: boolean;
 }) => {
   const { colors } = useTheme();
-  const { t } = useLanguage();
+  const { t, rtl } = useLanguage();
   const [qrData, setQrData] = useState<string | null>(null);
   const [qrGeneration, setQrGeneration] = useState(0);
   const qrExpiresLocally = useRef(0);
@@ -135,6 +136,7 @@ export const DevicePairingCode = ({
     <PairingFrame size={frameSize} hidden={hidden}>
       <View
         style={{
+          ...LTR_LAYOUT,
           width: qrSize,
           height: qrSize,
           alignItems: "center",
@@ -210,7 +212,7 @@ export const DevicePairingCode = ({
     return (
       <SafeAreaProvider>
         <SafeAreaView
-          style={[S.container, { backgroundColor: colors.background }]}
+          style={[S.container, layoutDirection(rtl), { backgroundColor: colors.background }]}
         >
           <View style={S.mobileHeader}>
             <FocusablePressable
@@ -218,7 +220,7 @@ export const DevicePairingCode = ({
               onPress={onBack}
               style={S.mobileBack}
             >
-              <ArrowLeft size={24} color={colors.textPrimary} />
+              {rtl ? <ArrowRight size={24} color={colors.textPrimary} /> : <ArrowLeft size={24} color={colors.textPrimary} />}
             </FocusablePressable>
             <Message style={[S.mobileTitle, { color: colors.textPrimary }]} message="Receive files" />
           </View>
@@ -246,7 +248,7 @@ export const DevicePairingCode = ({
   }
 
   const content = (
-    <View style={[S.tvLayout, !onBack && S.embedded, { minHeight: Math.round(height * 0.75) }]}>
+    <View style={[S.tvLayout, layoutDirection(rtl), !onBack && S.embedded, { minHeight: Math.round(height * 0.75) }]}>
       <View style={S.tvContent}>
         {onBack && <CrossBeamWordmark width={168} />}
         <Message style={[S.tvTitle, { color: colors.textPrimary }]} message={onBack ? "Pair with this TV" : "Receive on this TV"} />
@@ -301,7 +303,7 @@ export const DevicePairingCode = ({
   );
   return (
     <View
-      style={[onBack && S.container, { backgroundColor: colors.background }]}
+      style={[onBack && S.container, layoutDirection(rtl), { backgroundColor: colors.background }]}
     >
       {content}
     </View>

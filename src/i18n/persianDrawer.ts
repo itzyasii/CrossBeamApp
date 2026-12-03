@@ -1,0 +1,27 @@
+/** Persian Drawer copy. */
+export const PERSIAN_DRAWER: Readonly<Record<string, string>> = {
+  "Nearby and saved devices": "دستگاه‌های نزدیک و ذخیره‌شده",
+  "Remembered devices": "دستگاه‌های ذخیره‌شده",
+  "Send and receive": "ارسال و دریافت فایل",
+  "Past transfers": "انتقال‌های گذشته",
+  "Preferences": "تنظیمات دلخواه",
+  "Finding devices": "در حال جست‌وجوی دستگاه‌ها",
+  "Not looking": "جست‌وجو متوقف است",
+  "Report a bug": "گزارش اشکال",
+  "Send feedback by email": "ارسال بازخورد با ایمیل",
+  "AT A GLANCE": "در یک نگاه",
+  "NEARBY": "دستگاه‌های نزدیک",
+  "SENDING": "انتقال فعال",
+  "About": "درباره برنامه",
+  "Privacy": "حریم خصوصی",
+  "Terms": "شرایط استفاده",
+  "Light Mode": "حالت روشن",
+  "Dark Mode": "حالت تیره",
+  "Version {version}": "نسخه {version}",
+  "HOME": "خانه",
+  "DEVICES": "دستگاه‌ها",
+  "HISTORY": "تاریخچه",
+  "SETTINGS": "تنظیمات",
+  "SAVED": "ذخیره‌شده",
+  "FIND": "جست‌وجو"
+};

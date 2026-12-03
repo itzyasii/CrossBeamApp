@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n/useLanguage";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   AppState,
@@ -87,6 +88,7 @@ function ScannerSession({
   isCurrent,
 }: Props & { isCurrent: () => boolean }) {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const [phase, setPhase] = useState<Phase>("checking");
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
@@ -226,11 +228,11 @@ function ScannerSession({
           <View style={styles.header}>
             <CrossBeamLogo size={32} animate={false} />
             <Text style={[styles.title, { color: colors.textPrimary }]}>
-              {phase === "confirm" ? "Confirm device" : "Scan a device"}
+              {t(phase === "confirm" ? "Confirm device" : "Scan a device")}
             </Text>
             <FocusablePressable
               accessibilityRole="button"
-              accessibilityLabel="Close scanner"
+              accessibilityLabel={t("Close scanner")}
               onPress={close}
               style={styles.close}
             >
@@ -262,12 +264,12 @@ function ScannerSession({
                     {candidate.name}
                   </Text>
                   <Text style={styles.hint}>
-                    {platformLabels[candidate.platform]} · Local network
+                    {t(platformLabels[candidate.platform])} · {t("Local network")}
                   </Text>
                 </View>
               )}
               <View accessibilityLiveRegion="polite">
-                <MotionView key={message}>
+                <MotionView key={t(message)}>
                   <Text
                     style={[
                       styles.message,
@@ -280,27 +282,27 @@ function ScannerSession({
               </View>
               {phase === "preview" && ready && (
                 <Text style={styles.hint}>
-                  Connect both devices to the same local network.
+                  {t("Use the same local network on both devices.")}
                 </Text>
               )}
               {phase === "confirm" && (
                 <View style={styles.confirmActions}>
                   <FocusablePressable
                     accessibilityRole="button"
-                    accessibilityLabel="Cancel QR send"
+                    accessibilityLabel={t("Cancel QR send")}
                     style={styles.cancel}
                     onPress={close}
                   >
-                    <Text style={styles.cancelText}>Cancel</Text>
+                    <Text style={styles.cancelText}>{t("Cancel")}</Text>
                   </FocusablePressable>
                   <FocusablePressable
                     accessibilityRole="button"
-                    accessibilityLabel="Confirm QR send"
+                    accessibilityLabel={t("Confirm QR send")}
                     style={styles.action}
                     onPress={() => void confirm()}
                   >
                     <Text style={styles.actionText}>
-                      {fileCount ? "Send" : "Choose files"}
+                      {t(fileCount ? "Send" : "Choose files")}
                     </Text>
                   </FocusablePressable>
                 </View>
@@ -323,11 +325,11 @@ function ScannerSession({
                   }}
                 >
                   <Text style={styles.actionText}>
-                    {phase === "settings"
+                    {t(phase === "settings"
                       ? "Open settings"
                       : phase === "permission"
                         ? "Allow camera"
-                        : "Try again"}
+                        : "Try again")}
                   </Text>
                 </FocusablePressable>
               )}

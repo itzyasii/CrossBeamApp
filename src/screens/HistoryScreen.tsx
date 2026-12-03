@@ -13,6 +13,7 @@ import {
   AppState,
   Linking,
   FlatList,
+  I18nManager,
   Platform,
   RefreshControl,
   ScrollView,
@@ -130,6 +131,9 @@ export function HistoryScreen({
   const { t, count, rtl, language } = useLanguage();
   const direction = layoutDirection(rtl);
   const copyAlign = rtl ? S.rtlText : S.ltrText;
+  // Keep device names physically right-aligned regardless of their script.
+  // Android resolves relative text gravity against the native OS direction.
+  const routeAlign = { ...copyAlign, direction: "ltr" as const, textAlign: rtl !== I18nManager.isRTL ? "right" as const : "left" as const };
   const localDate = (timestamp: number) => {
     if (language !== "ur" && language !== "ar") return formatDate(timestamp);
     const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
@@ -682,7 +686,7 @@ export function HistoryScreen({
                       {fileName}
                     </Text>
                     <Text
-                      style={[S.route, copyAlign, { color: colors.textSecondary }]}
+                      style={[S.route, routeAlign, { color: colors.textSecondary }]}
                       numberOfLines={1}
                     >
                       {routeCopy(job)}
@@ -910,7 +914,7 @@ const S = StyleSheet.create({
   },
   itemCopy: { flex: 1, minWidth: 0, gap: SPACING.xs },
   name: { fontSize: tvSize(FONT_SIZE.base, 20), fontWeight: "800" },
-  route: { fontSize: tvSize(FONT_SIZE.sm, 18) },
+  route: { alignSelf: "stretch", fontSize: tvSize(FONT_SIZE.sm, 18) },
   metadata: {
     flexDirection: "row",
     flexWrap: "wrap",

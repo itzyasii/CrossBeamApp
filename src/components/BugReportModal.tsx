@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n/useLanguage";
 import { Message } from "@/i18n/Message";
 import React, { useState } from "react";
 import { Alert, Linking, Platform, StyleSheet, Text, View } from "react-native";
@@ -57,6 +58,7 @@ export function BugReportModal({
   inline?: boolean;
 }) {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const [selected, setSelected] = useState<ReportType | null>(null);
   const [opening, setOpening] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -90,9 +92,9 @@ export function BugReportModal({
       await Clipboard.setStringAsync(
         `To: ${BUG_REPORT_EMAIL}\nSubject: ${report.subject}\n\n${report.body}`,
       );
-      Alert.alert("Report copied", "Paste it into your email app to send.");
+      Alert.alert(t("Report copied"), t("Paste it into your email app to send."));
     } catch {
-      Alert.alert("Couldn't copy report", `Email ${BUG_REPORT_EMAIL} instead.`);
+      Alert.alert(t("Couldn't copy report"), t("Email {email} instead.", { email: BUG_REPORT_EMAIL }));
     }
   };
 
@@ -101,7 +103,7 @@ export function BugReportModal({
       visible={visible}
       inline={inline}
       onClose={close}
-      title="Report a bug"
+      title={t("Report a bug")}
       icon={Bug}
       subtitle={`CrossBeam ${version}`}
       preferCloseFocus={false}
@@ -158,7 +160,7 @@ export function BugReportModal({
       {report && (
         <>
           <Text selectable style={{ color: colors.textSecondary }}>
-            Subject: {report.subject}
+            {t("Subject")}: {report.subject}
           </Text>
           {Platform.isTV && (
             <View style={S.qrRow}>
@@ -173,20 +175,18 @@ export function BugReportModal({
       {failed && (
         <View style={{ gap: 8 }}>
           <Text style={{ color: colors.textPrimary }}>
-            No email app could be opened. Copy the report and send it to{" "}
-            {BUG_REPORT_EMAIL}.
+            {t("No email app could be opened. Copy the report and send it to {email}.", { email: BUG_REPORT_EMAIL })}
           </Text>
           <FocusablePressable
             onPress={copyReport}
             style={[S.option, { borderColor: colors.borderStrong }]}
           >
-            <Text style={{ color: colors.textPrimary }}>Copy report</Text>
+            <Text style={{ color: colors.textPrimary }}>{t("Copy report")}</Text>
           </FocusablePressable>
         </View>
       )}
       <Text style={{ color: colors.textMuted, fontSize: 12 }}>
-        Only app version, build and platform details are prefilled. You review
-        and send the email yourself.
+        {t("Only app version, build and platform details are prefilled. You review and send the email yourself.")}
       </Text>
     </AppModal>
   );

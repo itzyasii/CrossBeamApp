@@ -1,10 +1,10 @@
 import { LOCALE_REGISTRY } from "./registry";
 import { DICTIONARIES } from "./dictionaries";
+import { EXPANSION } from "./expansion";
 
-type AvailableLocale = Extract<typeof LOCALE_REGISTRY[number], { status: "available" }>;
-export type Language = AvailableLocale["id"];
+export type Language = typeof LOCALE_REGISTRY[number]["id"];
 export type LanguagePreference = Language | "system";
-const available = LOCALE_REGISTRY.filter((item): item is AvailableLocale => item.status === "available");
+const available = LOCALE_REGISTRY;
 export const LANGUAGES = [
   { id: "system", name: "System language", englishName: "System language" } as const,
   ...available,
@@ -12,18 +12,24 @@ export const LANGUAGES = [
 
 export function resolveLanguage(locale: string): Language {
   const normalized = locale.replace(/_/g, "-").toLowerCase();
-  const base = normalized.split("-")[0];
-  if (base === "pt") return "pt-BR";
-  if (base === "zh" && !/hant|-(tw|hk|mo)(-|$)/.test(normalized)) return "zh-Hans";
-  if (base === "ur" || base === "hi" || base === "ar" || base === "es") return base;
-  return "en";
+  const parts = normalized.split("-");
+  const base = parts[0];
+  if (base === "pt") return parts.includes("pt") && parts.slice(1).includes("pt") ? "pt-PT" : "pt-BR";
+  if (base === "zh") return /hant|-(tw|hk|mo)(-|$)/.test(normalized) ? "zh-Hant" : "zh-Hans";
+  if (base === "pa") return parts.includes("arab") || parts.includes("pk") ? "pa-Arab" : "pa-Guru";
+  if (base === "es") return normalized === "es" ? "es" : parts.includes("es") && parts.slice(1).includes("es") ? "es-ES" : "es-419";
+  if (base === "tl") return "fil";
+  if (base === "in") return "id";
+  return available.find(item => item.id.toLowerCase() === normalized)?.id
+    ?? available.find(item => item.id === base)?.id
+    ?? "en";
 }
 export function normalizePreference(value: unknown): LanguagePreference {
   return LANGUAGES.some(item => item.id === value) ? value as LanguagePreference : "system";
 }
 export function translate(language: Language, source: string): string {
   if (language === "en") return source;
-  const dictionary = DICTIONARIES[language];
+  const dictionary = EXPANSION[language] ?? DICTIONARIES[language] ?? (language === "es-ES" || language === "es-419" ? DICTIONARIES.es : undefined);
   if (!dictionary) return source;
   const lookup = (key: string) => Object.prototype.hasOwnProperty.call(dictionary, key) ? dictionary[key] : undefined;
   const alternate = source === source.toUpperCase() ? source.charAt(0) + source.slice(1).toLowerCase() : source;

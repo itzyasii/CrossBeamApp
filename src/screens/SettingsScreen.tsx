@@ -113,7 +113,7 @@ export const SettingsScreen = ({
 }) => {
   const { colors, themePreference } = useTheme();
   const alwaysReady = useAlwaysReady();
-  const { t, count } = useLanguage();
+  const { t, count, rtl } = useLanguage();
   const {
     setThemePreference,
     tvKeepAwake,
@@ -868,7 +868,7 @@ export const SettingsScreen = ({
       </Text>);
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={[S.content, Platform.isTV && S.tvContent]}>
+    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ direction: rtl ? "rtl" : "ltr" }} contentContainerStyle={[S.content, Platform.isTV && S.tvContent]}>
       {headerSection}
       {identitySummarySection}
       {Platform.isTV ? (
@@ -934,7 +934,7 @@ const S = StyleSheet.create({
     fontSize: tvSize(FONT_SIZE.xs, 15),
     fontWeight: "900",
     letterSpacing: 1.5,
-    marginLeft: 4,
+    marginStart: 4,
   },
   settingRow: {
     minHeight: tvSize(76, 88),
@@ -957,7 +957,7 @@ const S = StyleSheet.create({
     lineHeight: tvSize(18, 26),
     fontWeight: "500",
   },
-  divider: { height: StyleSheet.hairlineWidth, marginLeft: 68 },
+  divider: { height: StyleSheet.hairlineWidth, marginStart: 68 },
   dataRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   clearButton: {
     borderWidth: 1,
@@ -1037,7 +1037,7 @@ const S = StyleSheet.create({
   footerValue: {
     fontSize: tvSize(FONT_SIZE.sm, 18),
     fontWeight: "800",
-    textAlign: "right",
+    textAlign: "auto",
   },
 
   appearanceRow: {

@@ -373,7 +373,7 @@ export function NearbyDevicesSection({
   discoveryError = null,
 }: NearbyDevicesProps) {
   const { colors } = useTheme();
-  const { t } = useLanguage();
+  const { t, count } = useLanguage();
   const { reduceMotion } = useMotion();
   const phase = isRefreshing
     ? "searching"
@@ -412,7 +412,7 @@ export function NearbyDevicesSection({
               {t("Nearby")}
             </Text>
             <Text style={[S.compactCount, { color: colors.textMuted }]}>
-              {t("{count} found", { count: devices.length })}
+              {count("{count} found", devices.length)}
             </Text>
           </View>
           <View
@@ -591,7 +591,7 @@ export function NearbyDevicesSection({
         <View style={S.list}>
           {!compact && (
             <Text style={[S.listHeader, { color: colors.textMuted }]}>
-              {t("{count} found", { count: devices.length })}
+              {count("{count} found", devices.length)}
             </Text>
           )}
           {devices.map((device, index) =>

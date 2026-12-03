@@ -290,6 +290,15 @@ export const SettingsScreen = ({
               disabled={!alwaysReady.enabled || alwaysReady.busy}
               onValueChange={(value) => void alwaysReady.changeBoot(value)}
             />
+            <View style={[S.divider, { backgroundColor: colors.border }]} />
+            <SettingRow
+              icon={Monitor}
+              title="Floating approval requests"
+              description={alwaysReady.overlay.enabled && !alwaysReady.overlay.granted ? "Permission not granted. Toggle off and on to open Android settings again." : "Optional: show remote-controlled incoming requests over other TV apps."}
+              value={alwaysReady.enabled && alwaysReady.overlay.enabled}
+              disabled={!alwaysReady.enabled || alwaysReady.busy}
+              onValueChange={(value) => void alwaysReady.changeOverlay(value)}
+            />
           </GlassCard>
         </View>
       )}

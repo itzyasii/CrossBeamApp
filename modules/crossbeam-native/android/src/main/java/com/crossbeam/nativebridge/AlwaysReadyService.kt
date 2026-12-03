@@ -73,6 +73,7 @@ class AlwaysReadyService : Service() {
 
     override fun onDestroy() {
         running = false
+        TvApprovalOverlay.dismiss()
         handler.removeCallbacks(refresh)
         if (watching) runCatching { (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(networkCallback) }
         watching = false

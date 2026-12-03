@@ -156,6 +156,8 @@ export type CrossBeamNativeModule = {
     running: boolean;
     startOnBoot?: boolean;
   }>;
+  getTvApprovalOverlay?(): Promise<{ enabled: boolean; granted: boolean }>;
+  setTvApprovalOverlay?(enabled: boolean): Promise<void>;
   setAlwaysReadyBoot?(enabled: boolean): Promise<void>;
   setAlwaysReady?(enabled: boolean, databasePath: string): Promise<boolean>;
   startDiscovery(): Promise<void>;

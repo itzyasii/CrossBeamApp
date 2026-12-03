@@ -6,7 +6,6 @@ const {
 } = require("expo/config-plugins");
 
 const REMOVE_PERMISSIONS = new Set([
-  "android.permission.SYSTEM_ALERT_WINDOW",
   "android.permission.READ_MEDIA_AUDIO",
   "android.permission.READ_MEDIA_IMAGES",
   "android.permission.READ_MEDIA_VIDEO",

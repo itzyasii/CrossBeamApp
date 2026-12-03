@@ -29,6 +29,7 @@ export function useAlwaysReady() {
     running: boolean;
     startOnBoot?: boolean;
   }>({ enabled: false, running: false });
+  const [overlay, setOverlay] = useState({ enabled: false, granted: false });
   const [busy, setBusy] = useState(false);
   const changing = useRef(false);
   useEffect(() => {
@@ -41,9 +42,11 @@ export function useAlwaysReady() {
           if (mounted) setStatus(value);
         })
         .catch(() => {});
+    const refreshOverlay = () => void nativeCrossBeam.getTvApprovalOverlay().then((value) => { if (mounted) setOverlay(value); }).catch(() => {});
     refresh();
+    refreshOverlay();
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") refresh();
+      if (state === "active") { refresh(); refreshOverlay(); }
     });
     const timer = setInterval(() => {
       if (AppState.currentState === "active") refresh();
@@ -88,5 +91,13 @@ export function useAlwaysReady() {
       setBusy(false);
     }
   };
-  return { ...status, busy, change, changeBoot };
+  const changeOverlay = async (enabled: boolean) => {
+    try {
+      await nativeCrossBeam.setTvApprovalOverlay(enabled);
+      setOverlay(await nativeCrossBeam.getTvApprovalOverlay());
+    } catch (error) {
+      Alert.alert("TV overlay unavailable", error instanceof Error ? error.message : "Use standard notifications instead.");
+    }
+  };
+  return { ...status, overlay, busy, change, changeBoot, changeOverlay };
 }

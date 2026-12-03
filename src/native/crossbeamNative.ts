@@ -109,6 +109,13 @@ export const nativeCrossBeam = {
     );
   },
 
+  async getTvApprovalOverlay(): Promise<{ enabled: boolean; granted: boolean }> {
+    return (await CrossBeamNative?.getTvApprovalOverlay?.()) ?? { enabled: false, granted: false };
+  },
+  async setTvApprovalOverlay(enabled: boolean): Promise<void> {
+    if (!CrossBeamNative?.setTvApprovalOverlay) throw new Error("Requires an updated Android APK.");
+    await CrossBeamNative.setTvApprovalOverlay(enabled);
+  },
   async setAlwaysReadyBoot(enabled: boolean): Promise<void> {
     if (!CrossBeamNative?.setAlwaysReadyBoot)
       throw new Error("Boot startup requires the updated Android build.");

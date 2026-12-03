@@ -121,10 +121,14 @@ class CrossBeamNativeModule : Module() {
       if (shareInbox.enqueue(intent)) this@CrossBeamNativeModule.sendEvent("onAndroidShareReceived", emptyMap<String, Any>())
     }
 
-    OnActivityEntersBackground { tvForeground = false }
+    OnActivityEntersBackground {
+      tvForeground = false
+      runtimeContext()?.let { TvApprovalOverlay.refresh(it) }
+    }
 
     OnActivityEntersForeground {
       tvForeground = true
+      TvApprovalOverlay.dismiss()
       val intent = appContext.currentActivity?.intent
       if (intent != null && shareInbox.enqueue(intent)) {
         this@CrossBeamNativeModule.sendEvent("onAndroidShareReceived", emptyMap<String, Any>())
@@ -221,6 +225,26 @@ class CrossBeamNativeModule : Module() {
       mapOf("enabled" to (isAndroidTv(context) && AlwaysReadyService.enabled(context)), "running" to AlwaysReadyService.running, "startOnBoot" to AlwaysReadyService.prefs(context).getBoolean("startOnBoot", false))
     }
 
+    AsyncFunction("getTvApprovalOverlay") {
+      val context = runtimeContext() ?: throw IllegalStateException("App context unavailable")
+      mapOf("enabled" to AlwaysReadyService.prefs(context).getBoolean("approvalOverlay", false), "granted" to TvApprovalOverlay.allowed(context))
+    }
+
+    AsyncFunction("setTvApprovalOverlay") { enabled: Boolean ->
+      val context = runtimeContext() ?: throw IllegalStateException("App context unavailable")
+      require(isAndroidTv(context)) { "TV only" }
+      check(AlwaysReadyService.prefs(context).edit().putBoolean("approvalOverlay", enabled).commit())
+      if (enabled && !TvApprovalOverlay.allowed(context)) {
+        val intent = Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { context.startActivity(intent) }
+        catch (error: Exception) {
+          AlwaysReadyService.prefs(context).edit().putBoolean("approvalOverlay", false).apply()
+          throw IllegalStateException("Display over other apps is not available on this TV", error)
+        }
+      } else if (!enabled) TvApprovalOverlay.dismiss()
+      Unit
+    }
+
     AsyncFunction("setAlwaysReadyBoot") { enabled: Boolean ->
       val context = runtimeContext() ?: throw IllegalStateException("App context unavailable")
       require(isAndroidTv(context) && (!enabled || AlwaysReadyService.enabled(context))) { "Enable Always Ready first" }
@@ -246,7 +270,7 @@ class CrossBeamNativeModule : Module() {
         try { ContextCompat.startForegroundService(context, Intent(context, AlwaysReadyService::class.java)) }
         catch (error: Exception) { prefs.edit().putBoolean("enabled", false).commit(); throw error }
       } else {
-        prefs.edit().putBoolean("enabled", false).putBoolean("startOnBoot", false).remove("databasePath").commit()
+        prefs.edit().putBoolean("enabled", false).putBoolean("startOnBoot", false).putBoolean("approvalOverlay", false).remove("databasePath").commit()
         context.stopService(Intent(context, AlwaysReadyService::class.java))
       }
       true

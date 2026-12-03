@@ -111,6 +111,7 @@ internal object CrossBeamEngine {
     eventSink = null
     eventOwner = null
     tvForeground = false
+    runtimeContext()?.let { TvApprovalOverlay.refresh(it) }
     if (!AlwaysReadyService.running) shutdown()
   }
 
@@ -2199,8 +2200,10 @@ internal object CrossBeamEngine {
                   transferId, peerId, pendingFiles.map { it.name }, batchTotal,
                   verifiedKey, fingerprint, verifiedName, verifiedPlatform
                 )
-                if (ready && !tvForeground) runCatching {
-                  postIncomingNotification(transferId, "Incoming CrossBeam transfer", "${verifiedName ?: resolvePeerDisplayName(peerId)} · ${pendingFiles.size} file(s)")
+                if (ready && !tvForeground) {
+                  runCatching { postIncomingNotification(transferId, "Incoming CrossBeam transfer", "${verifiedName ?: resolvePeerDisplayName(peerId)} · ${pendingFiles.size} file(s)") }
+                    .onFailure { Log.w("CrossBeamNative", "Could not post incoming approval", it) }
+                  TvApprovalOverlay.refresh(context)
                 }
               }
               client.soTimeout = 250
@@ -2216,6 +2219,7 @@ internal object CrossBeamEngine {
             } finally {
               pendingRequestDetails.remove(transferId)
               pendingIncomingApprovals.remove(transferId, decision)
+              TvApprovalOverlay.refresh(context)
               NotificationManagerCompat.from(context).cancel(transferId, 2)
             }
             if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()

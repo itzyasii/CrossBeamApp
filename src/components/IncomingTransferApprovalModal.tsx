@@ -4,6 +4,7 @@ import { Message } from "@/i18n/Message";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Modal,
+  I18nManager,
   Platform,
   ScrollView,
   StyleSheet,
@@ -44,6 +45,9 @@ export function IncomingTransferApprovalModal({
   const { colors } = useTheme();
   const { t, count, rtl } = useLanguage();
   const { reduceMotion } = useMotion();
+  const physicalAlign = rtl !== I18nManager.isRTL ? "right" : "left";
+  const nameAlign = { direction: "ltr" as const, textAlign: physicalAlign as "right" | "left", writingDirection: "auto" as const };
+  const copyAlign = { ...nameAlign, writingDirection: rtl ? "rtl" as const : "ltr" as const };
 
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -137,13 +141,13 @@ export function IncomingTransferApprovalModal({
             </View>
             <View style={S.senderCopy}>
               <Text
-                style={[S.senderName, { color: colors.textPrimary }]}
+                style={[S.senderName, nameAlign, { color: colors.textPrimary }]}
                 numberOfLines={1}
               >
                 {approval.fromDevice.name}
               </Text>
-              <Text style={[S.senderMeta, { color: colors.textSecondary }]}>
-                {fileLabel} · {formatBytes(approval.sizeBytes)}
+              <Text style={[S.senderMeta, copyAlign, { color: colors.textSecondary }]}>
+                {rtl ? `\u2068${fileLabel}\u2069 · \u2068${formatBytes(approval.sizeBytes)}\u2069` : `${fileLabel} · ${formatBytes(approval.sizeBytes)}`}
               </Text>
             </View>
           </View>
@@ -153,7 +157,7 @@ export function IncomingTransferApprovalModal({
               {approval.fileNames.map((fileName, index) => (
                 <Text
                   key={`${index}-${fileName}`}
-                  style={[S.fileItem, { color: colors.textMuted }]}
+                  style={[S.fileItem, nameAlign, { color: colors.textMuted }]}
                   numberOfLines={1}
                 >
                   • {fileName}
@@ -163,9 +167,7 @@ export function IncomingTransferApprovalModal({
           )}
 
           {approval.storageOk === true && (
-            <Text style={[S.warningText, { color: colors.success }]}>
-              {t("Enough space available")}
-            </Text>
+            <Message style={[S.warningText, { color: colors.success }]} message="Enough space available" />
           )}
           {approval.storageOk === false && (
             <View
@@ -177,9 +179,7 @@ export function IncomingTransferApprovalModal({
                 },
               ]}
             >
-              <Text style={[S.warningText, { color: colors.warning }]}>
-                {t("You may not have enough space for these files.")}
-              </Text>
+              <Message style={[S.warningText, { color: colors.warning }]} message="You may not have enough space for these files." />
             </View>
           )}
 
@@ -290,9 +290,9 @@ const S = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  headerCopy: { flex: 1, gap: 4 },
+  headerCopy: { flex: 1, minWidth: 0, gap: 4 },
   title: { fontSize: tvSize(FONT_SIZE.lg, 24), fontWeight: "900" },
-  subtitle: { fontSize: tvSize(FONT_SIZE.sm, 18), lineHeight: tvSize(20, 26) },
+  subtitle: { fontSize: tvSize(FONT_SIZE.sm, 18), lineHeight: tvSize(24, 29) },
   closeBtn: {
     width: 36,
     height: 36,
@@ -315,8 +315,8 @@ const S = StyleSheet.create({
     justifyContent: "center",
   },
   senderCopy: { flex: 1, minWidth: 0 },
-  senderName: { fontSize: tvSize(FONT_SIZE.base, 20), fontWeight: "800" },
-  senderMeta: { fontSize: tvSize(FONT_SIZE.sm, 18), marginTop: 3 },
+  senderName: { alignSelf: "stretch", fontSize: tvSize(FONT_SIZE.base, 20), fontWeight: "800" },
+  senderMeta: { alignSelf: "stretch", lineHeight: tvSize(24, 29), fontSize: tvSize(FONT_SIZE.sm, 18), marginTop: 3 },
   fileList: { maxHeight: tvSize(96, 72) },
   fileItem: { fontSize: tvSize(FONT_SIZE.sm, 18), lineHeight: tvSize(20, 26) },
   warningBox: {
@@ -324,10 +324,12 @@ const S = StyleSheet.create({
     borderRadius: RADIUS.sm,
     padding: SPACING.sm,
   },
-  warningText: { fontSize: tvSize(FONT_SIZE.sm, 18), fontWeight: "700" },
+  warningText: { alignSelf: "stretch", lineHeight: tvSize(24, 29), fontSize: tvSize(FONT_SIZE.sm, 18), fontWeight: "700" },
   actions: { gap: SPACING.sm },
   primaryBtn: {
     minHeight: tvSize(48, 54),
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     borderWidth: 3,
     borderColor: "transparent",
     flexDirection: "row",
@@ -338,11 +340,16 @@ const S = StyleSheet.create({
   },
   primaryBtnText: {
     color: "#FFFFFF",
+    textAlign: "center",
+    flexShrink: 1,
+    lineHeight: tvSize(24, 30),
     fontSize: tvSize(FONT_SIZE.base, 20),
     fontWeight: "900",
   },
   secondaryBtn: {
     minHeight: tvSize(46, 54),
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     borderWidth: 2,
     borderRadius: RADIUS.md,
     flexDirection: "row",
@@ -350,5 +357,5 @@ const S = StyleSheet.create({
     justifyContent: "center",
     gap: SPACING.xs,
   },
-  secondaryBtnText: { fontSize: tvSize(FONT_SIZE.sm, 18), fontWeight: "800" },
+  secondaryBtnText: { textAlign: "center", flexShrink: 1, lineHeight: tvSize(24, 30), fontSize: tvSize(FONT_SIZE.sm, 18), fontWeight: "800" },
 });

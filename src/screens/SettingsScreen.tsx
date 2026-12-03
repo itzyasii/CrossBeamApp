@@ -134,7 +134,6 @@ export const SettingsScreen = ({
   } = useAppStore();
   const { authenticate, isAuthenticating } = useBiometrics();
   const [diagnostics, setDiagnostics] = useState<DiagnosticsReport | null>(
-  const [languageListTouchActive, setLanguageListTouchActive] = useState(false);
     null,
   );
   const [showDiagnostics, setShowDiagnostics] = useState(
@@ -145,6 +144,7 @@ export const SettingsScreen = ({
   const [profileVisibleDraft, setProfileVisibleDraft] =
     useState(profileVisible);
   const [savingProfile, setSavingProfile] = useState(false);
+  const [languageListTouchActive, setLanguageListTouchActive] = useState(false);
 
   useEffect(() => {
     setProfileNameDraft(profileName);

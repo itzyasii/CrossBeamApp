@@ -48,10 +48,12 @@ export function BugReportModal({
   visible,
   onClose,
   fallbackVersion,
+  inline = false,
 }: {
   visible: boolean;
   onClose: () => void;
   fallbackVersion: string;
+  inline?: boolean;
 }) {
   const { colors } = useTheme();
   const [selected, setSelected] = useState<ReportType | null>(null);
@@ -96,6 +98,7 @@ export function BugReportModal({
   return (
     <AppModal
       visible={visible}
+      inline={inline}
       onClose={close}
       title="Report a bug"
       icon={Bug}
@@ -148,7 +151,7 @@ export function BugReportModal({
             <Text
               style={{
                 color: colors.textPrimary,
-                fontSize: 15,
+                fontSize: Platform.isTV ? 18 : 15,
                 fontWeight: "600",
               }}
             >
@@ -165,7 +168,7 @@ export function BugReportModal({
           {Platform.isTV && (
             <View style={S.qrRow}>
               <View style={S.qr}>
-                <QRCode value={report.url} size={148} />
+                <QRCode value={report.url} size={Platform.isTV ? 220 : 148} />
               </View>
               <Text style={{ flex: 1, color: colors.textSecondary }}>
                 Scan with your phone to open a prepared email.
@@ -200,7 +203,7 @@ const S = StyleSheet.create({
   options: { gap: 8 },
   tvOptions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   option: {
-    minHeight: 46,
+    minHeight: Platform.isTV ? 54 : 46,
     borderWidth: 3,
     borderRadius: 12,
     justifyContent: "center",

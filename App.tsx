@@ -119,7 +119,7 @@ import { getDefaultDeviceName } from "@/utils/platform";
 import { isActiveTransfer } from "@/utils/transferProgress";
 import { transferPhaseLabel } from "@/utils/transferCopy";
 
-type Tab = "home" | "discover" | "devices" | "history" | "settings";
+type Tab = "home" | "discover" | "devices" | "history" | "settings" | "report" | "about";
 type TabConfig = { id: Tab; icon: any; label: string; desc: string };
 
 const ANDROID_NAVIGATION = Platform.OS === "android";
@@ -148,7 +148,7 @@ const NAVIGATION_ITEMS: TabConfig[] = [
   },
 ];
 const TABS = ANDROID_NAVIGATION
-  ? NAVIGATION_ITEMS.filter(({ id }) => id !== "discover" && (Platform.isTV || id !== "settings"))
+  ? [...NAVIGATION_ITEMS.filter(({ id }) => id !== "discover" && (Platform.isTV || id !== "settings")), ...(Platform.isTV ? [{ id: "report" as const, icon: Bug, label: "Report a bug", desc: "Feedback" }, { id: "about" as const, icon: Info, label: "About", desc: "About CrossBeam" }] : [])]
   : NAVIGATION_ITEMS;
 const DRAWER_ITEMS = ANDROID_NAVIGATION
   ? NAVIGATION_ITEMS.filter(({ id }) => id !== "discover")
@@ -1318,8 +1318,10 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                   }}
                 />
                 <FocusablePressable
-                  onPress={() => setShowBugReport(true)}
-                  style={S.tvRailItem}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: TABS[tabIndex]?.id === "report" }}
+                  onPress={() => goToTab(TABS.findIndex((tab) => tab.id === "report"))}
+                  style={[S.tvRailItem, TABS[tabIndex]?.id === "report" && { backgroundColor: colors.accentHighlight }]}
                 >
                   <Bug size={23} color={colors.textSecondary} />
                   <Text
@@ -1330,10 +1332,10 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                 </FocusablePressable>
                 <FocusablePressable
                   accessibilityLabel="About CrossBeam"
-                  onPress={() =>
-                    setDocumentModal({ kind: "about", visible: true })
-                  }
-                  style={S.tvRailItem}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: TABS[tabIndex]?.id === "about" }}
+                  onPress={() => goToTab(TABS.findIndex((tab) => tab.id === "about"))}
+                  style={[S.tvRailItem, TABS[tabIndex]?.id === "about" && { backgroundColor: colors.accentHighlight }]}
                 >
                   <Info size={23} color={colors.textSecondary} />
                   <Text
@@ -1524,6 +1526,12 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                           onSendReceivedFiles={selectReceivedFiles}
                         />
                       </React.Suspense>
+                    )}
+                    {Platform.isTV && t.id === "report" && (
+                      <BugReportModal inline visible onClose={() => goToTab(HOME_TAB_INDEX)} fallbackVersion={appConfig.expo.version} />
+                    )}
+                    {Platform.isTV && t.id === "about" && (
+                      <LegalDocumentModal inline visible kind="about" sections={DOCUMENT_SECTIONS.about} version={DISPLAY_VERSION} onClose={() => goToTab(HOME_TAB_INDEX)} />
                     )}
                     {t.id === "settings" && (
                       <React.Suspense

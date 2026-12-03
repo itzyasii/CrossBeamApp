@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { FileText, Info, ShieldCheck } from "lucide-react-native";
 import { LegalSection, LEGAL_LAST_UPDATED } from "@/constants/legal";
 import { useTheme } from "@/hooks/useTheme";
@@ -19,6 +19,7 @@ type Props = {
   sections: LegalSection[];
   version: string;
   onClose: () => void;
+  inline?: boolean;
 };
 
 export const LegalDocumentModal = ({
@@ -27,6 +28,7 @@ export const LegalDocumentModal = ({
   sections,
   version,
   onClose,
+  inline = false,
 }: Props) => {
   const { colors } = useTheme();
   const { title, Icon } = DOCUMENT_HEADERS[kind];
@@ -34,6 +36,7 @@ export const LegalDocumentModal = ({
   return (
     <AppModal
       visible={visible}
+      inline={inline}
       onClose={onClose}
       title={title}
       icon={Icon}
@@ -60,6 +63,6 @@ export const LegalDocumentModal = ({
 
 const S = StyleSheet.create({
   section: { gap: 7 },
-  sectionTitle: { fontSize: 15, fontWeight: "900", letterSpacing: 0.4 },
-  body: { fontSize: 14, lineHeight: 22, fontWeight: "500" },
+  sectionTitle: { fontSize: Platform.isTV ? 23 : 15, fontWeight: "900", letterSpacing: 0.4 },
+  body: { fontSize: Platform.isTV ? 20 : 14, lineHeight: Platform.isTV ? 29 : 22, fontWeight: "500" },
 });

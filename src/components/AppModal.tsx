@@ -24,6 +24,7 @@ type Props = {
   footer?: React.ReactNode;
   contentKey?: string;
   preferCloseFocus?: boolean;
+  inline?: boolean;
 };
 
 /** Shared presentation for informational and form dialogs. */
@@ -37,6 +38,7 @@ export function AppModal({
   footer,
   contentKey,
   preferCloseFocus = true,
+  inline = false,
 }: Props) {
   const { colors } = useTheme();
   const { reduceMotion } = useMotion();
@@ -44,6 +46,7 @@ export function AppModal({
   const [mounted, setMounted] = useState(visible);
   const progress = useRef(new Animated.Value(0)).current;
   useEffect(() => {
+    if (inline) return;
     if (visible) setMounted(true);
     if (reduceMotion) {
       progress.setValue(visible ? 1 : 0);
@@ -60,7 +63,26 @@ export function AppModal({
       if (finished && !visible) setMounted(false);
     });
     return () => animation.stop();
-  }, [visible, reduceMotion, progress]);
+  }, [visible, reduceMotion, progress, inline]);
+
+  if (inline) {
+    if (!visible) return null;
+    return (
+      <View style={S.inline}>
+        <View style={S.header}>
+          <Icon size={30} color={colors.accentLight} />
+          <View style={S.headerText}>
+            <Text accessibilityRole="header" style={[S.title, { color: colors.textPrimary }]}>{title}</Text>
+            {subtitle != null && <Text style={[S.subtitle, { color: colors.textSecondary }]}>{subtitle}</Text>}
+          </View>
+        </View>
+        <ScrollView key={contentKey} style={{ flex: 1 }} contentContainerStyle={S.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>
+          {children}
+        </ScrollView>
+        {footer != null && <View style={S.footer}>{footer}</View>}
+      </View>
+    );
+  }
 
   return (
     <Modal
@@ -143,6 +165,7 @@ export function AppModal({
 import { tvSize } from "@/theme/tv";
 
 const S = StyleSheet.create({
+  inline: { flex: 1, minHeight: 0, gap: 16, paddingHorizontal: 8, paddingBottom: 12 },
   scrim: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)" },
   overlay: {
     flex: 1,

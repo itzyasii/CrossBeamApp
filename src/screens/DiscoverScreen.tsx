@@ -109,7 +109,6 @@ const PlatformIcon = ({
 
 const PulseDot = ({ active }: { active: boolean }) => {
   const { colors } = useTheme();
-  const { t } = useLanguage();
   const { reduceMotion } = useMotion();
   const s = useRef(new Animated.Value(1)).current;
 

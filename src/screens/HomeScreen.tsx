@@ -128,7 +128,7 @@ export function HomeScreen({
   preferTVHistoryControl,
 }: Props) {
   const { colors, isDark } = useTheme();
-  const { t } = useLanguage();
+  const { t, count } = useLanguage();
   const alwaysReady = useAlwaysReady();
   const { reduceMotion } = useMotion();
   const tvReceiptTimeout = useAppStore((state) => state.tvReceiptTimeout);
@@ -345,7 +345,7 @@ export function HomeScreen({
         >
           <GlassCard style={S.tvStatusCard} accentBorder>
             <Text style={[S.tvStatusTitle, { color: colors.textPrimary }]}>
-              Recently received on {receiverDeviceName}
+              {t("Recently received on {device}", { device: receiverDeviceName })}
             </Text>
             {recentReceived.flatMap((job) =>
               (job.fileResults ?? [])
@@ -369,7 +369,7 @@ export function HomeScreen({
                       {file.name}
                     </Text>
                     <FocusablePressable
-                      accessibilityLabel={`Open ${file.name}`}
+                      accessibilityLabel={t("Open {filename}", { filename: file.name })}
                       onPress={() =>
                         openRecentFile(file.savedUri!, file.mimeType)
                       }
@@ -387,7 +387,7 @@ export function HomeScreen({
                       <Message style={S.approvalBtnText} message="Open" />
                     </FocusablePressable>
                     <FocusablePressable
-                      accessibilityLabel={`Open folder for ${file.name}`}
+                      accessibilityLabel={t("Open folder for {filename}", { filename: file.name })}
                       onPress={() => openRecentFolder(file.savedUri!)}
                       style={[
                         S.approvalBtn,
@@ -509,8 +509,7 @@ export function HomeScreen({
             <GlassCard style={S.selectionCard} accentBorder>
               <View style={S.selectionHeader}>
                 <Text style={[S.selectionTitle, { color: colors.textPrimary }]}>
-                  {selectedFiles.length} item
-                  {selectedFiles.length > 1 ? "s" : ""} ready
+                  {count("{count} items ready", selectedFiles.length, {}, "{count} item ready")}
                 </Text>
                 <FocusablePressable
                   accessibilityLabel={t("Clear selected files")}
@@ -520,7 +519,7 @@ export function HomeScreen({
                 </FocusablePressable>
               </View>
               <Text style={[S.selectionSub, { color: colors.textSecondary }]}>
-                {formatSize(totalSelectedBytes)} total
+                {t("{size} total", { size: formatSize(totalSelectedBytes) })}
               </Text>
               <FocusablePressable
                 onPress={() => onStartTransfer()}
@@ -757,8 +756,8 @@ export function HomeScreen({
               </View>
               <Text style={{ color: colors.textSecondary }}>
                 {job.fromDeviceName === "This Device"
-                  ? `To ${job.toDeviceName}`
-                  : `From ${job.fromDeviceName}`}
+                  ? t("To {device}", { device: job.toDeviceName })
+                  : t("From {device}", { device: job.fromDeviceName })}
               </Text>
               <View
                 style={[

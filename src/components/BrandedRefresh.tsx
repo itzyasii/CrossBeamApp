@@ -219,6 +219,7 @@ function BrandedRefreshIndicator({
       }]}>
         <CrossBeamActivity size={30} active={refreshing} />
         <View style={styles.copy}>
+          {/* Brand-owned refresh copy deliberately stays English in every locale. */}
           <Text style={[styles.label, { color: colors.textPrimary }]}>
             {refreshing ? "Refreshing…" : ready ? "Release to refresh" : "Pull to refresh"}
           </Text>
@@ -236,6 +237,7 @@ function BrandedRefreshIndicator({
 
 const styles = StyleSheet.create({
   overlay: {
+    direction: "ltr",
     position: "absolute",
     top: 8,
     left: 0,
@@ -246,6 +248,7 @@ const styles = StyleSheet.create({
   liquidNeck: { position: "absolute", top: -30, alignSelf: "center" },
   action: { width: 18, height: 18, alignItems: "center", justifyContent: "center" },
   pill: {
+    direction: "ltr",
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
@@ -258,5 +261,5 @@ const styles = StyleSheet.create({
   copy: { gap: 4, minWidth: 126 },
   track: { height: 3, borderRadius: 2, overflow: "hidden" },
   fill: { height: 3, borderRadius: 2 },
-  label: { fontSize: 13, fontWeight: "700" },
+  label: { fontSize: 13, fontWeight: "700", textAlign: "left", writingDirection: "ltr" },
 });

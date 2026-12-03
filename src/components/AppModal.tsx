@@ -1,3 +1,4 @@
+import { layoutDirection } from "@/i18n/rtl";
 import { useLanguage } from "@/i18n/useLanguage";
 import { Message } from "@/i18n/Message";
 import React, { useEffect, useRef, useState } from "react";
@@ -71,8 +72,8 @@ export function AppModal({
   if (inline) {
     if (!visible) return null;
     return (
-      <View style={S.inline}>
-        <View style={[S.header, rtl && { flexDirection: "row-reverse" }]}>
+      <View style={[S.inline, layoutDirection(rtl)]}>
+        <View style={S.header}>
           <Icon size={30} color={colors.accentLight} />
           <View style={S.headerText}>
             <Message accessibilityRole="header" style={[S.title, { color: colors.textPrimary }]} message={title} />
@@ -95,7 +96,7 @@ export function AppModal({
       onRequestClose={onClose}
     >
       <Animated.View
-        style={[S.scrim, { opacity: progress }]}
+        style={[S.scrim, layoutDirection(rtl), { opacity: progress }]}
         pointerEvents={visible ? "auto" : "none"}
       >
         <BlurView intensity={80} tint="dark" style={S.overlay}>
@@ -119,7 +120,7 @@ export function AppModal({
                 },
               ]}
             >
-              <View style={[S.header, rtl && { flexDirection: "row-reverse" }]}>
+              <View style={S.header}>
                 <Icon size={24} color={colors.accent} />
                 <View style={S.headerText}>
                   <Message

@@ -1,5 +1,6 @@
 import { useLanguage } from "@/i18n/useLanguage";
 import { Message } from "@/i18n/Message";
+import { layoutDirection, LTR_LAYOUT } from "@/i18n/rtl";
 import React, {
   useCallback,
   useEffect,
@@ -98,10 +99,11 @@ function HistoryAction({
   literal?: boolean;
 }) {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const color = tone === "danger" ? colors.error : colors.accentLight;
   return (
     <FocusablePressable
-      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityLabel={accessibilityLabel ?? (literal ? label : t(label))}
       accessibilityState={expanded === undefined ? undefined : { expanded }}
       onPress={onPress}
       hasTVPreferredFocus={Platform.isTV && preferredFocus}
@@ -125,7 +127,24 @@ export function HistoryScreen({
   viewRequest = null,
 }: HistoryScreenProps) {
   const { colors } = useTheme();
-  const { t, count } = useLanguage();
+  const { t, count, rtl, language } = useLanguage();
+  const direction = layoutDirection(rtl);
+  const copyAlign = rtl ? S.rtlText : S.ltrText;
+  const localDate = (timestamp: number) => {
+    if (language !== "ur") return formatDate(timestamp);
+    const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+    if (seconds < 10) return t("Just now");
+    if (seconds < 60) return t("{count} seconds ago", { count: seconds });
+    if (seconds < 3600) return t("{count} minutes ago", { count: Math.floor(seconds / 60) });
+    if (seconds < 86400) return t("{count} hours ago", { count: Math.floor(seconds / 3600) });
+    return t("{count} days ago", { count: Math.floor(seconds / 86400) });
+  };
+  const routeCopy = (job: TransferJob) => {
+    if (language !== "ur") return transferRouteLabel(job);
+    if (job.fromDeviceName === "This Device") return t(job.status === "completed" ? "Sent to {device}" : "To {device}", { device: "\u2068" + job.toDeviceName + "\u2069" });
+    if (job.toDeviceName === "This Device") return t(job.status === "completed" ? "Received from {device}" : "From {device}", { device: "\u2068" + job.fromDeviceName + "\u2069" });
+    return transferRouteLabel(job);
+  };
   const [, setRefreshing] = useState(false);
   const [expandedJob, setExpandedJob] = useState<string | null>(null);
   const [showCollections, setShowCollections] = useState(false);
@@ -371,7 +390,7 @@ export function HistoryScreen({
 
   const brandedRefresh = useBrandedRefresh(loadHistory);
   return (
-    <View style={{ flex: 1 }}>
+    <View style={[{ flex: 1 }, direction]}>
         <FlatList
           ref={list}
           style={{ flex: 1 }}
@@ -394,12 +413,12 @@ export function HistoryScreen({
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={S.container}
+          contentContainerStyle={[S.container, direction]}
           ListHeaderComponent={
             <>
               <Message
                 accessibilityRole="header"
-                style={[S.title, { color: colors.textPrimary }]}
+                style={[S.title, { color: colors.textPrimary }, copyAlign]}
                message="History" />
 
               {transfers.length > 0 && (
@@ -424,7 +443,7 @@ export function HistoryScreen({
                       accessibilityLabel={t("Search sharing history")}
                       placeholder={t("Search files or devices")}
                       placeholderTextColor={colors.textMuted}
-                      style={[S.searchInput, { color: colors.textPrimary }]}
+                      style={[S.searchInput, { color: colors.textPrimary, textAlign: query ? "auto" : rtl ? "right" : "left" }]}
                     />
                     {query !== "" && (
                       <FocusablePressable
@@ -436,7 +455,7 @@ export function HistoryScreen({
                       </FocusablePressable>
                     )}
                   </View>
-                  <View style={S.filterRow}>
+                  <View style={[S.filterRow, LTR_LAYOUT]}>
                     {HISTORY_FILTERS.filter(
                       (item) => item !== "active" || Platform.OS === "android",
                     ).map((item) => {
@@ -535,8 +554,8 @@ export function HistoryScreen({
                         </Text>
                         <Text style={[S.date, { color: colors.textMuted }]}>
                           {collection.lastSentAt
-                            ? `Last sent ${formatDate(collection.lastSentAt)}`
-                            : `Created ${formatDate(collection.createdAt)}`}
+                            ? t("Last sent {date}", { date: localDate(collection.lastSentAt) })
+                            : t("Created {date}", { date: localDate(collection.createdAt) })}
                         </Text>
                       </GlassCard>
                     ))}
@@ -626,6 +645,8 @@ export function HistoryScreen({
               void handleJobPress(job, file);
             };
             const statusLabel = transferPhaseLabel(job);
+            const progressMatch = /^(Sending|Receiving) · (\d+)%$/.exec(statusLabel);
+            const statusCopy = progressMatch ? t(`${progressMatch[1]} · {progress}%`, { progress: Number(progressMatch[2]) }) : received && job.status === "completed" ? (language === "ur" ? t("File saved") : t(statusLabel)) : t(statusLabel);
             const progress = Math.min(100, Math.max(0, job.progress));
             return (
               <GlassCard padding={SPACING.md} accentBorder={active}>
@@ -652,28 +673,28 @@ export function HistoryScreen({
                   </View>
                   <View style={S.itemCopy}>
                     <Text
-                      style={[S.name, { color: colors.textPrimary }]}
+                      style={[S.name, { color: colors.textPrimary, writingDirection: "auto", textAlign: "auto" }]}
                       numberOfLines={2}
                     >
                       {fileName}
                     </Text>
                     <Text
-                      style={[S.route, { color: colors.textSecondary }]}
+                      style={[S.route, copyAlign, { color: colors.textSecondary }]}
                       numberOfLines={1}
                     >
-                      {transferRouteLabel(job)}
+                      {routeCopy(job)}
                     </Text>
                     <View style={S.metadata}>
                       {(received || job.status !== "completed") && (
                         <Text style={[S.statusText, { color }]}>
-                          {t(statusLabel)}
+                          {statusCopy}
                         </Text>
                       )}
                       <Text style={[S.metaText, { color: colors.textMuted }]}>
                         {[
                           fileCount > 1 && count("{count} files", fileCount, {}, "{count} file"),
                           formatBytes(job.sizeBytes),
-                          formatDate(job.updatedAt),
+                          localDate(job.updatedAt),
                         ]
                           .filter(Boolean)
                           .join(" · ")}
@@ -687,7 +708,7 @@ export function HistoryScreen({
                     accessibilityLabel={t("Transfer progress")}
                     accessibilityValue={{ min: 0, max: 100, now: progress }}
                     style={[
-                      S.progressTrack,
+                      S.progressTrack, LTR_LAYOUT,
                       { backgroundColor: colors.surfaceHover },
                     ]}
                   >
@@ -703,7 +724,7 @@ export function HistoryScreen({
                   </View>
                 )}
                 {job.errorMessage && (
-                  <Text style={[S.extraLine, { color: colors.textSecondary }]}>
+                  <Text style={[S.extraLine, copyAlign, { color: colors.textSecondary }]}>
                     {t(transferErrorSummary(job.errorMessage))}
                   </Text>
                 )}
@@ -736,7 +757,7 @@ export function HistoryScreen({
                       icon={Folder}
                       tone="primary"
                       accessibilityLabel={
-                        "Open " + (savedFiles[0]?.name ?? fileName)
+                        t("Open {file}", { file: savedFiles[0]?.name ?? fileName })
                       }
                       preferredFocus={
                         preferredControl === job.id + ":open:primary"
@@ -791,7 +812,7 @@ export function HistoryScreen({
                             label={file.name}
                             literal
                             icon={Folder}
-                            accessibilityLabel={"Open " + file.name}
+                            accessibilityLabel={t("Open {file}", { file: file.name })}
                             preferredFocus={
                               preferredControl === job.id + ":open:" + index
                             }
@@ -812,7 +833,7 @@ export function HistoryScreen({
                       <Text
                         style={[S.metaText, { color: colors.textSecondary }]}
                       >
-                        {new Date(job.updatedAt).toLocaleString()}
+                        {new Date(job.updatedAt).toLocaleString(language)}
                       </Text>
                     )}
                   </View>
@@ -829,6 +850,8 @@ export function HistoryScreen({
 import { tvSize } from "@/theme/tv";
 
 const S = StyleSheet.create({
+  rtlText: { textAlign: "right", writingDirection: "rtl" },
+  ltrText: { textAlign: "left", writingDirection: "ltr" },
   container: { gap: SPACING.sm, paddingBottom: SPACING.lg },
   title: {
     fontSize: tvSize(FONT_SIZE.xxl, 36),
@@ -871,6 +894,7 @@ const S = StyleSheet.create({
   filterText: {
     fontSize: tvSize(FONT_SIZE.sm, 18),
     fontWeight: "700",
+    textAlign: "center",
     textTransform: "capitalize",
   },
   item: { flexDirection: "row", alignItems: "flex-start", gap: SPACING.md },

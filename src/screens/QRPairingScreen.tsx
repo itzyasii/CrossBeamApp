@@ -5,7 +5,6 @@ import {
   AppState,
   View,
   Image,
-  Text,
   Platform,
   ScrollView,
   useWindowDimensions,

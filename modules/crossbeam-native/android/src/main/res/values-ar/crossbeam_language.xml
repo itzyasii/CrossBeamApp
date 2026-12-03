@@ -14,4 +14,18 @@
     <string name="cb_lang_results">نتائج النقل</string>
     <string name="cb_lang_failed">فشل النقل</string>
     <string name="cb_lang_cancelled">تم إلغاء النقل</string>
+    <plurals name="cb_lang_files">
+        <item quantity="one">%d ملف</item>
+        <item quantity="two">%d ملفان</item>
+        <item quantity="few">%d ملفات</item>
+        <item quantity="many">%d ملفًا</item>
+        <item quantity="other">%d ملف</item>
+    </plurals>
+    <plurals name="cb_lang_more">
+        <item quantity="one">%d إضافي</item>
+        <item quantity="two">%d إضافيان</item>
+        <item quantity="few">%d إضافية</item>
+        <item quantity="many">%d إضافيًا</item>
+        <item quantity="other">%d إضافي</item>
+    </plurals>
 </resources>

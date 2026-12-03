@@ -1,9 +1,5 @@
 import React from "react";
 
-jest.mock("@react-native-async-storage/async-storage", () =>
-  require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
-);
-
 jest.mock("@/components/FocusablePressable", () => ({
   FocusablePressable: "PairingAction",
 }));
@@ -57,7 +53,9 @@ const payload = (character, expiresInMs) => ({
 });
 
 beforeEach(() => {
-  jest.useFakeTimers();
+  // React 19 async act uses real scheduling primitives to flush rendering.
+  // Fake only the clocks needed by pairing renewal, not the act scheduler.
+  jest.useFakeTimers({ doNotFake: ["setImmediate", "clearImmediate", "nextTick", "queueMicrotask"] });
   jest
     .spyOn(AppState, "addEventListener")
     .mockImplementation((event, handler) => {
@@ -67,7 +65,9 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  if (screen) await act(async () => screen.unmount());
+  if (screen) await act(async () => { screen.unmount(); });
+  screen = undefined;
+  jest.clearAllTimers();
   jest.useRealTimers();
   jest.resetAllMocks();
   jest.restoreAllMocks();
@@ -83,7 +83,11 @@ test("uses the advertised lifetime and swaps in a new code before expiration", a
   });
   expect(screen.root.findByType("QrCode").props.value).toContain(token("a"));
 
-  await act(async () => jest.advanceTimersByTime(2_000));
+  await act(async () => {
+    jest.advanceTimersByTime(2_000);
+    await Promise.resolve();
+  });
+  expect(nativeCrossBeam.getPairingPayload).toHaveBeenCalledTimes(2);
   expect(screen.root.findByType("QrCode").props.value).toContain(token("b"));
 });
 

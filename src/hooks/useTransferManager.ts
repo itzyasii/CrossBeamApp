@@ -36,7 +36,7 @@ export const useTransferManager = (
   const saveJobs = useCallback((updates: TransferJob[], deletedId?: string) => {
     const write = historyWrites.current.then(() => saveTransferHistoryBatch(updates.filter(job => !nativeOwned.has(job.id)), deletedId));
     historyWrites.current = write.catch(error => console.error("[History] Batch write failed:", error));
-    return write;
+    return write.catch(() => {});
   }, [nativeOwned]);
   const [selectedFiles, setSelectedFiles] = useState<SelectedFile[]>([]);
   const [transferError, setTransferError] = useState<string | null>(null);
@@ -68,6 +68,7 @@ export const useTransferManager = (
       publishJobs();
     } catch (error) {
       console.warn("[History] Page load failed:", error);
+      setHasMoreHistory(false);
     } finally {
       pageInFlight.current = false;
       setLoadingHistoryPage(false);
@@ -217,7 +218,7 @@ export const useTransferManager = (
     };
   }, []);
 
-  const pickFiles = async () => {
+  const pickFiles = useCallback(async () => {
     setTransferError(null);
     setTransferStatus(null);
 
@@ -248,24 +249,24 @@ export const useTransferManager = (
     }));
     setSelectedFiles(files);
     return files;
-  };
+  }, []);
 
-  const addSelectedFiles = (files: SelectedFile[]) => {
+  const addSelectedFiles = useCallback((files: SelectedFile[]) => {
     setSelectedFiles((current) => [
       ...current,
       ...files.filter((f) => !current.some((c) => c.id === f.id)),
     ]);
     setTransferError(null);
     setTransferStatus(null);
-  };
+  }, []);
 
-  const clearSelectedFiles = () => {
+  const clearSelectedFiles = useCallback(() => {
     setSelectedFiles([]);
     setTransferError(null);
     setTransferStatus(null);
-  };
+  }, []);
 
-  const sendFileSet = async (
+  const sendFileSet = useCallback(async (
     files: SelectedFile[],
     targetDeviceId: string,
     targetDeviceName: string,
@@ -483,17 +484,17 @@ export const useTransferManager = (
       isSendingRef.current = false;
       setIsSending(false);
     }
-  };
+  }, [jobs, enableMeteredNetworks, publishJobs, saveJobs]);
 
-  const reportTransferError = (
+  const reportTransferError = useCallback((
     error: unknown,
     context: "discovery" | "transfer" = "transfer",
   ) => {
     setTransferStatus(null);
     setTransferError(friendlyErrorMessage(error, context));
-  };
+  }, []);
 
-  const startTransfer = async (
+  const startTransfer = useCallback(async (
     targetDevice: Device | null,
     files: SelectedFile[] = selectedFiles,
     onQueued?: () => void,
@@ -514,9 +515,9 @@ export const useTransferManager = (
       targetDevice,
       onQueued,
     );
-  };
+  }, [selectedFiles, sendFileSet]);
 
-  const retryTransfer = async (id: string) => {
+  const retryTransfer = useCallback(async (id: string) => {
     const job = jobs.get(id);
     if (!job?.peerId || !job.sourceFiles?.length) {
       setTransferError("Files unavailable. Choose them again.");
@@ -538,9 +539,9 @@ export const useTransferManager = (
       }
     }
     await sendFileSet(job.sourceFiles, job.peerId, job.toDeviceName, job);
-  };
+  }, [jobs, sendFileSet]);
 
-  const togglePause = async (id: string) => {
+  const togglePause = useCallback(async (id: string) => {
     const job = jobs.get(id);
     if (!job) return;
 
@@ -553,15 +554,15 @@ export const useTransferManager = (
     } catch (error) {
       setTransferError(friendlyErrorMessage(error, "pause"));
     }
-  };
+  }, [jobs]);
 
-  const cancelTransfer = async (id: string) => {
+  const cancelTransfer = useCallback(async (id: string) => {
     try {
       await nativeCrossBeam.cancelTransfer(id);
     } catch (error) {
       setTransferError(friendlyErrorMessage(error, "cancel"));
     }
-  };
+  }, []);
 
   const clearHistory = useCallback(() => {
     ++historyGeneration.current;

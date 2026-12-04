@@ -49,13 +49,33 @@ export function resolveLanguage(locale: string): Language {
 export function normalizePreference(value: unknown): LanguagePreference {
   return LANGUAGES.some(item => item.id === value) ? value as LanguagePreference : "system";
 }
+type Dictionary = Readonly<Record<string, string>>;
+
+// Merge on first use only, preserving the previous overlay precedence.
+const localeDictionaries = new Map<Language, Dictionary>();
+const overlays: Partial<Record<Language, readonly Dictionary[]>> = {
+  ur: [URDU_SETTINGS, URDU_DEVICES, URDU_DRAWER, URDU_HISTORY, URDU_PAIRING],
+  ar: [ARABIC_SETTINGS, ARABIC_DEVICES, ARABIC_HISTORY, ARABIC_DRAWER, ARABIC_PAIRING],
+  fa: [PERSIAN_SETTINGS, PERSIAN_DEVICES, PERSIAN_DRAWER, PERSIAN_HISTORY, PERSIAN_PAIRING],
+  ps: [PASHTO_SETTINGS, PASHTO_DEVICES, PASHTO_DRAWER, PASHTO_HISTORY, PASHTO_PAIRING],
+};
+function dictionaryFor(language: Language): Dictionary {
+  const cached = localeDictionaries.get(language);
+  if (cached) return cached;
+  const base = EXPANSION[language] ?? DICTIONARIES[language] ?? (language === "es-ES" || language === "es-419" ? DICTIONARIES.es : undefined);
+  const layers = overlays[language];
+  const approval = APPROVAL_TRANSLATIONS[language];
+  const dictionary = Object.assign(Object.create(null) as Record<string, string>, base, ...(layers ?? []), approval);
+  localeDictionaries.set(language, dictionary);
+  return dictionary;
+}
 export function translate(language: Language, source: string): string {
   if (language === "en") return source;
-  const dictionary = EXPANSION[language] ?? DICTIONARIES[language] ?? (language === "es-ES" || language === "es-419" ? DICTIONARIES.es : undefined);
-  if (!dictionary) return source;
-  const lookup = (key: string) => Object.prototype.hasOwnProperty.call(APPROVAL_TRANSLATIONS[language] ?? {}, key) ? APPROVAL_TRANSLATIONS[language][key] : language === "ps" && Object.prototype.hasOwnProperty.call(PASHTO_PAIRING, key) ? PASHTO_PAIRING[key] : language === "ps" && Object.prototype.hasOwnProperty.call(PASHTO_HISTORY, key) ? PASHTO_HISTORY[key] : language === "ps" && Object.prototype.hasOwnProperty.call(PASHTO_DRAWER, key) ? PASHTO_DRAWER[key] : language === "ps" && Object.prototype.hasOwnProperty.call(PASHTO_DEVICES, key) ? PASHTO_DEVICES[key] : language === "ps" && Object.prototype.hasOwnProperty.call(PASHTO_SETTINGS, key) ? PASHTO_SETTINGS[key] : language === "fa" && Object.prototype.hasOwnProperty.call(PERSIAN_PAIRING, key) ? PERSIAN_PAIRING[key] : language === "fa" && Object.prototype.hasOwnProperty.call(PERSIAN_HISTORY, key) ? PERSIAN_HISTORY[key] : language === "fa" && Object.prototype.hasOwnProperty.call(PERSIAN_DRAWER, key) ? PERSIAN_DRAWER[key] : language === "fa" && Object.prototype.hasOwnProperty.call(PERSIAN_DEVICES, key) ? PERSIAN_DEVICES[key] : language === "fa" && Object.prototype.hasOwnProperty.call(PERSIAN_SETTINGS, key) ? PERSIAN_SETTINGS[key] : language === "ar" && Object.prototype.hasOwnProperty.call(ARABIC_PAIRING, key) ? ARABIC_PAIRING[key] : language === "ar" && Object.prototype.hasOwnProperty.call(ARABIC_DRAWER, key) ? ARABIC_DRAWER[key] : language === "ar" && Object.prototype.hasOwnProperty.call(ARABIC_HISTORY, key) ? ARABIC_HISTORY[key] : language === "ar" && Object.prototype.hasOwnProperty.call(ARABIC_DEVICES, key) ? ARABIC_DEVICES[key] : language === "ar" && Object.prototype.hasOwnProperty.call(ARABIC_SETTINGS, key) ? ARABIC_SETTINGS[key] : language === "ur" && Object.prototype.hasOwnProperty.call(URDU_PAIRING, key) ? URDU_PAIRING[key] : language === "ur" && Object.prototype.hasOwnProperty.call(URDU_HISTORY, key) ? URDU_HISTORY[key] : language === "ur" && Object.prototype.hasOwnProperty.call(URDU_DRAWER, key) ? URDU_DRAWER[key] : language === "ur" && Object.prototype.hasOwnProperty.call(URDU_DEVICES, key) ? URDU_DEVICES[key] : language === "ur" && Object.prototype.hasOwnProperty.call(URDU_SETTINGS, key) ? URDU_SETTINGS[key] : Object.prototype.hasOwnProperty.call(dictionary, key) ? dictionary[key] : undefined;
+  const dictionary = dictionaryFor(language);
+  const direct = dictionary[source];
+  if (direct !== undefined) return direct;
   const alternate = source === source.toUpperCase() ? source.charAt(0) + source.slice(1).toLowerCase() : source;
-  return lookup(source) ?? lookup(alternate) ?? source;
+  return dictionary[alternate] ?? source;
 }
 export const isRtl = (language: Language) => available.some(item => item.id === language && item.rtl);
 

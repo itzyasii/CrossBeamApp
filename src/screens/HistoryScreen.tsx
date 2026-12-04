@@ -124,7 +124,7 @@ function HistoryAction({
   );
 }
 
-export function HistoryScreen({
+function HistoryScreenImpl({
   transfers,
   hasMoreHistory = false,
   loadingHistoryPage = false,
@@ -882,6 +882,8 @@ export function HistoryScreen({
 }
 
 import { tvSize } from "@/theme/tv";
+
+export const HistoryScreen = React.memo(HistoryScreenImpl);
 
 const S = StyleSheet.create({
   rtlText: { textAlign: "right", writingDirection: "rtl" },

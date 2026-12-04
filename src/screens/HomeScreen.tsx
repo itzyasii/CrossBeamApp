@@ -101,7 +101,7 @@ const DeviceIcon = ({ platform }: { platform: string }) => {
   return <Smartphone size={20} color="#FFF" />;
 };
 
-export function HomeScreen({
+function HomeScreenImpl({
   devices,
   transfers,
   transferError,
@@ -823,6 +823,8 @@ export function HomeScreen({
 }
 
 import { tvSize } from "@/theme/tv";
+
+export const HomeScreen = React.memo(HomeScreenImpl);
 
 const S = StyleSheet.create({
   container: { flex: 1, paddingTop: SPACING.md },

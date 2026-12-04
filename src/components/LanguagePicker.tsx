@@ -1,7 +1,7 @@
 import { Message } from "@/i18n/Message";
 import { layoutDirection } from "@/i18n/rtl";
 import React, { useMemo, useState, useCallback, useRef, useEffect } from "react";
-import { Alert, Keyboard, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Keyboard, Modal, Platform, FlatList, StyleSheet, Text, TextInput, View } from "react-native";
 import { Check, ChevronDown, Globe, Search, X } from "lucide-react-native";
 import { CrossBeamActivity } from "@/components/CrossBeamActivity";
 import { FocusablePressable } from "@/components/FocusablePressable";
@@ -82,8 +82,13 @@ export function LanguagePicker({ onListTouchChange }: { onListTouchChange?: (act
           </View>
         </View>
       </Modal>
-      {open && (
-        <View style={[S.dropdown, { backgroundColor: colors.backgroundElevated, borderColor: colors.borderStrong }]}>
+      <Modal visible={open && !saving} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
+        <View style={S.loadingOverlay} accessibilityViewIsModal>
+        <View style={[S.dropdown, layoutDirection(rtl), { backgroundColor: colors.backgroundElevated, borderColor: colors.borderStrong }]}>
+          <View style={S.pickerHeader}>
+            <Message style={[S.title, { flex: 1, color: colors.textPrimary }]} message="Language" />
+            <FocusablePressable accessibilityLabel={t("Cancel")} onPress={close} style={S.clear}><X size={22} color={colors.textSecondary}/></FocusablePressable>
+          </View>
           <View style={[S.search, { borderColor: colors.borderStrong }]}>
             <Search size={20} color={colors.textMuted} />
             <TextInput
@@ -100,7 +105,12 @@ export function LanguagePicker({ onListTouchChange }: { onListTouchChange?: (act
             />
             {!!query && <FocusablePressable accessibilityLabel={t("Clear search")} disabled={saving} onPress={() => setQuery("")} style={S.clear}><X size={20} color={colors.textSecondary} /></FocusablePressable>}
           </View>
-          <ScrollView
+          <FlatList
+            data={matches}
+            keyExtractor={item => item.id}
+            initialNumToRender={8}
+            maxToRenderPerBatch={8}
+            windowSize={5}
             nestedScrollEnabled
             keyboardShouldPersistTaps="handled"
             scrollEnabled={!saving}
@@ -111,8 +121,8 @@ export function LanguagePicker({ onListTouchChange }: { onListTouchChange?: (act
             onTouchCancel={() => onListTouchChange?.(false)}
             onScrollBeginDrag={() => onListTouchChange?.(true)}
             onScrollEndDrag={() => onListTouchChange?.(false)}
-            style={S.results}>
-            {matches.map(item => (
+            style={S.results}
+            renderItem={({ item }) => (
               <FocusablePressable key={item.id} accessibilityRole="radio" accessibilityState={{ checked: preference === item.id, disabled: saving }} disabled={saving}
                 onPress={() => void applyLanguage(item.id)}
                 style={[S.option, { backgroundColor: preference === item.id ? colors.accentHighlight : colors.backgroundElevated }]}>
@@ -122,12 +132,13 @@ export function LanguagePicker({ onListTouchChange }: { onListTouchChange?: (act
                 </View>
                 {preference === item.id && <Check size={22} color={colors.accentLight} />}
               </FocusablePressable>
-            ))}
-            {!matches.length && <Text style={[S.empty, { color: colors.textSecondary }]}>{t("No languages found")}</Text>}
-          </ScrollView>
+            )}
+            ListEmptyComponent={<Text style={[S.empty, { color: colors.textSecondary }]}>{t("No languages found")}</Text>}
+          />
           {matches.some(item => isPreview(item.id)) && <Text style={[S.notice, { color: colors.textMuted }]}>{t("Partial translation · English fallback")}</Text>}
         </View>
-      )}
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -141,7 +152,8 @@ const S = StyleSheet.create({
   copy: { flex: 1, minWidth: 0, gap: 3 },
   title: { fontSize: Platform.isTV ? 20 : 16, fontWeight: "700" },
   subtitle: { fontSize: Platform.isTV ? 17 : 14, lineHeight: Platform.isTV ? 27 : 23 },
-  dropdown: { borderWidth: 1, borderRadius: 16, padding: 8, gap: 8 },
+  pickerHeader: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8 },
+  dropdown: { width: "100%", maxWidth: 480, borderWidth: 1, borderRadius: 16, padding: 8, gap: 8 },
   search: { minHeight: Platform.isTV ? 58 : 48, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 9 },
   input: { flex: 1, minWidth: 0, fontSize: Platform.isTV ? 20 : 16, paddingVertical: 8 },
   clear: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },

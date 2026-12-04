@@ -288,6 +288,32 @@ export const getTransferHistoryPage = async (cursor: HistoryCursor | null = null
   return { rows: page, next: rows.length > size && last ? { startedAt: last.startedAt, id: last.id } : null };
 };
 
+/** Fail closed: cleanup callers must not treat a database failure as no references. */
+export const getReferencedTransferPaths = async (): Promise<Set<string>> => {
+  const database = await initDatabase();
+  const rows = await database.getAllAsync<{ localFilePaths: string | null; savedFilePaths: string | null; sourceFiles: string | null; fileResults: string | null }>(
+    "SELECT localFilePaths, savedFilePaths, sourceFiles, fileResults FROM transfers"
+  );
+  const paths = new Set<string>();
+  for (const row of rows) {
+    for (const raw of [row.localFilePaths, row.savedFilePaths, row.sourceFiles, row.fileResults]) {
+      if (!raw) continue;
+      const entries: unknown = JSON.parse(raw);
+      if (!Array.isArray(entries)) throw new Error("Invalid transfer path data");
+      for (const item of entries) {
+        if (typeof item === "string") paths.add(item);
+        else if (item && typeof item === "object") {
+          for (const key of ["uri", "savedUri"] as const) {
+            const value = (item as Record<string, unknown>)[key];
+            if (typeof value === "string") paths.add(value);
+          }
+        }
+      }
+    }
+  }
+  return paths;
+};
+
 export const getActiveTransferHistory = async (): Promise<TransferHistory[]> => {
   const database = await initDatabase();
   const placeholders = ACTIVE_TRANSFER_STATUSES.map(() => "?").join(", ");

@@ -135,6 +135,10 @@ export const initDatabase = async () => {
           );
         }
       }
+      await db.execAsync(`
+        CREATE INDEX IF NOT EXISTS idx_transfers_updated_at ON transfers(updatedAt DESC);
+        CREATE INDEX IF NOT EXISTS idx_transfers_receiver_status_updated ON transfers(toDeviceName, status, updatedAt DESC);
+      `);
       });
       return db;
     } catch (error) {

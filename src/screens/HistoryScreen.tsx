@@ -3,6 +3,7 @@ import { Message } from "@/i18n/Message";
 import { layoutDirection, LTR_LAYOUT } from "@/i18n/rtl";
 import React, {
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -153,6 +154,9 @@ export function HistoryScreen({
   const [expandedJob, setExpandedJob] = useState<string | null>(null);
   const [showCollections, setShowCollections] = useState(false);
   const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
+  const [visibleLimit, setVisibleLimit] = useState(100);
+  const searchCache = useRef(new WeakMap<TransferJob, string>());
   const [filter, setFilter] = useState<HistoryFilter>(
     viewRequest?.filter ?? "all",
   );
@@ -227,34 +231,33 @@ export function HistoryScreen({
     });
   }, [transfers]);
 
+  useEffect(() => { setVisibleLimit(100); }, [filter, deferredQuery]);
+
   const filteredTransfers = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
+    const normalizedQuery = deferredQuery.trim().toLowerCase();
     const matches = transfers.filter((job) => {
       const directionMatches =
         filter === "all" ||
         (filter === "sent" && job.fromDeviceName === "This Device") ||
         (filter === "received" && job.toDeviceName === "This Device") ||
         (filter === "active" && isActiveTransfer(job.status));
-      const searchMatches =
-        normalizedQuery.length === 0 ||
-        [
-          ...(job.fileNames ?? []),
-          job.fileName,
-          job.fromDeviceName,
-          job.toDeviceName,
-        ]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase()
-          .includes(normalizedQuery);
-      return directionMatches && searchMatches;
+      if (!directionMatches) return false;
+      if (!normalizedQuery) return true;
+      let searchable = searchCache.current.get(job);
+      if (searchable === undefined) {
+        searchable = [...(job.fileNames ?? []), job.fileName, job.fromDeviceName, job.toDeviceName]
+          .filter(Boolean).join(" ").toLowerCase();
+        searchCache.current.set(job, searchable);
+      }
+      return searchable.includes(normalizedQuery);
     });
     return matches.sort(
       (first, second) =>
         Number(isActiveTransfer(second.status)) -
         Number(isActiveTransfer(first.status)),
     );
-  }, [filter, transfers, query]);
+  }, [filter, transfers, deferredQuery]);
+  const visibleTransfers = useMemo(() => filteredTransfers.slice(0, visibleLimit), [filteredTransfers, visibleLimit]);
 
   const clearHistory = () => {
     Alert.alert(
@@ -412,7 +415,11 @@ export function HistoryScreen({
               progressBackgroundColor="transparent"
             />
           )}
-          data={filteredTransfers}
+          data={visibleTransfers}
+          onEndReached={() => {
+            if (visibleLimit < filteredTransfers.length) setVisibleLimit(limit => limit + 100);
+          }}
+          onEndReachedThreshold={0.5}
           keyExtractor={(job) => job.id}
           initialNumToRender={Platform.isTV ? 4 : 8}
           maxToRenderPerBatch={Platform.isTV ? 4 : 8}

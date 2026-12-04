@@ -1,4 +1,3 @@
-import { shallow } from "zustand/shallow";
 import { Message } from "@/i18n/Message";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { useLanguage } from "@/i18n/useLanguage";
@@ -112,47 +111,25 @@ const SettingsScreenImpl = ({
   const { colors, themePreference } = useTheme();
   const alwaysReady = useAlwaysReady();
   const { t, count, rtl } = useLanguage();
-  const {
-    setThemePreference,
-    tvKeepAwake,
-    tvReceiptTimeout,
-    setTvReceiptTimeout,
-    tvShowPairingQr,
-    tvIncomingSound,
-    biometricLockEnabled,
-    setBiometricLock,
-    enableNotifications,
-    enableMeteredNetworks,
-    hapticsEnabled,
-    notificationSound,
-    touchSounds,
-    updateSettings,
-    resetLocalData,
-    profileName,
-    profilePhotoUri,
-    profileVisible,
-    saveProfile,
-  } = useAppStore((state) => ({
-    setThemePreference: state.setThemePreference,
-    tvKeepAwake: state.tvKeepAwake,
-    tvReceiptTimeout: state.tvReceiptTimeout,
-    setTvReceiptTimeout: state.setTvReceiptTimeout,
-    tvShowPairingQr: state.tvShowPairingQr,
-    tvIncomingSound: state.tvIncomingSound,
-    biometricLockEnabled: state.biometricLockEnabled,
-    setBiometricLock: state.setBiometricLock,
-    enableNotifications: state.enableNotifications,
-    enableMeteredNetworks: state.enableMeteredNetworks,
-    hapticsEnabled: state.hapticsEnabled,
-    notificationSound: state.notificationSound,
-    touchSounds: state.touchSounds,
-    updateSettings: state.updateSettings,
-    resetLocalData: state.resetLocalData,
-    profileName: state.profileName,
-    profilePhotoUri: state.profilePhotoUri,
-    profileVisible: state.profileVisible,
-    saveProfile: state.saveProfile,
-  }), shallow);
+  const setThemePreference = useAppStore((state) => state.setThemePreference);
+  const tvKeepAwake = useAppStore((state) => state.tvKeepAwake);
+  const tvReceiptTimeout = useAppStore((state) => state.tvReceiptTimeout);
+  const setTvReceiptTimeout = useAppStore((state) => state.setTvReceiptTimeout);
+  const tvShowPairingQr = useAppStore((state) => state.tvShowPairingQr);
+  const tvIncomingSound = useAppStore((state) => state.tvIncomingSound);
+  const biometricLockEnabled = useAppStore((state) => state.biometricLockEnabled);
+  const setBiometricLock = useAppStore((state) => state.setBiometricLock);
+  const enableNotifications = useAppStore((state) => state.enableNotifications);
+  const enableMeteredNetworks = useAppStore((state) => state.enableMeteredNetworks);
+  const hapticsEnabled = useAppStore((state) => state.hapticsEnabled);
+  const notificationSound = useAppStore((state) => state.notificationSound);
+  const touchSounds = useAppStore((state) => state.touchSounds);
+  const updateSettings = useAppStore((state) => state.updateSettings);
+  const resetLocalData = useAppStore((state) => state.resetLocalData);
+  const profileName = useAppStore((state) => state.profileName);
+  const profilePhotoUri = useAppStore((state) => state.profilePhotoUri);
+  const profileVisible = useAppStore((state) => state.profileVisible);
+  const saveProfile = useAppStore((state) => state.saveProfile);
   const { authenticate, isAuthenticating } = useBiometrics();
   const [diagnostics, setDiagnostics] = useState<DiagnosticsReport | null>(
     null,

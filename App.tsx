@@ -1,3 +1,4 @@
+import { shallow } from "zustand/shallow";
 import { layoutDirection, LTR_LAYOUT, directionalIcon, drawerSwipe } from "@/i18n/rtl";
 import { useLanguage } from "@/i18n/useLanguage";
 import { AppLockScreen } from "@/components/AppLockScreen";
@@ -246,7 +247,13 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
     settingsLoaded,
     profileSetupComplete,
     setThemePreference,
-  } = useAppStore();
+  } = useAppStore((state) => ({
+    biometricLockEnabled: state.biometricLockEnabled,
+    tvKeepAwake: state.tvKeepAwake,
+    settingsLoaded: state.settingsLoaded,
+    profileSetupComplete: state.profileSetupComplete,
+    setThemePreference: state.setThemePreference,
+  }), shallow);
   const { authenticate, isAuthenticating } = useBiometrics();
   const [sessionUnlocked, setSessionUnlocked] = useState(false);
   const isLocked = !sessionUnlocked;

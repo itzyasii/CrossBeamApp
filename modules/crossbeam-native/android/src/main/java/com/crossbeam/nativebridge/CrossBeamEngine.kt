@@ -1239,18 +1239,24 @@ internal object CrossBeamEngine {
   }
 
   internal fun cleanupPartialTransfers(maxAgeMs: Long): Int {
-    val context = runtimeContext() ?: return 0
-    val safeAge = max(maxAgeMs, 60_000L)
-    val cutoff = System.currentTimeMillis() - safeAge
-    val directory = File(context.filesDir, "crossbeam-partials")
-    if (!directory.isDirectory) return 0
-    var deleted = 0
-    directory.listFiles()?.forEach { file ->
-      if (file.isFile && file.name.endsWith(".crossbeam-part") && file.lastModified() < cutoff) {
-        if (file.delete()) deleted += 1
+    // Do not race an incoming transfer opening or writing its partial file.
+    if (!incomingSlot.tryAcquire()) return 0
+    try {
+      val context = runtimeContext() ?: return 0
+      val safeAge = max(maxAgeMs, 60_000L)
+      val cutoff = System.currentTimeMillis() - safeAge
+      val directory = File(context.filesDir, "crossbeam-partials")
+      if (!directory.isDirectory) return 0
+      var deleted = 0
+      directory.listFiles()?.forEach { file ->
+        if (file.isFile && file.name.endsWith(".crossbeam-part") && file.lastModified() < cutoff) {
+          if (file.delete()) deleted += 1
+        }
       }
+      return deleted
+    } finally {
+      incomingSlot.release()
     }
-    return deleted
   }
   @Synchronized
   internal fun startTransferServer() {

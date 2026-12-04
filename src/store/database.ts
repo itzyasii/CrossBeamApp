@@ -136,6 +136,8 @@ export const initDatabase = async () => {
         }
       }
       await db.execAsync(`
+        CREATE INDEX IF NOT EXISTS idx_transfers_started_id ON transfers(startedAt DESC, id DESC);
+        CREATE INDEX IF NOT EXISTS idx_transfers_status ON transfers(status);
         CREATE INDEX IF NOT EXISTS idx_transfers_updated_at ON transfers(updatedAt DESC);
         CREATE INDEX IF NOT EXISTS idx_transfers_receiver_status_updated ON transfers(toDeviceName, status, updatedAt DESC);
       `);
@@ -154,23 +156,7 @@ export const initDatabase = async () => {
   return initPromise;
 };
 
-export const getTransferHistory = async (
-  recentReceivedLimit?: number,
-): Promise<TransferHistory[]> => {
-  try {
-    const database = await initDatabase();
-    const result =
-      recentReceivedLimit === undefined
-        ? await database.getAllAsync<any>(
-            "SELECT * FROM transfers ORDER BY updatedAt DESC",
-          )
-        : await database.getAllAsync<any>(
-            "SELECT * FROM transfers WHERE toDeviceName = ? AND status = ? ORDER BY updatedAt DESC LIMIT ?",
-            "This Device",
-            "completed",
-            recentReceivedLimit,
-          );
-    return result.map((row: any) => ({
+const mapTransferRow = (row: any): TransferHistory => ({
       id: row.id,
       fileName: row.fileName,
       fileNames: parseFileNames(row.fileNames),
@@ -194,7 +180,25 @@ export const getTransferHistory = async (
       sourceFiles: parseJsonArray<SelectedFile>(row.sourceFiles),
       fileResults: parseJsonArray<TransferFileResult>(row.fileResults),
       retryable: row.retryable === 1,
-    }));
+});
+
+export const getTransferHistory = async (
+  recentReceivedLimit?: number,
+): Promise<TransferHistory[]> => {
+  try {
+    const database = await initDatabase();
+    const result =
+      recentReceivedLimit === undefined
+        ? await database.getAllAsync<any>(
+            "SELECT * FROM transfers ORDER BY updatedAt DESC",
+          )
+        : await database.getAllAsync<any>(
+            "SELECT * FROM transfers WHERE toDeviceName = ? AND status = ? ORDER BY updatedAt DESC LIMIT ?",
+            "This Device",
+            "completed",
+            recentReceivedLimit,
+          );
+    return result.map(mapTransferRow);
   } catch (e) {
     console.error("[Database] getTransferHistory error:", e);
     return [];
@@ -223,13 +227,9 @@ export const deleteTransferHistory = async (id: string) => {
   }
 };
 
-export const saveTransferHistory = async (transfer: TransferHistory) => {
-  try {
-    const database = await initDatabase();
-    await database.runAsync(
-      `INSERT OR REPLACE INTO transfers (id, fileName, fileNames, sizeBytes, bytesTransferred, progress, status, fromDeviceName, toDeviceName, startedAt, updatedAt, errorMessage, mimeType, localFilePaths, savedFilePaths, checksum, integrityVerified, peerId, sourceFiles, fileResults, retryable)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
+const TRANSFER_INSERT = `INSERT OR REPLACE INTO transfers (id, fileName, fileNames, sizeBytes, bytesTransferred, progress, status, fromDeviceName, toDeviceName, startedAt, updatedAt, errorMessage, mimeType, localFilePaths, savedFilePaths, checksum, integrityVerified, peerId, sourceFiles, fileResults, retryable)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+const transferBindings = (transfer: TransferHistory) => [
         transfer.id,
         transfer.fileName ?? null,
         JSON.stringify(transfer.fileNames ?? []),
@@ -251,11 +251,50 @@ export const saveTransferHistory = async (transfer: TransferHistory) => {
         JSON.stringify(transfer.sourceFiles ?? []),
         JSON.stringify(transfer.fileResults ?? []),
         transfer.retryable ? 1 : 0,
-      ],
-    );
-  } catch (e) {
-    console.error("[Database] saveTransferHistory error:", e);
-  }
+      ];
+
+export const saveTransferHistoryBatch = async (transfers: TransferHistory[], deletedId?: string): Promise<void> => {
+  if (!transfers.length && !deletedId) return;
+  const database = await initDatabase();
+  await retryBusy(async () => {
+    // Exclusive transaction keeps unrelated async writes outside this batch.
+    await database.withExclusiveTransactionAsync(async (transaction) => {
+      for (const transfer of transfers) {
+        await transaction.runAsync(TRANSFER_INSERT, transferBindings(transfer));
+      }
+      if (deletedId) await transaction.runAsync("DELETE FROM transfers WHERE id = ?", [deletedId]);
+    });
+  });
+};
+
+export const saveTransferHistory = async (transfer: TransferHistory) => {
+  try { await saveTransferHistoryBatch([transfer]); }
+  catch (error) { console.error("[Database] saveTransferHistory error:", error); }
+};
+
+export type HistoryCursor = { startedAt: number; id: string };
+export type HistoryPage = { rows: TransferHistory[]; next: HistoryCursor | null };
+export const getTransferHistoryPage = async (cursor: HistoryCursor | null = null, limit = 100): Promise<HistoryPage> => {
+  const database = await initDatabase();
+  const size = Math.min(500, Math.max(1, Math.floor(limit)));
+  const rows = await database.getAllAsync<any>(
+    cursor
+      ? "SELECT * FROM transfers WHERE (startedAt < ? OR (startedAt = ? AND id < ?)) ORDER BY startedAt DESC, id DESC LIMIT ?"
+      : "SELECT * FROM transfers ORDER BY startedAt DESC, id DESC LIMIT ?",
+    cursor ? [cursor.startedAt, cursor.startedAt, cursor.id, size + 1] : [size + 1],
+  );
+  const page = rows.slice(0, size).map(mapTransferRow);
+  const last = page[page.length - 1];
+  return { rows: page, next: rows.length > size && last ? { startedAt: last.startedAt, id: last.id } : null };
+};
+
+export const getActiveTransferHistory = async (): Promise<TransferHistory[]> => {
+  const database = await initDatabase();
+  const placeholders = ACTIVE_TRANSFER_STATUSES.map(() => "?").join(", ");
+  return (await database.getAllAsync<any>(
+    `SELECT * FROM transfers WHERE status IN (${placeholders})`,
+    [...ACTIVE_TRANSFER_STATUSES],
+  )).map(mapTransferRow);
 };
 
 export const getTrustedDevices = async (): Promise<Device[]> => {

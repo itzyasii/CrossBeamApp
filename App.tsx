@@ -489,6 +489,9 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
     cancelTransfer,
     activeTransferExists,
     clearHistory,
+    hasMoreHistory,
+    loadingHistoryPage,
+    loadMoreHistory,
   } = useTransferManager(
     devices,
     !Platform.isTV || tabIndex === HISTORY_TAB_INDEX,
@@ -1571,6 +1574,10 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                       >
                         <HistoryScreen
                           transfers={transfers}
+                          hasMoreHistory={hasMoreHistory}
+                          loadingHistoryPage={loadingHistoryPage}
+                          onLoadMoreHistory={loadMoreHistory}
+                          active={tabIndex === HISTORY_TAB_INDEX}
                           onRetry={retryTransfer}
                           onCancel={
                             ANDROID_NAVIGATION ? cancelTransfer : undefined

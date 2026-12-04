@@ -348,7 +348,7 @@ const DeviceRow = ({
   );
 };
 
-export function DiscoverScreen(props: NearbyDevicesProps) {
+function DiscoverScreenImpl(props: NearbyDevicesProps) {
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
@@ -625,6 +625,8 @@ export function NearbyDevicesSection({
     </>
   );
 }
+
+export const DiscoverScreen = React.memo(DiscoverScreenImpl);
 
 const S = StyleSheet.create({
   compactHeading: { flexDirection: "row", alignItems: "center", gap: 8 },

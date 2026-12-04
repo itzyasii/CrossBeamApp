@@ -439,7 +439,6 @@ function HistoryScreenImpl({
             }
           }}
           onEndReachedThreshold={0.5}
-          ListFooterComponent={loadingHistoryPage ? <View style={{ padding: 16, alignItems: "center" }}><CrossBeamActivity size={32} /></View> : null}
           keyExtractor={(job) => job.id}
           initialNumToRender={Platform.isTV ? 4 : 8}
           maxToRenderPerBatch={Platform.isTV ? 4 : 8}
@@ -531,7 +530,9 @@ function HistoryScreenImpl({
             </>
           }
           ListFooterComponent={
-            filter === "all" &&
+            <>
+            {loadingHistoryPage && <View style={{ padding: 16, alignItems: "center" }}><CrossBeamActivity size={32} /></View>}
+            {filter === "all" &&
             !query.trim() &&
             (transfers.length > 0 || collections.length > 0) ? (
               <View style={S.footer}>
@@ -596,7 +597,8 @@ function HistoryScreenImpl({
                   </ScrollView>
                 )}
               </View>
-            ) : null
+            ) : null}
+            </>
           }
           ListEmptyComponent={
             transfers.length === 0 ? (

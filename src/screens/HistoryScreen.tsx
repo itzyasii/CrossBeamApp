@@ -49,7 +49,7 @@ import { formatBytes, formatDate } from "@/utils/helpers";
 import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
 import { transferPhaseLabel, transferRouteLabel } from "@/utils/transferCopy";
 import { isActiveTransfer } from "@/utils/transferProgress";
-import { TransferActivity } from "@/components/CrossBeamActivity";
+import { CrossBeamActivity, TransferActivity } from "@/components/CrossBeamActivity";
 import { TransferSuccessMark } from "@/components/TransferSuccessMark";
 import { transferErrorSummary } from "@/utils/userMessage";
 import {
@@ -60,6 +60,10 @@ import {
 
 type HistoryScreenProps = {
   transfers: TransferJob[];
+  hasMoreHistory?: boolean;
+  loadingHistoryPage?: boolean;
+  onLoadMoreHistory?: () => Promise<void>;
+  active?: boolean;
   onRetry?: (id: string) => void;
   onCancel?: (id: string) => void;
   viewRequest?: { filter: "all" | "active" } | null;
@@ -122,6 +126,10 @@ function HistoryAction({
 
 export function HistoryScreen({
   transfers,
+  hasMoreHistory = false,
+  loadingHistoryPage = false,
+  onLoadMoreHistory,
+  active = true,
   onRetry,
   onCancel,
   onClearHistory,
@@ -258,6 +266,12 @@ export function HistoryScreen({
     );
   }, [filter, transfers, deferredQuery]);
   const visibleTransfers = useMemo(() => filteredTransfers.slice(0, visibleLimit), [filteredTransfers, visibleLimit]);
+  // Filtered results may be sparse across pages. Continue only while History is visible.
+  useEffect(() => {
+    if (active && hasMoreHistory && !loadingHistoryPage && filteredTransfers.length < visibleLimit && (deferredQuery.trim() || filter !== "all")) {
+      void onLoadMoreHistory?.();
+    }
+  }, [active, hasMoreHistory, loadingHistoryPage, filteredTransfers.length, visibleLimit, deferredQuery, filter, onLoadMoreHistory]);
 
   const clearHistory = () => {
     Alert.alert(
@@ -417,9 +431,15 @@ export function HistoryScreen({
           )}
           data={visibleTransfers}
           onEndReached={() => {
+            if (!active) return;
             if (visibleLimit < filteredTransfers.length) setVisibleLimit(limit => limit + 100);
+            else if (hasMoreHistory && !loadingHistoryPage) {
+              setVisibleLimit(limit => limit + 100);
+              void onLoadMoreHistory?.();
+            }
           }}
           onEndReachedThreshold={0.5}
+          ListFooterComponent={loadingHistoryPage ? <View style={{ padding: 16, alignItems: "center" }}><CrossBeamActivity size={32} /></View> : null}
           keyExtractor={(job) => job.id}
           initialNumToRender={Platform.isTV ? 4 : 8}
           maxToRenderPerBatch={Platform.isTV ? 4 : 8}

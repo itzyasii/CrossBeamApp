@@ -145,7 +145,7 @@ test("restores an active native receipt without marking it interrupted", async (
   nativeCrossBeam.getNativeActiveReceiptIds.mockResolvedValueOnce(["background-receipt"]);
   await renderManager(undefined, true);
   expect(manager.transfers.find((job) => job.id === "background-receipt").status).toBe("in-progress");
-  expect(saveTransferHistory).not.toHaveBeenCalled();
+  expect(saveTransferHistoryBatch.mock.calls.flatMap(([rows]) => rows).some(job => job.id === "background-receipt")).toBe(false);
 });
 
 

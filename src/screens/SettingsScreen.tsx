@@ -1,3 +1,4 @@
+import { shallow } from "zustand/shallow";
 import { Message } from "@/i18n/Message";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { useLanguage } from "@/i18n/useLanguage";
@@ -131,7 +132,27 @@ export const SettingsScreen = ({
     profilePhotoUri,
     profileVisible,
     saveProfile,
-  } = useAppStore();
+  } = useAppStore((state) => ({
+    setThemePreference: state.setThemePreference,
+    tvKeepAwake: state.tvKeepAwake,
+    tvReceiptTimeout: state.tvReceiptTimeout,
+    setTvReceiptTimeout: state.setTvReceiptTimeout,
+    tvShowPairingQr: state.tvShowPairingQr,
+    tvIncomingSound: state.tvIncomingSound,
+    biometricLockEnabled: state.biometricLockEnabled,
+    setBiometricLock: state.setBiometricLock,
+    enableNotifications: state.enableNotifications,
+    enableMeteredNetworks: state.enableMeteredNetworks,
+    hapticsEnabled: state.hapticsEnabled,
+    notificationSound: state.notificationSound,
+    touchSounds: state.touchSounds,
+    updateSettings: state.updateSettings,
+    resetLocalData: state.resetLocalData,
+    profileName: state.profileName,
+    profilePhotoUri: state.profilePhotoUri,
+    profileVisible: state.profileVisible,
+    saveProfile: state.saveProfile,
+  }), shallow);
   const { authenticate, isAuthenticating } = useBiometrics();
   const [diagnostics, setDiagnostics] = useState<DiagnosticsReport | null>(
     null,

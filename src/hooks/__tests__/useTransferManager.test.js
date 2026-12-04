@@ -1,7 +1,7 @@
 import React from "react";
 import { act, create } from "react-test-renderer";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
-import { getTransferHistory, saveTransferHistory } from "@/store/database";
+import { getActiveTransferHistory, getTransferHistoryPage, saveTransferHistoryBatch } from "@/store/database";
 import { useTransferManager } from "../useTransferManager";
 
 jest.mock("expo-document-picker", () => ({}));
@@ -12,9 +12,10 @@ jest.mock("@/services/haptics", () => ({
 jest.mock("@/services/chunkedTransferService", () => ({}));
 jest.mock("@/store", () => ({ useAppStore: (select) => select({}) }));
 jest.mock("@/store/database", () => ({
-  getTransferHistory: jest.fn().mockResolvedValue([]),
-  saveTransferHistory: jest.fn().mockResolvedValue(undefined),
-  deleteTransferHistory: jest.fn().mockResolvedValue(undefined),
+  getTransferHistoryPage: jest.fn().mockResolvedValue({ rows: [], next: null }),
+  getActiveTransferHistory: jest.fn().mockResolvedValue([]),
+  saveTransferHistoryBatch: jest.fn().mockResolvedValue(undefined),
+  clearTransferHistory: jest.fn().mockResolvedValue(undefined),
 }));
 jest.mock("@/native/crossbeamNative", () => ({
   nativeCrossBeam: {
@@ -128,11 +129,11 @@ test("does not overwrite a transfer receipt already persisted by native code", a
     });
   });
   expect(manager.transfers.find((job) => job.id === "native-receipt").status).toBe("completed");
-  expect(saveTransferHistory).not.toHaveBeenCalled();
+  expect(saveTransferHistoryBatch.mock.calls.flatMap(([rows]) => rows).some(job => job.id === "native-receipt" || job.id === "background-receipt")).toBe(false);
 });
 
 test("restores an active native receipt without marking it interrupted", async () => {
-  getTransferHistory.mockResolvedValueOnce([{
+  getActiveTransferHistory.mockResolvedValueOnce([{
     id: "background-receipt",
     fileNames: ["sample.txt"],
     startedAt: 1,
@@ -145,4 +146,29 @@ test("restores an active native receipt without marking it interrupted", async (
   await renderManager(undefined, true);
   expect(manager.transfers.find((job) => job.id === "background-receipt").status).toBe("in-progress");
   expect(saveTransferHistory).not.toHaveBeenCalled();
+});
+
+
+test("loads the next database page only once and preserves live transfer records", async () => {
+  const first = { id: "first", fileNames: ["first.txt"], startedAt: 10, updatedAt: 10, status: "completed" };
+  const next = { startedAt: 10, id: "first" };
+  getTransferHistoryPage.mockResolvedValueOnce({ rows: [first], next })
+    .mockResolvedValueOnce({ rows: [first, { ...first, id: "older", startedAt: 1 }], next: null });
+  await renderManager(undefined, true);
+  expect(manager.hasMoreHistory).toBe(true);
+  const load = manager.loadMoreHistory;
+  await act(async () => { await Promise.all([load(), load()]); });
+  expect(getTransferHistoryPage).toHaveBeenCalledTimes(2);
+  expect(getTransferHistoryPage).toHaveBeenLastCalledWith(next);
+  expect(manager.transfers.map(job => job.id)).toEqual(["first", "older"]);
+  expect(manager.hasMoreHistory).toBe(false);
+});
+
+test("transfer handlers remain stable across selected-file updates", async () => {
+  await renderManager();
+  const { cancelTransfer, retryTransfer, clearHistory, addSelectedFiles } = manager;
+  await act(async () => addSelectedFiles([{ id: "file", name: "file.txt", sizeBytes: 1, uri: "file:///file.txt" }]));
+  expect(manager.cancelTransfer).toBe(cancelTransfer);
+  expect(manager.retryTransfer).toBe(retryTransfer);
+  expect(manager.clearHistory).toBe(clearHistory);
 });

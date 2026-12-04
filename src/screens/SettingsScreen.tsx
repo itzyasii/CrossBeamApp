@@ -104,7 +104,7 @@ const SettingRow = ({
   );
 };
 
-export const SettingsScreen = ({
+const SettingsScreenImpl = ({
   onClearHistory,
 }: {
   onClearHistory: () => Promise<void>;
@@ -864,6 +864,8 @@ export const SettingsScreen = ({
     </ScrollView>
   );
 };
+
+export const SettingsScreen = React.memo(SettingsScreenImpl);
 
 import { tvSize } from "@/theme/tv";
 

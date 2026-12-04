@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Platform } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import * as Network from "expo-network";
@@ -6,10 +6,11 @@ import * as Network from "expo-network";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
 import { SelectedFile, TransferJob, Device } from "@/types/domain";
 import {
-  deleteTransferHistory,
   clearTransferHistory,
-  getTransferHistory,
-  saveTransferHistory,
+  getActiveTransferHistory,
+  getTransferHistoryPage,
+  saveTransferHistoryBatch,
+  type HistoryCursor,
 } from "@/store/database";
 import { chunkedTransferService } from "@/services/chunkedTransferService";
 import { haptics } from "@/services/haptics";
@@ -29,18 +30,14 @@ export const useTransferManager = (
   const jobs = useRef(new Map<string, TransferJob>()).current;
   const historyWrites = useRef(Promise.resolve());
   const nativeOwned = useRef(new Set<string>()).current;
-  const publishJobs = () =>
-    setTransfers(
-      Array.from(jobs.values()).sort((a, b) => b.startedAt - a.startedAt),
-    );
-  const saveJobs = (updates: TransferJob[], deletedId?: string) => {
-    historyWrites.current = historyWrites.current.then(async () => {
-      for (const job of updates)
-        if (!nativeOwned.has(job.id)) await saveTransferHistory(job);
-      if (deletedId) await deleteTransferHistory(deletedId);
-    });
-    return historyWrites.current;
-  };
+  const publishJobs = useCallback(() => {
+    setTransfers(Array.from(jobs.values()).sort((a, b) => b.startedAt - a.startedAt));
+  }, [jobs]);
+  const saveJobs = useCallback((updates: TransferJob[], deletedId?: string) => {
+    const write = historyWrites.current.then(() => saveTransferHistoryBatch(updates.filter(job => !nativeOwned.has(job.id)), deletedId));
+    historyWrites.current = write.catch(error => console.error("[History] Batch write failed:", error));
+    return write;
+  }, [nativeOwned]);
   const [selectedFiles, setSelectedFiles] = useState<SelectedFile[]>([]);
   const [transferError, setTransferError] = useState<string | null>(null);
   const [transferStatus, setTransferStatus] = useState<string | null>(null);
@@ -52,6 +49,30 @@ export const useTransferManager = (
   const knownDevicesRef = useRef(knownDevices);
   const onIncomingTransferStartedRef = useRef(onIncomingTransferStarted);
   const historyLoaded = useRef(false);
+  const historyCursor = useRef<HistoryCursor | null>(null);
+  const historyGeneration = useRef(0);
+  const pageInFlight = useRef(false);
+  const [hasMoreHistory, setHasMoreHistory] = useState(false);
+  const [loadingHistoryPage, setLoadingHistoryPage] = useState(false);
+  const loadMoreHistory = useCallback(async () => {
+    if (!historyCursor.current || pageInFlight.current) return;
+    const generation = historyGeneration.current;
+    pageInFlight.current = true;
+    setLoadingHistoryPage(true);
+    try {
+      const page = await getTransferHistoryPage(historyCursor.current);
+      if (generation !== historyGeneration.current) return;
+      for (const job of page.rows) if (!jobs.has(job.id)) jobs.set(job.id, job);
+      historyCursor.current = page.next;
+      setHasMoreHistory(Boolean(page.next));
+      publishJobs();
+    } catch (error) {
+      console.warn("[History] Page load failed:", error);
+    } finally {
+      pageInFlight.current = false;
+      setLoadingHistoryPage(false);
+    }
+  }, [jobs, publishJobs]);
   useEffect(() => {
     knownDevicesRef.current = knownDevices;
   }, [knownDevices]);
@@ -62,12 +83,17 @@ export const useTransferManager = (
   useEffect(() => {
     if (!loadStoredHistory || historyLoaded.current) return;
     let mounted = true;
+    const generation = historyGeneration.current;
     void Promise.all([
-      getTransferHistory(),
+      getTransferHistoryPage(),
+      getActiveTransferHistory(),
       nativeCrossBeam.getNativeActiveReceiptIds(),
-    ]).then(([history, activeIds]) => {
-      if (!mounted) return;
+    ]).then(([page, active, activeIds]) => {
+      if (!mounted || generation !== historyGeneration.current) return;
       historyLoaded.current = true;
+      historyCursor.current = page.next;
+      setHasMoreHistory(Boolean(page.next));
+      const history = [...new Map([...page.rows, ...active].map(job => [job.id, job])).values()];
       const interrupted: TransferJob[] = [];
       for (const job of history) {
         if (jobs.has(job.id)) continue;
@@ -89,8 +115,8 @@ export const useTransferManager = (
         }
       }
       publishJobs();
-      void saveJobs(interrupted);
-    });
+      void saveJobs(interrupted).catch(() => {});
+    }).catch(error => console.warn("[History] Initial load failed:", error));
     return () => {
       mounted = false;
     };
@@ -115,7 +141,7 @@ export const useTransferManager = (
       dirty.clear();
       if (!updates.length) return;
       publishJobs();
-      void saveJobs(updates);
+      void saveJobs(updates).catch(() => {});
     };
     const removeIncoming = nativeCrossBeam.addIncomingTransferRequestListener(
       ({ transferId, peerName }) => {
@@ -166,7 +192,7 @@ export const useTransferManager = (
     );
     const subscription = AppState.addEventListener("change", (state) => {
       if (state !== "active" || !Platform.isTV) return;
-      void getTransferHistory().then((history) => {
+      void getTransferHistoryPage().then(({ rows: history }) => {
         for (const job of history) {
           const existing = jobs.get(job.id);
           if (
@@ -176,7 +202,7 @@ export const useTransferManager = (
             jobs.set(job.id, job);
         }
         publishJobs();
-      });
+      }).catch(error => console.warn("[History] Resume refresh failed:", error));
     });
     return () => {
       subscription.remove();
@@ -187,7 +213,7 @@ export const useTransferManager = (
         Array.from(dirty, (id) => jobs.get(id)).filter(
           (job): job is TransferJob => Boolean(job),
         ),
-      );
+      ).catch(() => {});
     };
   }, []);
 
@@ -491,7 +517,7 @@ export const useTransferManager = (
   };
 
   const retryTransfer = async (id: string) => {
-    const job = transfers.find((transfer) => transfer.id === id);
+    const job = jobs.get(id);
     if (!job?.peerId || !job.sourceFiles?.length) {
       setTransferError("Files unavailable. Choose them again.");
       return;
@@ -515,7 +541,7 @@ export const useTransferManager = (
   };
 
   const togglePause = async (id: string) => {
-    const job = transfers.find((j) => j.id === id);
+    const job = jobs.get(id);
     if (!job) return;
 
     try {
@@ -537,14 +563,17 @@ export const useTransferManager = (
     }
   };
 
-  const clearHistory = () => {
+  const clearHistory = useCallback(() => {
+    ++historyGeneration.current;
+    historyCursor.current = null;
+    setHasMoreHistory(false);
     for (const [id, job] of jobs) {
       if (!isActiveTransfer(job.status)) jobs.delete(id);
     }
     publishJobs();
     historyWrites.current = historyWrites.current.then(clearTransferHistory);
     return historyWrites.current;
-  };
+  }, [jobs, publishJobs]);
 
   const activeTransferExists = transfers.some((job) =>
     isActiveTransfer(job.status),
@@ -570,5 +599,8 @@ export const useTransferManager = (
     reportTransferError,
     activeTransferExists,
     clearHistory,
+    hasMoreHistory,
+    loadingHistoryPage,
+    loadMoreHistory,
   };
 };

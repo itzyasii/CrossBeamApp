@@ -91,7 +91,7 @@ type Props = {
   scrollToTopRequest?: number;
 };
 
-export function DevicesScreen({
+function DevicesScreenImpl({
   onPairDevice,
   nearby,
   scrollToTopRequest = 0,
@@ -539,6 +539,8 @@ export function DevicesScreen({
     </View>
   );
 }
+
+export const DevicesScreen = React.memo(DevicesScreenImpl);
 
 const S = StyleSheet.create({
   container: { gap: SPACING.xl, paddingBottom: SPACING.lg },

@@ -12,6 +12,7 @@ import {
   saveTransferHistoryBatch,
   type HistoryCursor,
 } from "@/store/database";
+import { cleanExpiredClipboardCache } from "@/services/cacheMaintenance";
 import { chunkedTransferService } from "@/services/chunkedTransferService";
 import { haptics } from "@/services/haptics";
 import { useAppStore } from "@/store";
@@ -39,6 +40,8 @@ export const useTransferManager = (
     return write.catch(() => {});
   }, [nativeOwned]);
   const [selectedFiles, setSelectedFiles] = useState<SelectedFile[]>([]);
+  const selectedFilesRef = useRef(selectedFiles);
+  selectedFilesRef.current = selectedFiles;
   const [transferError, setTransferError] = useState<string | null>(null);
   const [transferStatus, setTransferStatus] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
@@ -124,10 +127,20 @@ export const useTransferManager = (
   }, [loadStoredHistory]);
 
   useEffect(() => {
-    void nativeCrossBeam
-      .cleanupPartialTransfers(7 * 24 * 60 * 60 * 1000)
-      .catch(() => {});
-  }, []);
+    const timer = setTimeout(() => {
+      if (AppState.currentState !== "active" || isSendingRef.current) return;
+      void nativeCrossBeam.cleanupPartialTransfers(7 * 24 * 60 * 60 * 1000).catch(() => {});
+      void cleanExpiredClipboardCache(() => [
+        ...selectedFilesRef.current.map(file => file.uri),
+        ...Array.from(jobs.values()).flatMap(job => [
+          ...(job.localFilePaths ?? []), ...(job.savedFilePaths ?? []),
+          ...(job.sourceFiles ?? []).map(file => file.uri),
+          ...(job.fileResults ?? []).flatMap(file => file.savedUri ? [file.savedUri] : []),
+        ]),
+      ]).catch(error => console.warn("[Cache] Maintenance skipped:", error));
+    }, 15000);
+    return () => clearTimeout(timer);
+  }, [jobs]);
 
   useEffect(() => {
     const dirty = new Set<string>();

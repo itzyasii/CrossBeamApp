@@ -1089,7 +1089,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
     ],
   );
 
-  const selectReceivedFiles = (files: SelectedFile[]) => {
+  const selectReceivedFiles = useCallback((files: SelectedFile[]) => {
     if (ANDROID_NAVIGATION && !Platform.isTV) {
       openDevicePicker(files);
       return;
@@ -1097,7 +1097,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
     addSelectedFiles(files);
     if (!discoveryEnabled) void searchNearby(false);
     goToTab(HOME_TAB_INDEX);
-  };
+  }, [openDevicePicker, addSelectedFiles, discoveryEnabled, searchNearby, goToTab]);
 
   const handleCreateClipboardBeam = useCallback(
     async (text: string) => {
@@ -1116,6 +1116,15 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
       selectedFiles,
     );
   }, [selectedFiles]);
+
+  const openScanner = useCallback(() => setShowQrPairing(true), []);
+  const goToScreen = useCallback((id: string) => goToTab(id === "discover" ? DISCOVERY_TAB_INDEX : TABS.findIndex(tab => tab.id === id)), [goToTab]);
+  const nearbyProps = useMemo(() => ANDROID_NAVIGATION ? {
+    devices, isRefreshing, discoveryEnabled, statusMessage,
+    discoveryError: discoveryStartError ?? discoveryError,
+    onRefresh: handleStartDiscovery, nearbyAccessMissing,
+    onSelectDevice: Platform.isTV && !selectedFiles.length ? undefined : handleStartTransferRequest,
+  } : undefined, [devices, isRefreshing, discoveryEnabled, statusMessage, discoveryStartError, discoveryError, handleStartDiscovery, nearbyAccessMissing, selectedFiles.length, handleStartTransferRequest]);
 
   const pickerDevices = showDevicePicker ? devices.filter(canSendTo) : [];
   if (ANDROID_NAVIGATION && targetDevice) {
@@ -1510,14 +1519,8 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         discoveryToggleLocked={discoveryToggleLocked}
                         onPickFiles={pickFilesForSend}
                         onStartTransfer={handleStartTransferRequest}
-                        onOpenScanner={() => setShowQrPairing(true)}
-                        onGoToTab={(id) =>
-                          goToTab(
-                            id === "discover"
-                              ? DISCOVERY_TAB_INDEX
-                              : TABS.findIndex((x) => x.id === id),
-                          )
-                        }
+                        onOpenScanner={openScanner}
+                        onGoToTab={goToScreen}
                         onClearFiles={clearSelectedFiles}
                         onCancelTransfer={cancelTransfer}
                       />
@@ -1545,26 +1548,9 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         fallback={screenLoading("Loading devices…")}
                       >
                         <DevicesScreen
-                          onPairDevice={() => setShowQrPairing(true)}
+                          onPairDevice={openScanner}
                           scrollToTopRequest={devicesScrollRequest}
-                          nearby={
-                            ANDROID_NAVIGATION
-                              ? {
-                                  devices,
-                                  isRefreshing,
-                                  discoveryEnabled,
-                                  statusMessage,
-                                  discoveryError:
-                                    discoveryStartError ?? discoveryError,
-                                  onRefresh: handleStartDiscovery,
-                                  nearbyAccessMissing,
-                                  onSelectDevice:
-                                    Platform.isTV && !selectedFiles.length
-                                      ? undefined
-                                      : handleStartTransferRequest,
-                                }
-                              : undefined
-                          }
+                          nearby={nearbyProps}
                         />
                       </React.Suspense>
                     )}

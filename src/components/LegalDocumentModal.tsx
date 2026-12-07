@@ -120,7 +120,7 @@ export const LegalDocumentModal = ({
         <View style={[S.studioAttribution, { borderTopColor: colors.borderStrong }]}>
           <View style={S.studioIdentity}>
             <View style={S.studioMark}>
-              <YAPStudioMark size={Platform.isTV ? 42 : 28} monochrome />
+              <YAPStudioMark size={Platform.isTV ? 42 : 28} />
             </View>
             <View style={S.studioCopy}>
               <Text style={[S.studioEyebrow, { color: colors.textMuted }]}>DESIGNED & DEVELOPED BY</Text>

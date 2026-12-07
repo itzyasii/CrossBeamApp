@@ -236,7 +236,7 @@ npm test
 npm run android:lint
 ```
 
-The **Release checks** GitHub Actions workflow can be run manually from main and also runs for version tags. It first runs TypeScript, ESLint, unit tests and Expo dependency checks. Only after those pass does it prepare the Android build, build a universal standalone APK, verify the signature, embedded bundle, supported ABIs and key manifest components, and upload the verified artifact. Tagged releases are published only after the validation job succeeds.
+Every push to `main` automatically runs the CI workflow: TypeScript typechecking, ESLint, unit tests, Expo SDK dependency validation, Android native prebuild consistency and Android release lint. APK generation is deliberately separate and runs only when manually dispatched from the Actions tab. The manual Android APK build prepares the native project, builds a universal standalone APK, verifies its signature, embedded payload, supported ABIs and key manifest components, then uploads the APK as a 14-day artifact. Neither ordinary pushes nor tags trigger APK generation.
 
 For production Android App Bundle preparation, see the [Play Store release checklist](docs/PLAY_STORE_RELEASE_CHECKLIST.md). Release signing credentials must remain private. A successful CI build is not a substitute for testing the installed release on actual phones and TVs.
 

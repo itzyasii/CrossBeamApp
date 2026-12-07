@@ -2083,9 +2083,6 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                                 isActive && { fontWeight: "900" },
                               ]}
                              message={t.label} />
-                            <Message
-                              style={[S.itemDesc, { color: DRAWER_TEXT_MUTED }]}
-                             message={t.desc} />
                           </View>
                         </FocusablePressable>
                       );
@@ -2113,39 +2110,8 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         <Message
                           style={[S.itemName, { color: DRAWER_TEXT_PRIMARY }]}
                          message="Report a bug" />
-                        <Message
-                          style={[S.itemDesc, { color: DRAWER_TEXT_MUTED }]}
-                         message={"Send feedback by email"} />
                       </View>
                     </FocusablePressable>
-                  </View>
-                </View>
-
-                {/* Quick Stats */}
-                <View style={S.drawerSection}>
-                  <Message style={[S.sectionLabel, { color: DRAWER_TEXT_MUTED }]} message={"AT A GLANCE"} />
-                  <View style={[S.statsRow, LTR_LAYOUT]}>
-                    <View
-                      style={[S.statBox, { backgroundColor: DRAWER_SURFACE }]}
-                    >
-                      <Wifi size={16} color={colors.accent} />
-                      <Text style={[S.statVal, { color: DRAWER_TEXT_PRIMARY }]}>
-                        {devices.length}
-                      </Text>
-                      <Message style={[S.statLabel, { color: DRAWER_TEXT_MUTED }]} message={"NEARBY"} />
-                    </View>
-                    <View
-                      style={[S.statBox, { backgroundColor: DRAWER_SURFACE }]}
-                    >
-                      <Activity size={16} color={colors.success} />
-                      <Text style={[S.statVal, { color: DRAWER_TEXT_PRIMARY }]}>
-                        {
-                          transfers.filter((t) => t.status === "in-progress")
-                            .length
-                        }
-                      </Text>
-                      <Message style={[S.statLabel, { color: DRAWER_TEXT_MUTED }]} message={"SENDING"} />
-                    </View>
                   </View>
                 </View>
 
@@ -2439,9 +2405,9 @@ const S = StyleSheet.create({
     width: DRAWER_W,
     zIndex: 200,
   },
-  drawerInner: { flexGrow: 1, paddingHorizontal: SPACING.lg, gap: 12 },
-  drawerHeader: { gap: 8 },
-  drawerHeaderTop: { gap: 4 },
+  drawerInner: { flexGrow: 1, paddingHorizontal: SPACING.lg, gap: 20 },
+  drawerHeader: { gap: 12, paddingBottom: 4 },
+  drawerHeaderTop: { gap: 6 },
   drawerVersion: {
     fontSize: 10,
     fontWeight: "700",
@@ -2453,10 +2419,10 @@ const S = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 12,
-    borderWidth: 1,
+    paddingHorizontal: 2,
+    paddingVertical: 2,
+    borderRadius: 8,
+    borderWidth: 0,
     gap: 8,
   },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
@@ -2470,25 +2436,25 @@ const S = StyleSheet.create({
     opacity: 0.7,
   },
 
-  drawerList: { gap: 4 },
+  drawerList: { gap: 6 },
   drawerItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    minHeight: 48,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 14,
-    borderWidth: 1,
+    gap: 14,
+    minHeight: 52,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 0,
     borderColor: "transparent",
   },
   itemIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
+    width: 30,
+    height: 30,
+    borderRadius: 9,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.03)",
+    backgroundColor: "transparent",
   },
   drawerLabel: { flex: 1, fontSize: 14, fontWeight: "700", letterSpacing: 0.5 },
 
@@ -2521,15 +2487,15 @@ const S = StyleSheet.create({
     borderTopWidth: 1,
     gap: 6,
   },
-  legalLinks: { flexDirection: "row", gap: 4 },
+  legalLinks: { flexDirection: "row", gap: 2 },
   legalLink: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 40,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
-    borderRadius: 12,
+    gap: 6,
+    borderRadius: 10,
   },
   legalLinkText: { fontSize: 12, fontWeight: "800", flexShrink: 1, textAlign: "center" },
   themeSwitch: {
@@ -2546,9 +2512,8 @@ const S = StyleSheet.create({
     fontSize: 14,
     fontWeight: "800",
   },
-  itemTextWrap: { flex: 1, minWidth: 0, gap: 2 },
-  itemName: { fontSize: 15, fontWeight: "800" },
-  itemDesc: { fontSize: 12, lineHeight: 18, fontWeight: "600" },
+  itemTextWrap: { flex: 1, minWidth: 0 },
+  itemName: { fontSize: 15, fontWeight: "600", letterSpacing: 0 },
 
   modalContainer: {
     flex: 1,

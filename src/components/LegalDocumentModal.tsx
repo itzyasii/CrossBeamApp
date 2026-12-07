@@ -317,9 +317,18 @@ const S = StyleSheet.create({
   studioAccentRule: {
     width: 54,
     height: 3,
+    flexDirection: "row",
+    overflow: "hidden",
     borderRadius: 2,
-    backgroundColor: "#B6FF38",
     marginVertical: 3,
+  },
+  studioAccentLime: {
+    flex: 1,
+    backgroundColor: "#B6FF38",
+  },
+  studioAccentOrange: {
+    flex: 1,
+    backgroundColor: "#FF8A3D",
   },
   aboutStudioCaption: {
     fontSize: Platform.isTV ? 16 : 12,

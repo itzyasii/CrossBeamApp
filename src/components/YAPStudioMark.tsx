@@ -11,13 +11,12 @@ export const YAPStudioMark = ({ size = 64, monochrome = false }: Props) => {
   return (
     <Svg width={size} height={size} viewBox="0 0 300 290" fill="none">
       <Path
-        d="M33 97 L80 97 L112 143 L153 76 L267 61 L232 83 L180 94 L137 168 L63 225 L91 166 L112 143 Z"
+        d="M266 74 L156 79 L112 136 L80 97 L33 97 L93 166 L63 223 L103 199 L171 104 L236 88 Z"
         fill={white}
       />
       <Path
-        d="M85 249 L168 114 L265 99 L238 136 L207 145 L177 197 L131 241 Z M176 190 L198 141 L219 133 L207 161 Z"
+        d="M263 99 L222 105 L178 115 L85 247 L129 236 L164 181 L196 136 L215 131 L218 132 L204 154 L180 183 L181 187 L218 176 Z"
         fill={lime}
-        fillRule="evenodd"
       />
     </Svg>
   );

@@ -40,7 +40,7 @@ export function buildBugReport(
     ...(build ? [`Build: ${build}`] : []),
     `Platform: ${Platform.isTV ? "Android TV" : Platform.OS}`,
     `OS version: ${Platform.Version}`,
-  ].join("\\n");
+  ].join("\n");
   return {
     subject,
     body,
@@ -92,7 +92,7 @@ export function BugReportModal({
     if (!report) return;
     try {
       await Clipboard.setStringAsync(
-        `To: ${BUG_REPORT_EMAIL}\\nSubject: ${report.subject}\\n\\n${report.body}`,
+        `To: ${BUG_REPORT_EMAIL}\nSubject: ${report.subject}\n\n${report.body}`,
       );
       Alert.alert(t("Report copied"), t("Paste it into your email app to send."));
     } catch {

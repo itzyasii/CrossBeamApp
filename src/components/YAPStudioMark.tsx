@@ -3,22 +3,22 @@ import Svg, { Path } from "react-native-svg";
 
 type Props = { size?: number; monochrome?: boolean };
 
-/** YAP Studio app-icon monogram: the sharp white Y and electric-lime P. */
+/** YAP Studio's app-icon monogram, traced from the approved brand-board icon. */
 export const YAPStudioMark = ({ size = 64, monochrome = false }: Props) => {
   const white = "#FDFDFE";
   const lime = monochrome ? white : "#B6FF38";
 
   return (
-    <Svg width={size} height={size} viewBox="0 0 220 180" fill="none">
+    <Svg width={size} height={size} viewBox="0 0 300 290" fill="none">
       <Path
-        d="M14 43 L55 43 L83 72 L112 29 L202 12 L169 39 L132 47 L104 94 L57 139 L78 94 L97 69 L79 69 L55 94 L24 125 L48 77 Z"
+        d="M33 97 L80 97 L112 143 L153 76 L267 61 L232 83 L180 94 L137 168 L63 225 L91 166 L112 143 Z"
         fill={white}
       />
       <Path
-        d="M58 143 L101 76 L143 49 L207 31 L181 68 L150 78 L130 105 L101 127 L83 151 Z"
+        d="M85 249 L168 114 L265 99 L238 136 L207 145 L177 197 L131 241 Z M176 190 L198 141 L219 133 L207 161 Z"
         fill={lime}
+        fillRule="evenodd"
       />
-      <Path d="M116 111 L145 77 L174 68 L158 94 L140 101 L129 116 Z" fill="#181C1D" />
     </Svg>
   );
 };

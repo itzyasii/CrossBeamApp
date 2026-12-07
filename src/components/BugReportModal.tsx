@@ -9,8 +9,9 @@ import QRCode from "react-native-qrcode-svg";
 import { FocusablePressable } from "@/components/FocusablePressable";
 import { useTheme } from "@/hooks/useTheme";
 import { AppModal } from "@/components/AppModal";
+import { STUDIO_CONTACT_EMAIL, STUDIO_NAME } from "@/constants/studio";
 
-export const BUG_REPORT_EMAIL = "e.williamsmarks2000@gmail.com";
+export const BUG_REPORT_EMAIL = STUDIO_CONTACT_EMAIL;
 export const REPORT_TYPES = [
   "File transfer",
   "Device discovery / QR pairing",
@@ -25,7 +26,7 @@ export function buildBugReport(
   version: string,
   build: string | null,
 ) {
-  const subject = `[CrossBeam ${version}] Bug report: ${type}`;
+  const subject = `[CrossBeam · ${STUDIO_NAME} ${version}] Bug report: ${type}`;
   const body = [
     "Describe what happened:",
     "",
@@ -34,11 +35,12 @@ export function buildBugReport(
     "What did you expect to happen?",
     "",
     "---",
+    `App: CrossBeam by ${STUDIO_NAME}`,
     `App version: ${version}`,
     ...(build ? [`Build: ${build}`] : []),
     `Platform: ${Platform.isTV ? "Android TV" : Platform.OS}`,
     `OS version: ${Platform.Version}`,
-  ].join("\n");
+  ].join("\\n");
   return {
     subject,
     body,
@@ -90,7 +92,7 @@ export function BugReportModal({
     if (!report) return;
     try {
       await Clipboard.setStringAsync(
-        `To: ${BUG_REPORT_EMAIL}\nSubject: ${report.subject}\n\n${report.body}`,
+        `To: ${BUG_REPORT_EMAIL}\\nSubject: ${report.subject}\\n\\n${report.body}`,
       );
       Alert.alert(t("Report copied"), t("Paste it into your email app to send."));
     } catch {
@@ -105,7 +107,7 @@ export function BugReportModal({
       onClose={close}
       title={t("Report a bug")}
       icon={Bug}
-      subtitle={`CrossBeam ${version}`}
+      subtitle={`${STUDIO_NAME} · CrossBeam ${version}`}
       preferCloseFocus={false}
       footer={
         <FocusablePressable
@@ -188,6 +190,9 @@ export function BugReportModal({
       <Text style={{ color: colors.textMuted, fontSize: 12 }}>
         {t("Only app version, build and platform details are prefilled. You review and send the email yourself.")}
       </Text>
+      <Text style={[S.studioFootnote, { color: colors.textMuted }]}>
+        {STUDIO_NAME} · Software with purpose.
+      </Text>
     </AppModal>
   );
 }
@@ -215,4 +220,10 @@ const S = StyleSheet.create({
   },
   qrRow: { flexDirection: "row", alignItems: "center", gap: 16 },
   qr: { backgroundColor: "#FFFFFF", padding: 10, borderRadius: 8 },
+  studioFootnote: {
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 0.4,
+    textAlign: "center",
+  },
 });

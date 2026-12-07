@@ -112,7 +112,7 @@ export const LegalDocumentModal = ({
               </View>
               <Text style={[S.studioName, { color: colors.textPrimary }]}>{STUDIO_NAME}</Text>
               <Text style={[S.studioTagline, { color: colors.textPrimary }, S.englishText]}>{STUDIO_TAGLINE}</Text>
-              <View style={S.studioAccentRule} />
+              <View style={S.studioAccentRule}><View style={S.studioAccentLime} /><View style={S.studioAccentOrange} /></View>
             </View>
             <Text style={[S.studioDescription, { color: colors.textSecondary }, S.englishText]}>
               {STUDIO_DESCRIPTION}
@@ -165,7 +165,7 @@ export const LegalDocumentModal = ({
               <Text style={[S.aboutTagline, { color: colors.textPrimary }, S.englishText]}>
                 INDEPENDENT BY NATURE.
               </Text>
-              <View style={S.studioAccentRule} />
+              <View style={S.studioAccentRule}><View style={S.studioAccentLime} /><View style={S.studioAccentOrange} /></View>
               <Text style={[S.aboutStudioCaption, { color: colors.textSecondary }, S.englishText]}>
                 Independent creative technology studio
               </Text>

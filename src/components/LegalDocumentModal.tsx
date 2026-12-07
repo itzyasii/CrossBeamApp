@@ -14,6 +14,7 @@ import {
 import { LegalSection, LEGAL_LAST_UPDATED, PRIVACY_SECTIONS, TERMS_SECTIONS } from "@/constants/legal";
 import {
   STUDIO_CONTACT_EMAIL,
+  STUDIO_DESCRIPTION,
   STUDIO_NAME,
   STUDIO_TAGLINE,
   STUDIO_WEBSITE_URL,
@@ -21,6 +22,7 @@ import {
 import { useTheme } from "@/hooks/useTheme";
 import { AppModal } from "@/components/AppModal";
 import { FocusablePressable } from "@/components/FocusablePressable";
+import { YAPStudioMark } from "@/components/YAPStudioMark";
 
 const DOCUMENT_HEADERS = {
   about: { title: "About CrossBeam", Icon: Info },
@@ -104,21 +106,23 @@ export const LegalDocumentModal = ({
           </FocusablePressable>
 
           <View style={[S.studioDetailsCard, { backgroundColor: colors.surface, borderColor: colors.borderStrong }]}>
-            <View style={S.studioBrandRow}>
-              <View style={S.studioMark}>
-                <Text style={S.studioMarkText}>YAP</Text>
+            <View style={S.studioHero}>
+              <View style={S.studioLogoTile}>
+                <YAPStudioMark size={Platform.isTV ? 82 : 68} />
               </View>
-              <View style={S.studioBrandCopy}>
-                <Text style={[S.studioName, { color: colors.textPrimary }]}>{STUDIO_NAME}</Text>
-                <Text style={[S.studioTagline, { color: colors.textSecondary }]}>{STUDIO_TAGLINE}</Text>
-              </View>
+              <Text style={[S.studioName, { color: colors.textPrimary }]}>{STUDIO_NAME}</Text>
+              <Text style={[S.studioTagline, { color: colors.textPrimary }, S.englishText]}>{STUDIO_TAGLINE}</Text>
+              <View style={S.studioAccentRule} />
             </View>
             <Text style={[S.studioDescription, { color: colors.textSecondary }, S.englishText]}>
-              YAP Studio is an independent software development studio focused on creating useful, intuitive, and thoughtfully designed digital products.
+              {STUDIO_DESCRIPTION}
             </Text>
             <View style={[S.productBadge, { backgroundColor: colors.accentHighlight }]}>
-              <Text style={[S.productBadgeText, { color: colors.textPrimary }]}>A product by {STUDIO_NAME}</Text>
+              <Text style={[S.productBadgeEyebrow, { color: colors.textSecondary }]}>A PRODUCT BY</Text>
               <Text style={[S.productName, { color: colors.textPrimary }]}>CrossBeam</Text>
+              <Text style={[S.productDescription, { color: colors.textSecondary }]}>
+                Simple, direct file sharing between Android devices and Android TVs.
+              </Text>
             </View>
           </View>
 
@@ -152,6 +156,29 @@ export const LegalDocumentModal = ({
         </View>
       ) : (
         <>
+          {kind === "about" && (
+            <View style={[S.aboutHero, { backgroundColor: colors.surface, borderColor: colors.borderStrong }]}>
+              <View style={S.studioLogoTile}>
+                <YAPStudioMark size={Platform.isTV ? 94 : 78} />
+              </View>
+              <Text style={[S.aboutStudioName, { color: colors.textPrimary }]}>YAP STUDIO</Text>
+              <Text style={[S.aboutTagline, { color: colors.textPrimary }, S.englishText]}>
+                INDEPENDENT BY NATURE.
+              </Text>
+              <View style={S.studioAccentRule} />
+              <Text style={[S.aboutStudioCaption, { color: colors.textSecondary }, S.englishText]}>
+                Independent creative technology studio
+              </Text>
+            </View>
+          )}
+
+          {kind === "about" && (
+            <Message
+              accessibilityRole="header"
+              style={[S.aboutSectionHeading, { color: colors.textPrimary }]}
+              message="About CrossBeam"
+            />
+          )}
           {language !== "en" && kind !== "about" && <Message message="The official legal document is provided in English." style={[S.body, { color: colors.textMuted }]} />}
           {sections.map((section) => (
             <View key={section.title} style={[S.section, kind !== "about" && S.englishSection]}>
@@ -181,21 +208,22 @@ export const LegalDocumentModal = ({
                 },
               ]}
             >
-              <View style={S.studioBrandRow}>
-                <View style={S.studioMark}>
-                  <Text style={S.studioMarkText}>YAP</Text>
+              <View style={S.studioCardTop}>
+                <View style={S.studioMiniMark}>
+                  <YAPStudioMark size={32} />
                 </View>
                 <View style={S.studioBrandCopy}>
+                  <Text style={[S.studioCardEyebrow, { color: colors.textMuted }]}>THE STUDIO</Text>
                   <Text style={[S.studioName, { color: colors.textPrimary }]}>{STUDIO_NAME}</Text>
                   <Text style={[S.studioTagline, { color: colors.textSecondary }]}>{STUDIO_TAGLINE}</Text>
                 </View>
                 <ChevronRight size={20} color={colors.textMuted} />
               </View>
               <Text style={[S.studioDescription, { color: colors.textSecondary }, S.englishText]}>
-                An independent software development studio creating useful, intuitive, and thoughtfully designed digital products.
+                {STUDIO_DESCRIPTION}
               </Text>
               <Text style={[S.studioRelationship, { color: colors.textMuted }, S.englishText]}>
-                CrossBeam is a {STUDIO_NAME} product.
+                Discover more about the studio
               </Text>
             </FocusablePressable>
           )}
@@ -226,55 +254,112 @@ const S = StyleSheet.create({
   documentTitle: { fontSize: Platform.isTV ? 28 : 21, fontWeight: "900" },
   section: { gap: 7 },
   englishSection: { direction: "ltr" },
-  englishText: { direction: "ltr", textAlign: "left", writingDirection: "ltr", letterSpacing: 0, alignSelf: "stretch" },
+  englishText: { direction: "ltr", textAlign: "center", writingDirection: "ltr", letterSpacing: 0, alignSelf: "stretch" },
   sectionTitle: { fontSize: Platform.isTV ? 23 : 16, lineHeight: Platform.isTV ? 34 : 25, fontWeight: "700" },
   body: { fontSize: Platform.isTV ? 20 : 14, lineHeight: Platform.isTV ? 32 : 24, fontWeight: "500" },
+  aboutHero: {
+    alignItems: "center",
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingHorizontal: 20,
+    paddingVertical: Platform.isTV ? 28 : 22,
+    gap: 9,
+  },
+  studioLogoTile: {
+    width: Platform.isTV ? 112 : 96,
+    height: Platform.isTV ? 112 : 96,
+    borderRadius: Platform.isTV ? 27 : 23,
+    backgroundColor: "#181C1D",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 3,
+  },
+  aboutStudioName: {
+    fontSize: Platform.isTV ? 25 : 20,
+    fontWeight: "900",
+    letterSpacing: 3.2,
+    textAlign: "center",
+  },
+  aboutTagline: {
+    fontSize: Platform.isTV ? 15 : 12,
+    fontWeight: "900",
+    letterSpacing: 1.15,
+    textAlign: "center",
+    includeFontPadding: false,
+  },
+  studioAccentRule: {
+    width: 54,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: "#B6FF38",
+    marginVertical: 3,
+  },
+  aboutStudioCaption: {
+    fontSize: Platform.isTV ? 16 : 12,
+    fontWeight: "600",
+    textAlign: "center",
+  },
+  aboutSectionHeading: {
+    fontSize: Platform.isTV ? 25 : 19,
+    fontWeight: "900",
+    marginTop: 4,
+  },
   studioSection: {
     borderWidth: 1,
     borderRadius: 18,
     padding: Platform.isTV ? 22 : 16,
     gap: Platform.isTV ? 16 : 12,
   },
-  studioBrandRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  studioMark: {
-    width: Platform.isTV ? 58 : 48,
-    height: Platform.isTV ? 58 : 48,
-    borderRadius: Platform.isTV ? 15 : 13,
+  studioCardTop: { flexDirection: "row", alignItems: "center", gap: 12 },
+  studioMiniMark: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
     backgroundColor: "#181C1D",
     alignItems: "center",
     justifyContent: "center",
   },
-  studioMarkText: {
-    color: "#FDFDFE",
-    fontSize: Platform.isTV ? 17 : 14,
-    fontWeight: "900",
-    letterSpacing: 1.1,
-  },
   studioBrandCopy: { flex: 1, gap: 2 },
+  studioCardEyebrow: { fontSize: 10, fontWeight: "900", letterSpacing: 1.5 },
   studioName: {
     fontSize: Platform.isTV ? 25 : 18,
     fontWeight: "900",
-    letterSpacing: -0.3,
+    letterSpacing: 0.2,
   },
   studioTagline: {
-    fontSize: Platform.isTV ? 17 : 13,
-    fontWeight: "600",
+    fontSize: Platform.isTV ? 16 : 12,
+    fontWeight: "800",
+    letterSpacing: 0.5,
   },
   studioDescription: {
     fontSize: Platform.isTV ? 19 : 14,
     lineHeight: Platform.isTV ? 29 : 22,
     fontWeight: "500",
+    textAlign: "left",
   },
   studioRelationship: {
     fontSize: Platform.isTV ? 16 : 12,
     lineHeight: Platform.isTV ? 24 : 19,
-    fontWeight: "600",
+    fontWeight: "700",
   },
   studioDetails: { gap: 18 },
+  studioDetailsCard: {
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: Platform.isTV ? 24 : 18,
+    gap: 18,
+  },
+  studioHero: { alignItems: "center", gap: 9 },
+  productBadge: {
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 5,
+    alignSelf: "stretch",
+  },
+  productBadgeEyebrow: { fontSize: 10, fontWeight: "900", letterSpacing: 1.4 },
+  productName: { fontSize: Platform.isTV ? 22 : 18, fontWeight: "900" },
+  productDescription: { fontSize: Platform.isTV ? 16 : 13, lineHeight: Platform.isTV ? 24 : 20 },
   backButton: {
     minHeight: 44,
     alignSelf: "flex-start",
@@ -285,21 +370,6 @@ const S = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 12,
   },
-  studioDetailsCard: {
-    borderWidth: 1,
-    borderRadius: 18,
-    padding: Platform.isTV ? 24 : 18,
-    gap: 18,
-  },
-  productBadge: {
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 3,
-    alignSelf: "stretch",
-  },
-  productBadgeText: { fontSize: 12, fontWeight: "700" },
-  productName: { fontSize: Platform.isTV ? 22 : 18, fontWeight: "900" },
   contactSection: { gap: 10 },
   contactHeading: { fontSize: Platform.isTV ? 21 : 16, fontWeight: "800" },
   contactRow: {

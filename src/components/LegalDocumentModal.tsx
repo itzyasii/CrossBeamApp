@@ -120,11 +120,16 @@ export const LegalDocumentModal = ({
         <View style={[S.studioAttribution, { borderTopColor: colors.borderStrong }]}>
           <View style={S.studioIdentity}>
             <View style={S.studioMark}>
-              <YAPStudioMark size={Platform.isTV ? 34 : 28} />
+              <YAPStudioMark size={Platform.isTV ? 42 : 28} monochrome />
             </View>
             <View style={S.studioCopy}>
               <Text style={[S.studioEyebrow, { color: colors.textMuted }]}>DESIGNED & DEVELOPED BY</Text>
               <Text style={[S.studioName, { color: colors.textPrimary }]}>{STUDIO_NAME}</Text>
+              {Platform.isTV && (
+                <Text style={[S.studioDescriptor, { color: colors.textSecondary }]}>
+                  Independent product studio
+                </Text>
+              )}
             </View>
           </View>
           {STUDIO_WEBSITE_URL && (
@@ -241,12 +246,19 @@ const S = StyleSheet.create({
     borderTopWidth: 1,
     paddingTop: Platform.isTV ? 20 : 15,
     marginTop: 2,
-    gap: 12,
-    flexDirection: "row",
-    alignItems: "center",
+    gap: Platform.isTV ? 16 : 12,
+    flexDirection: Platform.isTV ? "column" : "row",
+    alignItems: Platform.isTV ? "flex-start" : "center",
     justifyContent: "space-between",
   },
-  studioIdentity: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minWidth: 0 },
+  studioIdentity: {
+    flex: 1,
+    width: Platform.isTV ? "100%" : undefined,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Platform.isTV ? 14 : 10,
+    minWidth: 0,
+  },
   studioMark: {
     width: Platform.isTV ? 48 : 40,
     height: Platform.isTV ? 48 : 40,
@@ -257,8 +269,10 @@ const S = StyleSheet.create({
   },
   studioCopy: { flex: 1, minWidth: 0, gap: 3 },
   studioEyebrow: { fontSize: Platform.isTV ? 11 : 9, fontWeight: "800", letterSpacing: 1.1 },
-  studioName: { fontSize: Platform.isTV ? 19 : 14, fontWeight: "900" },
+  studioName: { fontSize: Platform.isTV ? 22 : 14, fontWeight: "900" },
+  studioDescriptor: { fontSize: 15, lineHeight: 22, fontWeight: "500", marginTop: 2 },
   websiteLink: {
+    alignSelf: Platform.isTV ? "flex-start" : undefined,
     minHeight: Platform.isTV ? 50 : 40,
     paddingHorizontal: Platform.isTV ? 15 : 11,
     borderWidth: 1,

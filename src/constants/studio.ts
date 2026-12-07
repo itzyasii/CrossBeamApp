@@ -1,4 +1,4 @@
-export const STUDIO_NAME = "YAP Studio";
+export const STUDIO_NAME = "YAP Studios";
 export const STUDIO_TAGLINE = "INDEPENDENT BY NATURE.";
 export const STUDIO_DESCRIPTION =
   "YAP Studio is an independent creative technology studio building useful digital products and thoughtfully designed experiences.";

@@ -52,10 +52,6 @@ export const LegalDocumentModal = ({
   const [showStudioDetails, setShowStudioDetails] = useState(false);
   const { title, Icon } = DOCUMENT_HEADERS[kind];
 
-  useEffect(() => {
-    if (!visible) setShowStudioDetails(false);
-  }, [visible, kind]);
-
   const handleClose = () => {
     if (showStudioDetails) {
       setShowStudioDetails(false);

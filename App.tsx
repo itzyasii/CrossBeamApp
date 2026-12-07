@@ -2211,6 +2211,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
             sections={DOCUMENT_SECTIONS[documentModal.kind]}
             version={DISPLAY_VERSION}
             onClose={closeDocument}
+            onOpenDocument={(kind) => setDocumentModal({ kind, visible: true })}
           />
 
           {/* Incoming transfer approval modal (shows when an approval is active) */}

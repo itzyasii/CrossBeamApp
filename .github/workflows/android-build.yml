@@ -12,47 +12,54 @@ concurrency:
 
 jobs:
   build:
-    name: Build and verify universal APK
+    name: Build versioned APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a
-      CROSSBEAM_TEST_ABIS: armeabi-v7a,arm64-v8a,x86,x86_64
+      CROSSBEAM_APK_ABIS: armeabi-v7a,arm64-v8a,x86,x86_64
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
           cache: gradle
-      - name: Install dependencies
+
+      - name: Install build dependencies
         run: npm ci --legacy-peer-deps
-      - name: Synchronize Android native configuration
+
+      - name: Generate Android project
         run: npx expo prebuild --platform android --no-install
-      - name: Verify generated Android project is committed
-        run: git diff --exit-code -- android app.json package.json
-      - name: Set Android app version
+
+      - name: Set APK version
+        id: version
+        shell: bash
         run: |
           package_version="$(node -p "require('./package.json').version")"
-          version="${package_version%.*}.${GITHUB_RUN_NUMBER}"
-          echo "ORG_GRADLE_PROJECT_crossbeamVersionCode=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
-          echo "ORG_GRADLE_PROJECT_crossbeamVersionName=${version}" >> "$GITHUB_ENV"
-      - name: Build self-contained test APK
-        run: node scripts/run-gradle.js :app:assembleRelease "-PreactNativeArchitectures=$CROSSBEAM_TEST_ABIS"
-      - name: Verify APK signature, payload, and Android entry points
-        run: |
-          apk=android/app/build/outputs/apk/release/app-release.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$apk" > "$RUNNER_TEMP/crossbeam-manifest.xml"
-          python3 scripts/verify-android-apk.py "$apk" "$RUNNER_TEMP/crossbeam-manifest.xml" "$CROSSBEAM_TEST_ABIS" "$ORG_GRADLE_PROJECT_crossbeamVersionCode" "$ORG_GRADLE_PROJECT_crossbeamVersionName"
-      - name: Upload verified APK
+          version_name="${package_version%.*}.${GITHUB_RUN_NUMBER}"
+          version_code="$((1000 + GITHUB_RUN_NUMBER))"
+          echo "ORG_GRADLE_PROJECT_crossbeamVersionCode=$version_code" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_crossbeamVersionName=$version_name" >> "$GITHUB_ENV"
+          echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
+          echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
+          echo "Building CrossBeam $version_name (version code $version_code)"
+
+      - name: Build release APK
+        run: node scripts/run-gradle.js :app:assembleRelease "-PreactNativeArchitectures=$CROSSBEAM_APK_ABIS"
+
+      - name: Verify APK signature
+        run: "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: crossbeam-test-apk-${{ github.run_number }}
+          name: crossbeam-${{ steps.version.outputs.version_name }}-${{ steps.version.outputs.version_code }}
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14

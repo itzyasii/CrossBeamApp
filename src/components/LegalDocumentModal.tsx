@@ -254,7 +254,7 @@ const S = StyleSheet.create({
   documentTitle: { fontSize: Platform.isTV ? 28 : 21, fontWeight: "900" },
   section: { gap: 7 },
   englishSection: { direction: "ltr" },
-  englishText: { direction: "ltr", textAlign: "center", writingDirection: "ltr", letterSpacing: 0, alignSelf: "stretch" },
+  englishText: { direction: "ltr", textAlign: "left", writingDirection: "ltr", letterSpacing: 0, alignSelf: "stretch" },
   sectionTitle: { fontSize: Platform.isTV ? 23 : 16, lineHeight: Platform.isTV ? 34 : 25, fontWeight: "700" },
   body: { fontSize: Platform.isTV ? 20 : 14, lineHeight: Platform.isTV ? 32 : 24, fontWeight: "500" },
   aboutHero: {

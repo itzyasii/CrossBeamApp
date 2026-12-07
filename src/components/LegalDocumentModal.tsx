@@ -38,6 +38,7 @@ type Props = {
   sections: LegalSection[];
   version: string;
   onClose: () => void;
+  onOpenDocument?: (kind: Exclude<DocumentKind, "about">) => void;
   inline?: boolean;
 };
 
@@ -47,6 +48,7 @@ export const LegalDocumentModal = ({
   sections,
   version,
   onClose,
+  onOpenDocument,
   inline = false,
 }: Props) => {
   const { colors } = useTheme();
@@ -227,7 +229,7 @@ export const LegalDocumentModal = ({
               </Text>
             </FocusablePressable>
           )}
-          {kind === "about" && [
+          {kind === "about" && Platform.isTV && [
             { title: "Privacy Policy", sections: PRIVACY_SECTIONS },
             { title: "Terms of Service", sections: TERMS_SECTIONS },
           ].map((document) => (
@@ -243,6 +245,28 @@ export const LegalDocumentModal = ({
               ))}
             </View>
           ))}
+          {kind === "about" && !Platform.isTV && (
+            <View style={S.mobileLegalLinks}>
+              <FocusablePressable onPress={() => onOpenDocument?.("privacy")} style={[S.mobileLegalLink, { backgroundColor: colors.surface, borderColor: colors.borderStrong }]}
+              >
+                <ShieldCheck size={20} color={colors.accent} />
+                <View style={S.contactCopy}>
+                  <Message style={[S.contactLabel, { color: colors.textPrimary }]} message="Privacy Policy" />
+                  <Text style={[S.mobileLegalCaption, { color: colors.textMuted }]}>How CrossBeam handles your information</Text>
+                </View>
+                <ChevronRight size={18} color={colors.textMuted} />
+              </FocusablePressable>
+              <FocusablePressable onPress={() => onOpenDocument?.("terms")} style={[S.mobileLegalLink, { backgroundColor: colors.surface, borderColor: colors.borderStrong }]}
+              >
+                <FileText size={20} color={colors.accent} />
+                <View style={S.contactCopy}>
+                  <Message style={[S.contactLabel, { color: colors.textPrimary }]} message="Terms of Service" />
+                  <Text style={[S.mobileLegalCaption, { color: colors.textMuted }]}>Rules for using CrossBeam</Text>
+                </View>
+                <ChevronRight size={18} color={colors.textMuted} />
+              </FocusablePressable>
+            </View>
+          )}
         </>
       )}
     </AppModal>
@@ -251,6 +275,9 @@ export const LegalDocumentModal = ({
 
 const S = StyleSheet.create({
   document: { borderTopWidth: 1, paddingTop: 20, gap: 18 },
+  mobileLegalLinks: { gap: 10, marginTop: 4 },
+  mobileLegalLink: { minHeight: 68, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 12 },
+  mobileLegalCaption: { fontSize: 12, lineHeight: 18 },
   documentTitle: { fontSize: Platform.isTV ? 28 : 21, fontWeight: "900" },
   section: { gap: 7 },
   englishSection: { direction: "ltr" },

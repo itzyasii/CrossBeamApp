@@ -1,3 +1,5 @@
+import { STUDIO_CONTACT_EMAIL, STUDIO_NAME } from "@/constants/studio";
+
 export type LegalSection = {
   title: string;
   body: string;
@@ -9,6 +11,10 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     title: "Overview",
     body: "CrossBeam is an offline-first local file-sharing app. CrossBeam does not operate an account system, advertising network, analytics service, cloud storage service, or developer-controlled transfer server.",
+  },
+  {
+    title: "Publisher",
+    body: `CrossBeam is developed and published by ${STUDIO_NAME}, an independent software development studio. The studio provides the app but does not receive the files you transfer or operate a server for those transfers.`,
   },
   {
     title: "Files and shared content",
@@ -40,7 +46,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   },
   {
     title: "Changes and contact",
-    body: "This policy may change when CrossBeam's capabilities change. The updated date will be shown here. Privacy questions can be sent to e.williamsmarks2000@gmail.com.",
+    body: `This policy may change when CrossBeam's capabilities change. The updated date will be shown here. For privacy questions, contact ${STUDIO_NAME} at ${STUDIO_CONTACT_EMAIL}.`,
   },
 ];
 
@@ -48,6 +54,10 @@ export const TERMS_SECTIONS: LegalSection[] = [
   {
     title: "Using CrossBeam",
     body: "CrossBeam lets you discover nearby devices and transfer user-selected content over local connections. You are responsible for confirming the receiving device and reviewing incoming-transfer requests.",
+  },
+  {
+    title: "Publisher",
+    body: `CrossBeam is a product developed and published by ${STUDIO_NAME}. References to the developer or publisher in these terms mean ${STUDIO_NAME}.`,
   },
   {
     title: "Your responsibilities",
@@ -71,6 +81,6 @@ export const TERMS_SECTIONS: LegalSection[] = [
   },
   {
     title: "Contact",
-    body: "Questions about these terms can be sent to e.williamsmarks2000@gmail.com.",
+    body: `Questions about these terms can be sent to ${STUDIO_NAME} at ${STUDIO_CONTACT_EMAIL}.`,
   },
 ];

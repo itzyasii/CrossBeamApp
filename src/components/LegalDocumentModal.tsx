@@ -113,7 +113,7 @@ export const LegalDocumentModal = ({
                 <YAPStudioMark size={Platform.isTV ? 82 : 68} />
               </View>
               <Text style={[S.studioName, { color: colors.textPrimary }]}>{STUDIO_NAME}</Text>
-              <Text style={[S.studioTagline, { color: colors.textPrimary }, S.englishText]}>{STUDIO_TAGLINE}</Text>
+              <Text style={[S.studioTagline, { color: colors.textPrimary }, S.englishText, { textAlign: "center", alignSelf: "center" }]}>{STUDIO_TAGLINE}</Text>
               <View style={S.studioAccentRule}><View style={S.studioAccentLime} /><View style={S.studioAccentOrange} /></View>
             </View>
             <Text style={[S.studioDescription, { color: colors.textSecondary }, S.englishText]}>
@@ -164,7 +164,7 @@ export const LegalDocumentModal = ({
                 <YAPStudioMark size={Platform.isTV ? 94 : 78} />
               </View>
               <Text style={[S.aboutStudioName, { color: colors.textPrimary }]}>YAP STUDIO</Text>
-              <Text style={[S.aboutTagline, { color: colors.textPrimary }, S.englishText]}>
+              <Text style={[S.aboutTagline, { color: colors.textPrimary }, S.englishText, { textAlign: "center", alignSelf: "center" }]}>
                 INDEPENDENT BY NATURE.
               </Text>
               <View style={S.studioAccentRule}><View style={S.studioAccentLime} /><View style={S.studioAccentOrange} /></View>

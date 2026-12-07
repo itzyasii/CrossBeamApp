@@ -87,13 +87,11 @@ import {
   Settings as SettingsIcon,
   Bug,
   Radar,
-  Activity,
   ShieldCheck,
   ChevronRight,
   Info,
   Menu,
   ScanLine,
-  Wifi,
   FileText,
   X,
   Smartphone,
@@ -236,7 +234,6 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
   const DRAWER_TEXT_PRIMARY = colors.textPrimary;
   const DRAWER_TEXT_SECONDARY = colors.textSecondary;
   const DRAWER_TEXT_MUTED = colors.textMuted;
-  const DRAWER_SURFACE = colors.surface;
   const DRAWER_SURFACE_HOVER = colors.surfaceHover;
   const DRAWER_BORDER = colors.border;
   const DRAWER_BORDER_STRONG = colors.borderStrong;

@@ -202,7 +202,7 @@ const DOCUMENT_SECTIONS = {
   about: [
     {
       title: "Local file sharing",
-      body: "Share files, photos, and documents directly with nearby devices over your local network.",
+      body: "CrossBeam makes sharing files between Android devices and Android TVs simple. Discover nearby devices, pair them, and transfer files directly over your local network without relying on cloud storage.",
     },
   ],
   privacy: PRIVACY_SECTIONS,

@@ -1,6 +1,6 @@
 import { useLanguage } from "@/i18n/useLanguage";
 import { Message } from "@/i18n/Message";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Alert, Linking, Platform, StyleSheet, Text, View } from "react-native";
 import {
   ArrowLeft,

@@ -1425,7 +1425,8 @@ internal object CrossBeamEngine {
         val peer = wifiDirectPeers[peerId]
           ?: throw IOException("Wi-Fi Direct peer disappeared during reverse connection")
         val endpoint = peer + mapOf(
-          "connection" to "wifi-direct-reverse",
+          "connection" to "wifi-direct",
+          "wifiDirectReverse" to true,
           "host" to (socket.inetAddress.hostAddress ?: ""),
           "port" to wifiDirectReversePort,
           "preconnectedSocket" to socket,
@@ -1434,7 +1435,7 @@ internal object CrossBeamEngine {
           "statusMessage" to "Connected over phone-owned Wi-Fi Direct"
         )
         wifiDirectEndpoints[peerId] = endpoint
-        upsertPeer(endpoint - "preconnectedSocket")
+        upsertPeer(endpoint - "preconnectedSocket" - "wifiDirectReverse")
         // Keep the socket only in the internal route map; it is never emitted to JS.
         wifiDirectEndpoints[peerId] = endpoint
         latch.countDown()
@@ -2221,7 +2222,7 @@ internal object CrossBeamEngine {
   }
 
   private fun routeOrNullIsPhoneOwned(peerId: String): Boolean =
-    wifiDirectEndpoints[peerId]?.get("connection") == "wifi-direct-reverse" ||
+    wifiDirectEndpoints[peerId]?.get("wifiDirectReverse") == true ||
       wifiDirectReverseSocket?.isClosed == false
 
   private fun getStructuredOutputDir(downloadsRoot: File, mimeType: String): File {

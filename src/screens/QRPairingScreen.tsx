@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import QRCode from "react-native-qrcode-svg";
+import * as DeviceInfo from "expo-device";
 import Svg, { Rect } from "react-native-svg";
 import Animated, {
   FadeIn,
@@ -256,11 +257,44 @@ export const DevicePairingCode = ({
         { minHeight: 0 },
       ]}
     >
+      <View
+        style={[
+          S.tvStatusPill,
+          {
+            backgroundColor: colors.surfaceHover,
+            borderColor: colors.borderAccent,
+          },
+        ]}
+      >
+        <View
+          style={[
+            S.statusDot,
+            { backgroundColor: qrData ? colors.success : colors.warning },
+          ]}
+        />
+        <Message
+          style={[S.statusText, { color: colors.textPrimary }]}
+          message={
+            hidden
+              ? "Code hidden"
+              : qrData
+                ? receivingStatus ?? "Always Ready · Active"
+                : pairingError
+                  ? "Connection unavailable"
+                  : "Preparing code…"
+          }
+        />
+      </View>
+      <View style={S.tvMainRow}>
       <View style={S.tvContent}>
         {onBack && <CrossBeamWordmark width={168} />}
         <Message
           style={[S.tvTitle, { color: colors.textPrimary }]}
           message={onBack ? "Pair with this TV" : "Send files to this TV"}
+        />
+        <Message
+          style={[S.tvDeviceName, { color: colors.accentLight }]}
+          message={DeviceInfo.deviceName || DeviceInfo.modelName || "CrossBeam TV"}
         />
         <Message
           style={[S.tvSub, { color: colors.textSecondary }]}
@@ -270,35 +304,6 @@ export const DevicePairingCode = ({
               : "Open CrossBeam on your phone and scan the code."
           }
         />
-
-        <View
-          style={[
-            S.tvStatusPill,
-            {
-              backgroundColor: colors.surfaceHover,
-              borderColor: colors.border,
-            },
-          ]}
-        >
-          <View
-            style={[
-              S.statusDot,
-              { backgroundColor: qrData ? colors.success : colors.warning },
-            ]}
-          />
-          <Message
-            style={[S.statusText, { color: colors.textPrimary }]}
-            message={
-              hidden
-                ? "Code hidden"
-                : qrData
-                  ? receivingStatus ?? "Ready to receive"
-                  : pairingError
-                    ? "Connection unavailable"
-                    : "Preparing code…"
-            }
-          />
-        </View>
 
         {pairingError && (
           <Message
@@ -336,6 +341,7 @@ export const DevicePairingCode = ({
             </FocusablePressable>
           )}
         </View>
+        <View style={S.tvPrimaryActions}>{footer}</View>
       </View>
 
       <View
@@ -360,7 +366,7 @@ export const DevicePairingCode = ({
                   : "Preparing your code…"
           }
         />
-        <View style={S.tvQrActions}>{footer}</View>
+      </View>
       </View>
     </View>
   );
@@ -401,32 +407,47 @@ const S = StyleSheet.create({
   // TV Styles
   tvLayout: {
     flex: 1,
+    flexDirection: "column",
+    alignItems: "stretch",
+    justifyContent: "center",
+    gap: 18,
+    paddingHorizontal: 28,
+    paddingVertical: 16,
+  },
+  tvMainRow: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 34,
-    paddingHorizontal: 28,
-    paddingVertical: 20,
   },
   tvContent: {
     flex: 1,
     maxWidth: 390,
     alignItems: "flex-start",
     justifyContent: "center",
-    gap: 18,
-    paddingVertical: 20,
+    gap: 14,
+    paddingVertical: 8,
   },
   embedded: { flex: 0, paddingHorizontal: 18 },
+  tvDeviceName: {
+    fontSize: TV_UI.body,
+    lineHeight: TV_UI.body * 1.15,
+    fontWeight: "800",
+    letterSpacing: 0.2,
+  },
   tvStatusPill: {
+    alignSelf: "center",
     minHeight: 42,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 10,
-    paddingHorizontal: 16,
+    paddingHorizontal: 22,
     paddingVertical: 9,
     borderWidth: 1,
     borderRadius: 24,
-    marginTop: 4,
+    marginBottom: 2,
   },
   tvPrimaryActions: {
     flexDirection: "row",
@@ -470,11 +491,6 @@ const S = StyleSheet.create({
     fontSize: TV_UI.label,
     fontWeight: "900",
     letterSpacing: 0.3,
-  },
-  tvQrActions: {
-    width: "100%",
-    alignItems: "center",
-    justifyContent: "center",
   },
   mobileHeader: {
     flexDirection: "row",

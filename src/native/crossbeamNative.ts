@@ -1,4 +1,4 @@
-import { Platform } from "react-native";
+import { Alert, Platform } from "react-native";
 
 import {
   CrossBeamNative,
@@ -139,6 +139,26 @@ export const nativeCrossBeam = {
       throw new Error(
         "CrossBeam native discovery module is not installed in this runtime.",
       );
+    }
+    if (Platform.OS === "android" && CrossBeamNative.isWifiEnabled) {
+      const wifiEnabled = await CrossBeamNative.isWifiEnabled().catch(() => true);
+      if (!wifiEnabled) {
+        Alert.alert(
+          "Turn on Wi-Fi for direct sharing",
+          "CrossBeam uses Wi-Fi Direct to discover nearby phones and Android TVs. Keep Wi-Fi on, but you do not need a router, hotspot or internet connection. Mobile data can stay on.",
+          [
+            { text: "Not now", style: "cancel" },
+            {
+              text: "Turn on Wi-Fi",
+              onPress: () => {
+                void CrossBeamNative.openWifiSettings?.().catch((error) =>
+                  console.warn("[Native] Could not open Wi-Fi settings:", error),
+                );
+              },
+            },
+          ],
+        );
+      }
     }
     await CrossBeamNative.startDiscovery();
   },

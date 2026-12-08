@@ -11,6 +11,7 @@ import { MOTION, useMotion } from "@/theme/motion";
 import {
   Alert,
   AppState,
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -20,6 +21,8 @@ import {
 } from "react-native";
 import {
   Camera,
+  CheckCircle2,
+  ChevronRight,
   FolderOpen,
   FileText,
   Download,
@@ -153,6 +156,24 @@ function HomeScreenImpl({
   const activeTransfers = transfers.filter((job) =>
     isActiveTransfer(job.status),
   );
+  const incomingTransfer = Platform.isTV
+    ? activeTransfers.find((job) => job.toDeviceName === "This Device")
+    : undefined;
+  const [minimizedIncomingTransferId, setMinimizedIncomingTransferId] =
+    React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!incomingTransfer) {
+      setMinimizedIncomingTransferId(null);
+    } else if (
+      minimizedIncomingTransferId &&
+      minimizedIncomingTransferId !== incomingTransfer.id
+    ) {
+      setMinimizedIncomingTransferId(null);
+    }
+  }, [incomingTransfer?.id, minimizedIncomingTransferId]);
+  const incomingTransferMinimized =
+    Boolean(incomingTransfer) &&
+    minimizedIncomingTransferId === incomingTransfer?.id;
   const receiving =
     activeTransfers.some((job) => job.toDeviceName === "This Device") ||
     incomingApprovalPending;
@@ -261,12 +282,54 @@ function HomeScreenImpl({
     0,
   );
   return (
+    <>
     <ScrollView
       style={S.container}
       onTouchStart={Platform.isTV ? reportTvActivity : undefined}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: isAndroid ? SPACING.md : 100 }}
     >
+      {incomingTransfer && incomingTransferMinimized && (
+        <FocusablePressable
+          accessibilityRole="button"
+          accessibilityLabel={t("Show incoming transfer progress")}
+          onPress={() => setMinimizedIncomingTransferId(null)}
+          hasTVPreferredFocus
+          style={[
+            S.tvIncomingMiniCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.borderAccent,
+            },
+          ]}
+        >
+          <TransferActivity job={incomingTransfer} size={28} />
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={[S.tvIncomingMiniTitle, { color: colors.textPrimary }]}>
+              {t("Receiving files")} · {incomingTransfer.progress}%
+            </Text>
+            <Text
+              numberOfLines={1}
+              style={[S.tvIncomingMiniSub, { color: colors.textSecondary }]}
+            >
+              {incomingTransfer.fileNames[0] ?? t("Incoming files")}
+            </Text>
+            <View
+              style={[S.tvIncomingProgressTrack, { backgroundColor: colors.surfaceHover }]}
+              accessibilityRole="progressbar"
+              accessibilityValue={{ min: 0, max: 100, now: incomingTransfer.progress }}
+            >
+              <View
+                style={[
+                  S.tvIncomingProgressFill,
+                  { width: `${incomingTransfer.progress}%`, backgroundColor: colors.accent },
+                ]}
+              />
+            </View>
+          </View>
+          <ChevronRight size={24} color={colors.accent} />
+        </FocusablePressable>
+      )}
       {Platform.isTV && (
         <React.Suspense
           fallback={
@@ -819,6 +882,133 @@ function HomeScreenImpl({
         </View>
       )}
     </ScrollView>
+    {incomingTransfer && !incomingTransferMinimized && (
+      <Modal
+        visible
+        transparent
+        animationType={reduceMotion ? "none" : "fade"}
+        statusBarTranslucent
+        onRequestClose={() =>
+          setMinimizedIncomingTransferId(incomingTransfer.id)
+        }
+      >
+        <View style={S.tvIncomingOverlay}>
+          <View
+            style={[
+              S.tvIncomingModal,
+              {
+                backgroundColor: colors.backgroundElevated,
+                borderColor: colors.borderAccent,
+              },
+            ]}
+          >
+            <View style={S.tvIncomingHeader}>
+              <View
+                style={[
+                  S.tvIncomingIcon,
+                  { backgroundColor: `${colors.accent}20` },
+                ]}
+              >
+                <TransferActivity job={incomingTransfer} size={48} />
+              </View>
+              <View style={{ flex: 1, gap: 6 }}>
+                <Text style={[S.tvIncomingEyebrow, { color: colors.accent }]}>
+                  {t("INCOMING TRANSFER")}
+                </Text>
+                <Text style={[S.tvIncomingTitle, { color: colors.textPrimary }]}>
+                  {t("Receiving your files")}
+                </Text>
+                <Text style={[S.tvIncomingSubtitle, { color: colors.textSecondary }]}>
+                  {t("From {device}", { device: incomingTransfer.fromDeviceName })}
+                </Text>
+              </View>
+            </View>
+
+            <Text
+              numberOfLines={2}
+              style={[S.tvIncomingFileName, { color: colors.textPrimary }]}
+            >
+              {incomingTransfer.fileNames.length > 1
+                ? count("{count} files", incomingTransfer.fileNames.length, {}, "{count} file")
+                : (incomingTransfer.fileNames[0] ?? t("Incoming files"))}
+            </Text>
+            <View style={S.tvIncomingProgressMeta}>
+              <Text style={[S.tvIncomingStatus, { color: colors.accent }]}>
+                {t(transferPhaseLabel(incomingTransfer))}
+              </Text>
+              <Text style={[S.tvIncomingPercent, { color: colors.textPrimary }]}>
+                {incomingTransfer.progress}%
+              </Text>
+            </View>
+            <View
+              style={[
+                S.tvIncomingProgressTrack,
+                S.tvIncomingProgressTrackLarge,
+                { backgroundColor: colors.surfaceHover },
+              ]}
+              accessibilityRole="progressbar"
+              accessibilityLabel={t("Transfer progress")}
+              accessibilityValue={{
+                min: 0,
+                max: 100,
+                now: incomingTransfer.progress,
+              }}
+            >
+              <View
+                style={[
+                  S.tvIncomingProgressFill,
+                  {
+                    width: `${incomingTransfer.progress}%`,
+                    backgroundColor: colors.accent,
+                  },
+                ]}
+              />
+            </View>
+            <Text style={[S.tvIncomingBytes, { color: colors.textSecondary }]}>
+              {formatSize(incomingTransfer.bytesTransferred ?? 0)} / {formatSize(incomingTransfer.totalBytes ?? incomingTransfer.sizeBytes)}
+            </Text>
+
+            <View style={S.tvIncomingActions}>
+              <FocusablePressable
+                hasTVPreferredFocus
+                onPress={() => {
+                  setMinimizedIncomingTransferId(incomingTransfer.id);
+                  onGoToTab("history");
+                }}
+                style={[
+                  S.tvIncomingPrimaryAction,
+                  { backgroundColor: colors.accent },
+                ]}
+              >
+                <Message style={S.tvIncomingPrimaryText} message="Open transfers" />
+                <ChevronRight size={22} color="#FFFFFF" />
+              </FocusablePressable>
+              <FocusablePressable
+                onPress={() =>
+                  setMinimizedIncomingTransferId(incomingTransfer.id)
+                }
+                style={[
+                  S.tvIncomingSecondaryAction,
+                  {
+                    backgroundColor: colors.surfaceHover,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <Message
+                  style={[S.tvIncomingSecondaryText, { color: colors.textPrimary }]}
+                  message="Minimize"
+                />
+              </FocusablePressable>
+            </View>
+            <Text style={[S.tvIncomingHint, { color: colors.textMuted }]}>
+              {t("Your transfer will continue in the background.")}
+            </Text>
+          </View>
+        </View>
+      </Modal>
+    )}
+    </>
   );
 }
 
@@ -828,6 +1018,87 @@ export const HomeScreen = React.memo(HomeScreenImpl);
 
 const S = StyleSheet.create({
   container: { flex: 1, paddingTop: SPACING.md },
+  tvIncomingMiniCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    marginBottom: SPACING.md,
+    paddingHorizontal: 22,
+    paddingVertical: 16,
+    borderWidth: 1,
+    borderRadius: RADIUS.lg,
+  },
+  tvIncomingMiniTitle: { fontSize: tvSize(15, 22), fontWeight: "900" },
+  tvIncomingMiniSub: { fontSize: tvSize(12, 17), fontWeight: "600" },
+  tvIncomingProgressTrack: {
+    width: "100%",
+    height: 6,
+    borderRadius: 4,
+    overflow: "hidden",
+    direction: "ltr",
+  },
+  tvIncomingProgressFill: { height: "100%", borderRadius: 4 },
+  tvIncomingOverlay: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 48,
+    paddingVertical: 28,
+    backgroundColor: "rgba(0,0,0,0.78)",
+  },
+  tvIncomingModal: {
+    width: "100%",
+    maxWidth: 760,
+    borderWidth: 2,
+    borderRadius: 28,
+    paddingHorizontal: 42,
+    paddingVertical: 36,
+    gap: 22,
+  },
+  tvIncomingHeader: { flexDirection: "row", alignItems: "center", gap: 22 },
+  tvIncomingIcon: {
+    width: 82,
+    height: 82,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tvIncomingEyebrow: { fontSize: 13, fontWeight: "900", letterSpacing: 2 },
+  tvIncomingTitle: { fontSize: 30, fontWeight: "900" },
+  tvIncomingSubtitle: { fontSize: 17, fontWeight: "600" },
+  tvIncomingFileName: { fontSize: 22, fontWeight: "800" },
+  tvIncomingProgressMeta: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  tvIncomingStatus: { fontSize: 17, fontWeight: "800" },
+  tvIncomingPercent: { fontSize: 26, fontWeight: "900", fontVariant: ["tabular-nums"] },
+  tvIncomingProgressTrackLarge: { height: 12 },
+  tvIncomingBytes: { fontSize: 14, fontWeight: "600", textAlign: "right", marginTop: -12 },
+  tvIncomingActions: { flexDirection: "row", gap: 14, marginTop: 4 },
+  tvIncomingPrimaryAction: {
+    flex: 1,
+    minHeight: 64,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: 22,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  tvIncomingPrimaryText: { color: "#FFFFFF", fontSize: 18, fontWeight: "900" },
+  tvIncomingSecondaryAction: {
+    minWidth: 180,
+    minHeight: 64,
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 22,
+  },
+  tvIncomingSecondaryText: { fontSize: 18, fontWeight: "800" },
+  tvIncomingHint: { fontSize: 13, textAlign: "center", fontWeight: "600" },
 
   tvStatusCard: { marginBottom: SPACING.xl, paddingVertical: SPACING.lg },
   tvStatusTitle: { fontSize: 24, fontWeight: "900" },

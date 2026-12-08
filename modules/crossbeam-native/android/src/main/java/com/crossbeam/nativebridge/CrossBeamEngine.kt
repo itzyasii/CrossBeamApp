@@ -1085,10 +1085,11 @@ internal object CrossBeamEngine {
         }
       }
     }
-    if (wifiP2pReceiver != null) {
+    val receiver = wifiP2pReceiver
+    if (receiver != null) {
       runCatching { ContextCompat.registerReceiver(
         context,
-        wifiP2pReceiver,
+        receiver,
         wifiP2pIntentFilter,
         ContextCompat.RECEIVER_NOT_EXPORTED
       ) }.onFailure { Log.w("CrossBeamNative", "Wi-Fi Direct receiver registration failed", it) }

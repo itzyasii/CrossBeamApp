@@ -146,6 +146,7 @@ internal object CrossBeamEngine {
   internal var wifiP2pManager: WifiP2pManager? = null
   internal var wifiP2pChannel: WifiP2pManager.Channel? = null
   private var wifiP2pReceiver: BroadcastReceiver? = null
+  @Volatile private var wifiP2pDiscoveryRequested = false
   internal var wifiP2pService: WifiP2pDnsSdServiceInfo? = null
   private var wifiP2pServiceRequest: WifiP2pDnsSdServiceRequest? = null
   private val wifiDirectPeers = ConcurrentHashMap<String, Map<String, Any?>>()
@@ -939,15 +940,49 @@ internal object CrossBeamEngine {
     }
   }
 
+  @Synchronized
   internal fun initWifiP2p() {
     val context = runtimeContext() ?: return
-    if (wifiP2pManager != null) return
-    if (!hasNearbyWifiPermission(context)) return
+    if (wifiP2pManager != null && wifiP2pChannel != null) return
+    if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI_DIRECT)) {
+      sendEvent("onWiFiDirectConnectionChanged", mapOf(
+        "available" to false,
+        "error" to "This device does not support Wi-Fi Direct"
+      ))
+      return
+    }
+    if (!hasNearbyWifiPermission(context)) {
+      sendEvent("onWiFiDirectConnectionChanged", mapOf(
+        "available" to false,
+        "error" to "Allow Nearby Wi-Fi permission to use direct sharing"
+      ))
+      return
+    }
 
-    wifiP2pManager = context.getSystemService(Context.WIFI_P2P_SERVICE) as? WifiP2pManager
-    wifiP2pChannel = wifiP2pManager?.initialize(context, context.mainLooper, null)
-    
-    wifiP2pReceiver = object : BroadcastReceiver() {
+    val manager = context.getSystemService(Context.WIFI_P2P_SERVICE) as? WifiP2pManager
+      ?: throw IllegalStateException("Android Wi-Fi Direct service is unavailable")
+    wifiP2pManager = manager
+    wifiP2pChannel = manager.initialize(context, context.mainLooper, object : WifiP2pManager.ChannelListener {
+      override fun onChannelDisconnected() {
+        Log.w("CrossBeamNative", "Wi-Fi Direct channel disconnected; attempting recovery")
+        synchronized(this@CrossBeamEngine) {
+          wifiP2pChannel = null
+          wifiP2pManager = null
+        }
+        runCatching {
+          initWifiP2p()
+          if (wifiP2pDiscoveryRequested) startWifiP2pDiscovery()
+        }.onFailure {
+          Log.e("CrossBeamNative", "Could not recover Wi-Fi Direct channel", it)
+          sendEvent("onWiFiDirectConnectionChanged", mapOf(
+            "available" to false,
+            "error" to "Wi-Fi Direct temporarily unavailable. Restart device discovery."
+          ))
+        }
+      }
+    })
+
+    if (wifiP2pReceiver == null) wifiP2pReceiver = object : BroadcastReceiver() {
       override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
           WifiP2pManager.WIFI_P2P_STATE_CHANGED_ACTION -> {
@@ -956,10 +991,27 @@ internal object CrossBeamEngine {
               WifiP2pManager.WIFI_P2P_STATE_DISABLED
             ) == WifiP2pManager.WIFI_P2P_STATE_ENABLED
             if (!enabled) {
+              wifiP2pService = null
+              wifiP2pServiceRequest = null
               clearWifiDirectRoutes()
               forgetWifiDirectPeers()
-              wifiP2pConnectionError = "Turn on Wi-Fi to use Wi-Fi Direct"
+              wifiP2pConnectionError = "Turn on the Wi-Fi radio to use router-free sharing. Internet is not required."
               wifiP2pConnectionLatch?.countDown()
+              sendEvent("onWiFiDirectConnectionChanged", mapOf(
+                "available" to true,
+                "wifiEnabled" to false,
+                "error" to wifiP2pConnectionError
+              ))
+            } else {
+              sendEvent("onWiFiDirectConnectionChanged", mapOf(
+                "available" to true,
+                "wifiEnabled" to true,
+                "error" to null
+              ))
+              if (wifiP2pDiscoveryRequested) {
+                runCatching { startWifiP2pDiscovery() }
+                  .onFailure { Log.w("CrossBeamNative", "Could not resume Wi-Fi Direct discovery", it) }
+              }
             }
           }
           WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION -> {
@@ -1027,15 +1079,18 @@ internal object CrossBeamEngine {
         }
       }
     }
-    ContextCompat.registerReceiver(
-      context,
-      wifiP2pReceiver,
-      wifiP2pIntentFilter,
-      ContextCompat.RECEIVER_NOT_EXPORTED
-    )
+    if (wifiP2pReceiver != null) {
+      runCatching { ContextCompat.registerReceiver(
+        context,
+        wifiP2pReceiver,
+        wifiP2pIntentFilter,
+        ContextCompat.RECEIVER_NOT_EXPORTED
+      ) }.onFailure { Log.w("CrossBeamNative", "Wi-Fi Direct receiver registration failed", it) }
+    }
   }
 
   internal fun startWifiP2pDiscovery() {
+    wifiP2pDiscoveryRequested = true
     val context = runtimeContext() ?: return
     val manager = wifiP2pManager ?: return
     val channel = wifiP2pChannel ?: return
@@ -1114,6 +1169,7 @@ internal object CrossBeamEngine {
   }
 
   internal fun stopWifiP2pDiscovery() {
+    wifiP2pDiscoveryRequested = false
     val manager = wifiP2pManager
     val channel = wifiP2pChannel
     wifiP2pChannel = null
@@ -1198,7 +1254,26 @@ internal object CrossBeamEngine {
     if (connected != null && wifiP2pConnectionError == null) return@synchronized connected
 
     val message = wifiP2pConnectionError ?: "Wi-Fi Direct peer did not expose a transfer endpoint"
-    if (completed) disconnectWifiDirectGroup()
+    // Always remove a partially negotiated group on failure. Group formation can
+    // complete just after cancelConnect() reports/appears to time out.
+    disconnectWifiDirectGroup()
+    if (!completed) {
+      thread(name = "CrossBeamP2pLateGroupCleanup", isDaemon = true) {
+        try { Thread.sleep(1_200) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+        if (wifiP2pTargetPeerId == null) {
+          val currentManager = wifiP2pManager
+          val currentChannel = wifiP2pChannel
+          if (currentManager != null && currentChannel != null) {
+            currentManager.removeGroup(currentChannel, object : WifiP2pManager.ActionListener {
+              override fun onSuccess() = Unit
+              override fun onFailure(reason: Int) {
+                Log.d("CrossBeamNative", "Late Wi-Fi Direct group cleanup returned $reason")
+              }
+            })
+          }
+        }
+      }
+    }
     wifiP2pTargetPeerId = null
     upsertPeer(
       peer.toMutableMap().apply {
@@ -1641,9 +1716,15 @@ internal object CrossBeamEngine {
     val host = route["host"] as? String ?: throw IOException("Peer host is unavailable")
     val port = (route["port"] as? Number)?.toInt() ?: throw IOException("Peer port is unavailable")
     val address = InetAddress.getByName(host)
-    if (route["connection"] == "local-network") {
+    if (route["connection"] == "local-network" || route["connection"] == "wifi-direct") {
       val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-      findLanNetwork(connectivity, address)?.bindSocket(socket)
+      val routeNetwork = findLanNetwork(connectivity, address)
+      if (routeNetwork != null) {
+        runCatching { routeNetwork.bindSocket(socket) }
+          .onFailure { Log.w("CrossBeamNative", "Could not bind transfer socket to peer network", it) }
+      } else if (route["connection"] == "wifi-direct") {
+        Log.w("CrossBeamNative", "No matching Wi-Fi P2P network found for $host; using Android default routing")
+      }
     }
     Log.i("CrossBeamNative", "Transfer connecting endpoint=$host:$port route=${route["connection"]} qr=${route["qrExpiresAt"] != null}")
     try {

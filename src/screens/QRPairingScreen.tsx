@@ -274,7 +274,7 @@ export const DevicePairingCode = ({
           ]}
         >
           <CrossBeamActivity
-            size={26}
+            size={22}
             mode="waiting"
             active={Boolean(qrData) && !hidden && !pairingError}
           />
@@ -433,9 +433,10 @@ const S = StyleSheet.create({
     flexDirection: "column",
     alignItems: "stretch",
     justifyContent: "center",
-    gap: 10,
+    gap: 6,
     paddingHorizontal: 28,
-    paddingVertical: 10,
+    paddingTop: 2,
+    paddingBottom: 8,
   },
   tvMainRow: {
     flex: 1,
@@ -464,17 +465,18 @@ const S = StyleSheet.create({
   },
   tvStatusPill: {
     alignSelf: "center",
-    minHeight: 58,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 12,
-    paddingLeft: 10,
-    paddingRight: 18,
-    paddingVertical: 8,
+    gap: 9,
+    paddingLeft: 8,
+    paddingRight: 14,
+    paddingVertical: 5,
     borderWidth: 1.5,
-    borderRadius: 16,
-    marginBottom: 8,
+    borderRadius: 14,
+    marginTop: 0,
+    marginBottom: 4,
     shadowColor: "#00C8F0",
     shadowOpacity: 0.12,
     shadowRadius: 12,
@@ -482,11 +484,11 @@ const S = StyleSheet.create({
     elevation: 3,
   },
   tvStatusMark: {
-    width: 40,
-    height: 40,
+    width: 34,
+    height: 34,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 12,
+    borderRadius: 10,
   },
   tvStatusCopy: {
     alignItems: "flex-start",
@@ -494,21 +496,21 @@ const S = StyleSheet.create({
     gap: 1,
   },
   tvStatusEyebrow: {
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 10,
+    lineHeight: 12,
     fontWeight: "900",
     letterSpacing: 1.4,
   },
   tvStatusLabel: {
-    fontSize: TV_UI.label,
-    lineHeight: 23,
+    fontSize: TV_UI.label - 2,
+    lineHeight: 20,
     fontWeight: "900",
   },
   tvStatusIndicator: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    marginLeft: 8,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginLeft: 6,
   },
   tvPrimaryActions: {
     flexDirection: "row",

@@ -21,7 +21,6 @@ import {
 } from "react-native";
 import {
   Camera,
-  CheckCircle2,
   ChevronRight,
   FolderOpen,
   FileText,

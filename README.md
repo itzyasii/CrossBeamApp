@@ -19,7 +19,9 @@
 
 ## What is CrossBeam?
 
-CrossBeam lets nearby devices exchange photos, videos, audio, documents and other files directly over a local connection. No CrossBeam account, developer-operated transfer server or cloud upload is needed. Internet access is not required for local transfers; both devices still need a supported network path.
+CrossBeam lets nearby devices exchange photos, videos, audio, documents and other files directly over a local connection. No CrossBeam account, developer-operated transfer server or cloud upload is needed.
+
+**Router-free sharing:** on compatible Android phones and Android TVs, Wi-Fi Direct creates a private device-to-device Wi-Fi link. Keep the Wi-Fi radio enabled on both devices, but you do **not** need to join a router, share a hotspot, or have internet/mobile data. The Wi-Fi radio being completely switched off is different: Wi-Fi Direct cannot operate while it is off. TV support depends on the TV's Wi-Fi hardware and Android firmware.
 
 CrossBeam is actively developed for **Android mobile and Android TV / Google TV**. The TV experience is a first-class interface, not simply a stretched phone screen. The project is in pre-release development; implemented functionality and release-tested functionality are not interchangeable.
 

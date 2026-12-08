@@ -1294,7 +1294,10 @@ internal object CrossBeamEngine {
 
   private val wifiDirectConnectLock = Any()
 
-  internal fun connectWifiDirectPeer(peerId: String): Map<String, Any?> = synchronized(wifiDirectConnectLock) {
+  internal fun connectWifiDirectPeer(
+    peerId: String,
+    preferPhoneGroupOwner: Boolean = true
+  ): Map<String, Any?> = synchronized(wifiDirectConnectLock) {
     val context = runtimeContext() ?: throw IllegalStateException("Android context is unavailable")
     if (!hasNearbyWifiPermission(context)) {
       throw SecurityException("Nearby Wi-Fi permission is required")
@@ -1321,13 +1324,14 @@ internal object CrossBeamEngine {
       }
     )
 
-    val preferPhoneGroupOwner = peer["platform"] == "android-tv" && !isAndroidTv(context)
+    val requestPhoneAsGroupOwner =
+      preferPhoneGroupOwner && peer["platform"] == "android-tv" && !isAndroidTv(context)
     val config = WifiP2pConfig().apply {
       deviceAddress = address
       // Prefer the phone as Group Owner for phone-to-TV transfers. The TV
       // connects back to the phone's reverse socket; phone-to-phone keeps
       // Android's balanced/default role negotiation.
-      groupOwnerIntent = if (preferPhoneGroupOwner) 15 else 0
+      groupOwnerIntent = if (requestPhoneAsGroupOwner) 15 else 0
     }
     manager.connect(channel, config, object : WifiP2pManager.ActionListener {
       override fun onSuccess() = Unit
@@ -1350,6 +1354,11 @@ internal object CrossBeamEngine {
     // Always remove a partially negotiated group on failure. Group formation can
     // complete just after cancelConnect() reports/appears to time out.
     disconnectWifiDirectGroup()
+    if (requestPhoneAsGroupOwner) {
+      Log.w("CrossBeamNative", "Phone-owned Wi-Fi Direct negotiation did not produce a reverse TV endpoint; retrying with TV as Group Owner")
+      try { Thread.sleep(500) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+      return@synchronized connectWifiDirectPeer(peerId, false)
+    }
     if (!completed) {
       thread(name = "CrossBeamP2pLateGroupCleanup", isDaemon = true) {
         try { Thread.sleep(1_200) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }

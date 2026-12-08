@@ -162,6 +162,8 @@ export type CrossBeamNativeModule = {
   setTvApprovalOverlay?(enabled: boolean): Promise<void>;
   setAlwaysReadyBoot?(enabled: boolean): Promise<void>;
   setAlwaysReady?(enabled: boolean, databasePath: string): Promise<boolean>;
+  isWifiEnabled?(): Promise<boolean>;
+  openWifiSettings?(): Promise<void>;
   startDiscovery(): Promise<void>;
   stopDiscovery(): Promise<void>;
   getDiscoveredPeers(): Promise<NativePeer[]>;

@@ -258,6 +258,7 @@ export const DevicePairingCode = ({
       ]}
     >
       <View
+        pointerEvents="none"
         style={[
           S.tvStatusPill,
           {
@@ -407,12 +408,13 @@ const S = StyleSheet.create({
   // TV Styles
   tvLayout: {
     flex: 1,
+    position: "relative",
     flexDirection: "column",
     alignItems: "stretch",
     justifyContent: "center",
-    gap: 18,
     paddingHorizontal: 28,
-    paddingVertical: 16,
+    paddingTop: 10,
+    paddingBottom: 10,
   },
   tvMainRow: {
     flex: 1,
@@ -420,6 +422,7 @@ const S = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 34,
+    width: "100%",
   },
   tvContent: {
     flex: 1,
@@ -437,7 +440,10 @@ const S = StyleSheet.create({
     letterSpacing: 0.2,
   },
   tvStatusPill: {
+    position: "absolute",
+    top: 8,
     alignSelf: "center",
+    zIndex: 10,
     minHeight: 42,
     flexDirection: "row",
     alignItems: "center",

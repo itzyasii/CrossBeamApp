@@ -258,31 +258,54 @@ export const DevicePairingCode = ({
       ]}
     >
       <View
+        accessibilityRole="summary"
         style={[
           S.tvStatusPill,
           {
-            backgroundColor: colors.surfaceHover,
-            borderColor: colors.borderAccent,
+            backgroundColor: colors.surface,
+            borderColor: qrData && !hidden ? colors.accent : colors.borderAccent,
           },
         ]}
       >
         <View
           style={[
-            S.statusDot,
-            { backgroundColor: qrData ? colors.success : colors.warning },
+            S.tvStatusMark,
+            { backgroundColor: colors.surfaceHover },
           ]}
-        />
-        <Message
-          style={[S.statusText, { color: colors.textPrimary }]}
-          message={
-            hidden
-              ? "Code hidden"
-              : qrData
-                ? receivingStatus ?? "Always Ready · Active"
-                : pairingError
-                  ? "Connection unavailable"
-                  : "Preparing code…"
-          }
+        >
+          <CrossBeamActivity
+            size={26}
+            mode="waiting"
+            active={Boolean(qrData) && !hidden && !pairingError}
+          />
+        </View>
+        <View style={S.tvStatusCopy}>
+          <Message
+            style={[S.tvStatusEyebrow, { color: colors.accentLight }]}
+            message="CROSSBEAM TV"
+          />
+          <Message
+            style={[S.tvStatusLabel, { color: colors.textPrimary }]}
+            message={
+              hidden
+                ? "Show code to receive files"
+                : qrData
+                  ? receivingStatus ?? "Ready to receive files"
+                  : pairingError
+                    ? "Needs attention"
+                    : "Getting ready…"
+            }
+          />
+        </View>
+        <View
+          style={[
+            S.tvStatusIndicator,
+            {
+              backgroundColor: qrData && !hidden && !pairingError
+                ? colors.success
+                : colors.warning,
+            },
+          ]}
         />
       </View>
       <View style={S.tvMainRow}>
@@ -441,16 +464,51 @@ const S = StyleSheet.create({
   },
   tvStatusPill: {
     alignSelf: "center",
-    minHeight: 42,
+    minHeight: 58,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
-    paddingHorizontal: 22,
-    paddingVertical: 9,
-    borderWidth: 1,
-    borderRadius: 24,
-    marginBottom: 2,
+    gap: 12,
+    paddingLeft: 10,
+    paddingRight: 18,
+    paddingVertical: 8,
+    borderWidth: 1.5,
+    borderRadius: 16,
+    marginBottom: 8,
+    shadowColor: "#00C8F0",
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
+  },
+  tvStatusMark: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+  },
+  tvStatusCopy: {
+    alignItems: "flex-start",
+    justifyContent: "center",
+    gap: 1,
+  },
+  tvStatusEyebrow: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: "900",
+    letterSpacing: 1.4,
+  },
+  tvStatusLabel: {
+    fontSize: TV_UI.label,
+    lineHeight: 23,
+    fontWeight: "900",
+  },
+  tvStatusIndicator: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    marginLeft: 8,
   },
   tvPrimaryActions: {
     flexDirection: "row",

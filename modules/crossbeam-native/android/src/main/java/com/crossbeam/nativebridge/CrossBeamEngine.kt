@@ -1327,14 +1327,25 @@ internal object CrossBeamEngine {
 
     val requestPhoneAsGroupOwner =
       preferPhoneGroupOwner && peer["platform"] == "android-tv" && !isAndroidTv(context)
-    val config = WifiP2pConfig().apply {
-      deviceAddress = address
-      // Prefer the phone as Group Owner for phone-to-TV transfers. The TV
-      // connects back to the phone's reverse socket; phone-to-phone keeps
-      // Android's balanced/default role negotiation.
-      groupOwnerIntent = if (requestPhoneAsGroupOwner) 15 else 0
-      if (requestPhoneAsGroupOwner && preferFiveGhz && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        groupOwnerBand = WifiP2pConfig.GROUP_OWNER_BAND_5GHZ
+    // Prefer the phone as Group Owner for phone-to-TV transfers. The TV
+    // connects back to the phone's reverse socket; phone-to-phone keeps
+    // Android's balanced/default role negotiation.
+    val config = if (
+      requestPhoneAsGroupOwner &&
+      preferFiveGhz &&
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+    ) {
+      // groupOwnerBand is read-only on WifiP2pConfig. Android 10+ exposes
+      // the operating-band setter through its Builder API instead.
+      WifiP2pConfig.Builder()
+        .setDeviceAddress(android.net.MacAddress.fromString(address))
+        .setGroupOperatingBand(WifiP2pConfig.GROUP_OWNER_BAND_5GHZ)
+        .build()
+        .apply { groupOwnerIntent = 15 }
+    } else {
+      WifiP2pConfig().apply {
+        deviceAddress = address
+        groupOwnerIntent = if (requestPhoneAsGroupOwner) 15 else 0
       }
     }
     manager.connect(channel, config, object : WifiP2pManager.ActionListener {

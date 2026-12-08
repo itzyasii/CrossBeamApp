@@ -48,7 +48,7 @@ export const PASHTO_DEVICES: Readonly<Record<string, string>> = {
   "Keep both devices nearby, unlocked, and open in CrossBeam.": "دواړه وسیلې نږدې، بې قلفه او کراس‌بیم پکې پرانیستی وساتئ.",
   "Find phones, tablets, and TVs near you.": "نږدې موبایلونه، ټابلیټونه او ټلویزیونونه ومومئ.",
   "Turn on Wi-Fi to find devices.": "د وسیلو موندلو لپاره وای فای فعال کړئ.",
-  "Turn on Wi-Fi. No router or internet needed.": "وای فای فعال کړئ؛ روټر یا انټرنېټ ته اړتیا نشته.",
+  "If Wi-Fi is off, turn it on. No router or internet needed.": "که وای فای بند وي، فعال یې کړئ؛ روټر یا انټرنېټ ته اړتیا نشته.",
   "Connect to Wi-Fi or Ethernet.": "وای فای یا ایترنېټ سره ونښلئ.",
   "Not seen nearby": "په نږدې کې نه ښکاري",
   "Search nearby to connect": "د نښلولو لپاره نږدې وسیلې ولټوئ",

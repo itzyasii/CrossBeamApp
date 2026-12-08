@@ -18,6 +18,7 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.Handler
 import android.os.Environment
 import android.os.SystemClock
 import android.util.Log
@@ -60,6 +61,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 import kotlin.math.max
 import kotlin.text.Charsets
@@ -153,6 +155,7 @@ internal object CrossBeamEngine {
   internal var wifiP2pChannel: WifiP2pManager.Channel? = null
   private var wifiP2pReceiver: BroadcastReceiver? = null
   @Volatile private var wifiP2pDiscoveryRequested = false
+  private val wifiP2pRetryScheduled = AtomicBoolean(false)
   internal var wifiP2pService: WifiP2pDnsSdServiceInfo? = null
   private var wifiP2pServiceRequest: WifiP2pDnsSdServiceRequest? = null
   private val wifiDirectPeers = ConcurrentHashMap<String, Map<String, Any?>>()
@@ -1096,6 +1099,23 @@ internal object CrossBeamEngine {
     }
   }
 
+  private fun scheduleWifiP2pDiscoveryRetry(channel: WifiP2pManager.Channel, reason: Int) {
+    if (reason != WifiP2pManager.BUSY && reason != WifiP2pManager.NO_SERVICE_REQUESTS) return
+    if (!wifiP2pRetryScheduled.compareAndSet(false, true)) return
+    val context = runtimeContext()
+    if (context == null) {
+      wifiP2pRetryScheduled.set(false)
+      return
+    }
+    Handler(context.mainLooper).postDelayed({
+      wifiP2pRetryScheduled.set(false)
+      if (wifiP2pDiscoveryRequested && wifiP2pChannel === channel) {
+        runCatching { startWifiP2pDiscovery() }
+          .onFailure { Log.w("CrossBeamNative", "Wi-Fi Direct discovery retry failed", it) }
+      }
+    }, 1_500L)
+  }
+
   internal fun startWifiP2pDiscovery() {
     wifiP2pDiscoveryRequested = true
     val context = runtimeContext() ?: return
@@ -1146,6 +1166,7 @@ internal object CrossBeamEngine {
         override fun onFailure(reason: Int) {
           if (wifiP2pService === local) wifiP2pService = null
           Log.w("CrossBeamNative", "Wi-Fi Direct service advertisement failed: $reason")
+          scheduleWifiP2pDiscoveryRetry(channel, reason)
         }
       })
     }
@@ -1156,6 +1177,7 @@ internal object CrossBeamEngine {
           override fun onSuccess() = Unit
           override fun onFailure(reason: Int) {
             Log.w("CrossBeamNative", "Wi-Fi Direct service discovery failed: $reason")
+            scheduleWifiP2pDiscoveryRetry(channel, reason)
           }
         })
       }
@@ -1168,6 +1190,7 @@ internal object CrossBeamEngine {
         override fun onFailure(reason: Int) {
           if (wifiP2pServiceRequest === request) wifiP2pServiceRequest = null
           Log.w("CrossBeamNative", "Wi-Fi Direct service request failed: $reason")
+          scheduleWifiP2pDiscoveryRetry(channel, reason)
         }
       })
     } else {

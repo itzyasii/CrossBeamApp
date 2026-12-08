@@ -1092,7 +1092,7 @@ internal object CrossBeamEngine {
                       val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
                       var connected: Socket? = null
                       var lastError: Exception? = null
-                      repeat(6) { attempt ->
+                      for (attempt in 0 until 6) {
                         val candidate = Socket()
                         socket = candidate
                         try {
@@ -1102,7 +1102,7 @@ internal object CrossBeamEngine {
                           }
                           candidate.connect(InetSocketAddress(address, wifiDirectReversePort), 3_000)
                           connected = candidate
-                          return@repeat
+                          break
                         } catch (error: Exception) {
                           lastError = error
                           runCatching { candidate.close() }
@@ -2206,6 +2206,11 @@ internal object CrossBeamEngine {
         }
       } finally {
           runCatching { socket.close() }
+          if (routeOrNullIsPhoneOwned(peerId)) {
+            // The reverse socket is one-shot. Tear down the P2P group so the
+            // next transfer starts with a fresh TV callback connection.
+            disconnectWifiDirectGroup()
+          }
           activeSockets.remove(transferId, socket)
           cancelledTransfers.remove(transferId)
           pausedTransfers.remove(transferId)
@@ -2214,6 +2219,10 @@ internal object CrossBeamEngine {
       }
     }
   }
+
+  private fun routeOrNullIsPhoneOwned(peerId: String): Boolean =
+    wifiDirectEndpoints[peerId]?.get("connection") == "wifi-direct-reverse" ||
+      wifiDirectReverseSocket?.isClosed == false
 
   private fun getStructuredOutputDir(downloadsRoot: File, mimeType: String): File {
     return File(downloadsRoot, "CrossBeam/${getMimeSubfolder(mimeType)}")

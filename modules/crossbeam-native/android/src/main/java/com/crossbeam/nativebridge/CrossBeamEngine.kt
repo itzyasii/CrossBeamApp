@@ -1296,7 +1296,8 @@ internal object CrossBeamEngine {
 
   internal fun connectWifiDirectPeer(
     peerId: String,
-    preferPhoneGroupOwner: Boolean = true
+    preferPhoneGroupOwner: Boolean = true,
+    preferFiveGhz: Boolean = true
   ): Map<String, Any?> = synchronized(wifiDirectConnectLock) {
     val context = runtimeContext() ?: throw IllegalStateException("Android context is unavailable")
     if (!hasNearbyWifiPermission(context)) {
@@ -1332,6 +1333,9 @@ internal object CrossBeamEngine {
       // connects back to the phone's reverse socket; phone-to-phone keeps
       // Android's balanced/default role negotiation.
       groupOwnerIntent = if (requestPhoneAsGroupOwner) 15 else 0
+      if (requestPhoneAsGroupOwner && preferFiveGhz && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        groupOwnerBand = WifiP2pConfig.GROUP_OWNER_BAND_5GHZ
+      }
     }
     manager.connect(channel, config, object : WifiP2pManager.ActionListener {
       override fun onSuccess() = Unit
@@ -1355,9 +1359,13 @@ internal object CrossBeamEngine {
     // complete just after cancelConnect() reports/appears to time out.
     disconnectWifiDirectGroup()
     if (requestPhoneAsGroupOwner) {
-      Log.w("CrossBeamNative", "Phone-owned Wi-Fi Direct negotiation did not produce a reverse TV endpoint; retrying with TV as Group Owner")
       try { Thread.sleep(500) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
-      return@synchronized connectWifiDirectPeer(peerId, false)
+      if (preferFiveGhz && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        Log.w("CrossBeamNative", "5 GHz phone-owned Wi-Fi Direct did not complete; retrying phone ownership on the automatic band")
+        return@synchronized connectWifiDirectPeer(peerId, true, false)
+      }
+      Log.w("CrossBeamNative", "Phone-owned Wi-Fi Direct did not complete; retrying with TV as Group Owner")
+      return@synchronized connectWifiDirectPeer(peerId, false, false)
     }
     if (!completed) {
       thread(name = "CrossBeamP2pLateGroupCleanup", isDaemon = true) {
@@ -1947,10 +1955,19 @@ internal object CrossBeamEngine {
 
         val latestRoute = resolvePeer(peerId)
         val availableRoute = latestRoute ?: preferredRoute?.takeIf { hasTransferEndpoint(it) }
-        var route = if (preferWifiDirect || availableRoute == null) {
-          connectWifiDirectPeer(peerId)
-        } else {
-          availableRoute
+        val isPhoneToTv = !isAndroidTv(context) &&
+          (availableRoute?.get("platform") == "android-tv" ||
+            wifiDirectPeers[peerId]?.get("platform") == "android-tv")
+        var route = when {
+          preferWifiDirect || availableRoute == null -> connectWifiDirectPeer(peerId)
+          isPhoneToTv -> runCatching { connectWifiDirectPeer(peerId) }
+            .getOrElse { error ->
+              if (hasTransferEndpoint(availableRoute)) {
+                Log.w("CrossBeamNative", "Direct phone-to-TV route unavailable; falling back to the existing network route", error)
+                availableRoute
+              } else throw error
+            }
+          else -> availableRoute
         }
         Log.i("CrossBeamNative", "Transfer $transferId selected route=${route["connection"]} endpoint=${route["host"]}:${route["port"]}")
         if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()

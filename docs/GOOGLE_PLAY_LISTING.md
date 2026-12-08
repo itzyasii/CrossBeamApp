@@ -43,7 +43,7 @@ On compatible devices, Wi-Fi Direct creates a direct phone-to-phone or phone-to-
 - Choose light, dark or system appearance.
 
 **LOCAL-FIRST SHARING**
-CrossBeam transfers files directly over a supported local network connection. A reachable network path between devices is required. Internet access is not required for local transfers, although some device discovery and network configurations may vary.
+CrossBeam can use the same local Wi-Fi / Ethernet network or Wi-Fi Direct. Wi-Fi Direct requires the Wi-Fi radio to be enabled on both devices, but does not require a wireless router, hotspot or internet access. Android TV Wi-Fi Direct support varies by TV hardware and firmware.
 
 CrossBeam is developed by YAP Studios.
 

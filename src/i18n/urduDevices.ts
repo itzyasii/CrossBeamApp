@@ -48,7 +48,7 @@ export const URDU_DEVICES: Readonly<Record<string, string>> = {
   "Keep both devices nearby, unlocked, and open in CrossBeam.": "دونوں ڈیوائسز قریب رکھیں، ان کا لاک کھولیں اور کراس بیم کھلا رکھیں۔",
   "Find phones, tablets, and TVs near you.": "اپنے قریب فون، ٹیبلٹ اور ٹی وی تلاش کریں۔",
   "Turn on Wi-Fi to find devices.": "ڈیوائسز تلاش کرنے کے لیے وائی فائی آن کریں۔",
-  "Turn on Wi-Fi. No router or internet needed.": "وائی فائی آن کریں۔ روٹر یا انٹرنیٹ کی ضرورت نہیں۔",
+  "If Wi-Fi is off, turn it on. No router or internet needed.": "اگر وائی فائی بند ہے تو اسے آن کریں۔ روٹر یا انٹرنیٹ کی ضرورت نہیں۔",
   "Connect to Wi-Fi or Ethernet.": "وائی فائی یا ایتھرنیٹ سے منسلک ہوں۔",
   "Not seen nearby": "قریب دستیاب نہیں",
   "Search nearby to connect": "منسلک ہونے کے لیے قریبی ڈیوائسز تلاش کریں",

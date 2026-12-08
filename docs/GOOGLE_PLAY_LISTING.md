@@ -20,7 +20,9 @@ Share files phone-to-phone and phone-to-TV. No router or internet needed on comp
 
 Move files between your Android devices and the big screen with CrossBeam.
 
-CrossBeam makes local file sharing simple. Send photos, videos, audio, documents and other files between supported Android phones, tablets and Android TV / Google TV devices over a reachable local network. Transfers go directly between devices—no CrossBeam account or cloud upload is required.
+CrossBeam makes local file sharing simple. Send photos, videos, audio, documents and other files between supported Android phones, tablets and Android TV / Google TV devices.
+
+On compatible devices, Wi-Fi Direct creates a direct phone-to-phone or phone-to-TV link without a router, hotspot or internet connection. Keep Wi-Fi enabled on both devices; mobile data and internet access are not needed for the transfer. Transfers travel directly between devices—no CrossBeam account or cloud upload is required.
 
 **SEND AND RECEIVE**
 - Share files from the Android system picker or another app's share menu.

@@ -54,11 +54,11 @@ const discoveryMessage = (
   readyCount: number,
 ): string => {
   if (deviceCount > 0) return `${deviceCount} found · ${readyCount} ready`;
-  if (networkType === Network.NetworkStateType.CELLULAR) {
-    return "Turn on Wi-Fi to find devices.";
-  }
-  if (networkType === Network.NetworkStateType.NONE) {
-    return "Connect to Wi-Fi or Ethernet.";
+  if (
+    networkType === Network.NetworkStateType.CELLULAR ||
+    networkType === Network.NetworkStateType.NONE
+  ) {
+    return "Turn on Wi-Fi. No router or internet needed.";
   }
   return "No devices yet. Check the other device.";
 };

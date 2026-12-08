@@ -285,8 +285,11 @@ function HomeScreenImpl({
     <ScrollView
       style={S.container}
       onTouchStart={Platform.isTV ? reportTvActivity : undefined}
+      scrollEnabled={!Platform.isTV}
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingBottom: isAndroid ? SPACING.md : 100 }}
+      contentContainerStyle={{
+        paddingBottom: Platform.isTV ? 0 : isAndroid ? SPACING.md : 100,
+      }}
     >
       {incomingTransfer && incomingTransferMinimized && (
         <FocusablePressable
@@ -398,7 +401,7 @@ function HomeScreenImpl({
           />
         </React.Suspense>
       )}
-      {Platform.isTV && recentReceived.length > 0 && (
+      {!Platform.isTV && recentReceived.length > 0 && (
         <Animated.View
           exiting={reduceMotion ? undefined : FadeOutUp.duration(MOTION.fade)}
           layout={

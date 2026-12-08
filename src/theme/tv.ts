@@ -12,5 +12,5 @@ export const tvSize = (mobile: number, tv: number): number =>
 export function tvQrSize(width: number, height: number, standalone: boolean) {
   const rail = standalone ? 0 : Math.min(220, Math.round(width * 0.24));
   const content = width - rail - 48;
-  return Math.max(100, Math.floor(Math.min(440, height * 0.55, content * 0.51)));
+  return Math.max(100, Math.floor(Math.min(440, height * 0.67, content * 0.51)));
 }

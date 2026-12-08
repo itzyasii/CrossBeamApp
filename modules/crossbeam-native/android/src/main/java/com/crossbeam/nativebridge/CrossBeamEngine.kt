@@ -120,6 +120,12 @@ internal object CrossBeamEngine {
     startTransferServer()
     discoveryActive = true
     registerLocalService()
+    // Keep Android TV discoverable for router-free phone-to-TV transfers while
+    // the always-ready receiver service is active, not only while the UI is open.
+    runCatching {
+      initWifiP2p()
+      startWifiP2pDiscovery()
+    }.onFailure { Log.w("CrossBeamNative", "Wi-Fi Direct TV receiver advertisement unavailable", it) }
   }
 
   @Synchronized fun stopServiceReceiver() {

@@ -135,13 +135,14 @@ export const nativeCrossBeam = {
   },
 
   async startDiscovery(): Promise<void> {
-    if (!CrossBeamNative || !this.isRuntimeSupported()) {
+    const nativeModule = CrossBeamNative;
+    if (!nativeModule || !this.isRuntimeSupported()) {
       throw new Error(
         "CrossBeam native discovery module is not installed in this runtime.",
       );
     }
-    if (Platform.OS === "android" && CrossBeamNative.isWifiEnabled) {
-      const wifiEnabled = await CrossBeamNative.isWifiEnabled().catch(() => true);
+    if (Platform.OS === "android" && nativeModule.isWifiEnabled) {
+      const wifiEnabled = await nativeModule.isWifiEnabled().catch(() => true);
       if (!wifiEnabled) {
         Alert.alert(
           "Turn on Wi-Fi for direct sharing",
@@ -151,7 +152,7 @@ export const nativeCrossBeam = {
             {
               text: "Turn on Wi-Fi",
               onPress: () => {
-                void CrossBeamNative.openWifiSettings?.().catch((error) =>
+                void nativeModule.openWifiSettings?.().catch((error) =>
                   console.warn("[Native] Could not open Wi-Fi settings:", error),
                 );
               },
@@ -160,7 +161,7 @@ export const nativeCrossBeam = {
         );
       }
     }
-    await CrossBeamNative.startDiscovery();
+    await nativeModule.startDiscovery();
   },
 
   async stopDiscovery(): Promise<void> {

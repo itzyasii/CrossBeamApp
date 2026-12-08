@@ -163,10 +163,13 @@ class CrossBeamNativeModule : Module() {
         "ble-discovery",
         "ble-advertising"
       )
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      val context = appContext.reactContext
+      if (
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+        context?.packageManager?.hasSystemFeature(PackageManager.FEATURE_WIFI_DIRECT) == true
+      ) {
         capabilities.add("wifi-direct-api-available")
       }
-      val context = appContext.reactContext
       if (context != null && isAndroidTv(context)) {
         capabilities.add("remote-control-focus")
         capabilities.add("leanback-launcher")

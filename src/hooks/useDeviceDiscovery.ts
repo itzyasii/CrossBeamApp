@@ -58,7 +58,7 @@ const discoveryMessage = (
     networkType === Network.NetworkStateType.CELLULAR ||
     networkType === Network.NetworkStateType.NONE
   ) {
-    return "Turn on Wi-Fi. No router or internet needed.";
+    return "If Wi-Fi is off, turn it on. No router or internet needed.";
   }
   return "No devices yet. Check the other device.";
 };

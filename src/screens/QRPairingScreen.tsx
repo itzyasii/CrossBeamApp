@@ -258,7 +258,6 @@ export const DevicePairingCode = ({
       ]}
     >
       <View
-        pointerEvents="none"
         style={[
           S.tvStatusPill,
           {
@@ -408,25 +407,26 @@ const S = StyleSheet.create({
   // TV Styles
   tvLayout: {
     flex: 1,
-    position: "relative",
     flexDirection: "column",
     alignItems: "stretch",
     justifyContent: "center",
+    gap: 10,
     paddingHorizontal: 28,
-    paddingTop: 10,
-    paddingBottom: 10,
+    paddingVertical: 10,
   },
   tvMainRow: {
     flex: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 34,
-    width: "100%",
+    gap: 24,
   },
   tvContent: {
     flex: 1,
-    maxWidth: 390,
+    flexShrink: 1,
+    minWidth: 0,
+    maxWidth: 300,
     alignItems: "flex-start",
     justifyContent: "center",
     gap: 14,
@@ -440,10 +440,7 @@ const S = StyleSheet.create({
     letterSpacing: 0.2,
   },
   tvStatusPill: {
-    position: "absolute",
-    top: 8,
     alignSelf: "center",
-    zIndex: 10,
     minHeight: 42,
     flexDirection: "row",
     alignItems: "center",
@@ -480,14 +477,14 @@ const S = StyleSheet.create({
   },
   tvErrorText: { fontSize: TV_UI.label, lineHeight: 24, fontWeight: "700" },
   tvQrPanel: {
+    flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",
-    gap: 14,
-    paddingHorizontal: 20,
-    paddingVertical: 20,
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     borderWidth: 1,
     borderRadius: 28,
-    maxWidth: 520,
   },
   tvQrFrameWrap: {
     alignItems: "center",

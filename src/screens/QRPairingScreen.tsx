@@ -248,56 +248,119 @@ export const DevicePairingCode = ({
   }
 
   const content = (
-    <View style={[S.tvLayout, layoutDirection(rtl), !onBack && S.embedded, { minHeight: Math.round(height * 0.75) }]}>
+    <View
+      style={[
+        S.tvLayout,
+        layoutDirection(rtl),
+        !onBack && S.embedded,
+        { minHeight: Math.round(height * 0.75) },
+      ]}
+    >
       <View style={S.tvContent}>
         {onBack && <CrossBeamWordmark width={168} />}
-        <Message style={[S.tvTitle, { color: colors.textPrimary }]} message={onBack ? "Pair with this TV" : "Receive on this TV"} />
-        <Message style={[S.tvSub, { color: colors.textSecondary }]} message={hidden
-            ? "Reveal the pairing code to scan it from your phone."
-            : "Scan this code with CrossBeam on your phone."} />
+        <Message
+          style={[S.tvTitle, { color: colors.textPrimary }]}
+          message={onBack ? "Pair with this TV" : "Send files to this TV"}
+        />
+        <Message
+          style={[S.tvSub, { color: colors.textSecondary }]}
+          message={
+            hidden
+              ? "Show the code and scan it with CrossBeam on your phone."
+              : "Open CrossBeam on your phone and scan the code."
+          }
+        />
 
-        <View style={S.tvStatusRow}>
+        <View
+          style={[
+            S.tvStatusPill,
+            {
+              backgroundColor: colors.surfaceHover,
+              borderColor: colors.border,
+            },
+          ]}
+        >
           <View
             style={[
               S.statusDot,
               { backgroundColor: qrData ? colors.success : colors.warning },
             ]}
           />
-          <Message style={[S.statusText, { color: colors.textSecondary }]} message={hidden
-              ? "Pairing code hidden"
-              : qrData
-                ? (receivingStatus ?? "Ready to scan")
-                : pairingError
-                  ? "Code unavailable"
-                  : "Creating code…"} />
+          <Message
+            style={[S.statusText, { color: colors.textPrimary }]}
+            message={
+              hidden
+                ? "Code hidden"
+                : qrData
+                  ? receivingStatus ?? "Ready to receive"
+                  : pairingError
+                    ? "Connection unavailable"
+                    : "Preparing code…"
+            }
+          />
         </View>
-        <Message style={[S.tvSub, { color: colors.textSecondary }]} message={pairingError ?? "Use the same local network on both devices."} />
-        <View style={S.actions}>
+
+        {pairingError && (
+          <Message
+            style={[S.tvErrorText, { color: colors.warning }]}
+            message={pairingError}
+          />
+        )}
+        <View style={S.tvPrimaryActions}>
           {pairingError && (
             <FocusablePressable
               hasTVPreferredFocus
               onPress={refreshQr}
-              style={[S.permissionButton, { borderColor: colors.accent }]}
+              style={[S.tvActionButton, { backgroundColor: colors.accent }]}
             >
-              <Message style={{ color: colors.textPrimary }} message="Try again" />
+              <Message style={S.tvPrimaryActionText} message="Try again" />
             </FocusablePressable>
           )}
           {onBack && (
             <FocusablePressable
               hasTVPreferredFocus={!pairingError}
               onPress={onBack}
-              style={[S.permissionButton, { borderColor: colors.accent }]}
+              style={[
+                S.tvActionButton,
+                {
+                  backgroundColor: colors.surfaceHover,
+                  borderColor: colors.border,
+                  borderWidth: 1,
+                },
+              ]}
             >
-              <Message style={{ color: colors.textPrimary }} message="Back" />
+              <Message
+                style={[S.tvSecondaryActionText, { color: colors.textPrimary }]}
+                message="Back"
+              />
             </FocusablePressable>
           )}
-          {footer}
         </View>
       </View>
 
-      <View style={{ alignItems: "center", gap: 12 }}>
-        {pairingFrame}
-        <Message style={{ color: colors.textPrimary, fontSize: TV_UI.label, fontWeight: "700" }} message={hidden ? "Code hidden" : qrData ? "Ready to scan" : "Pairing code"} />
+      <View
+        style={[
+          S.tvQrPanel,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.borderAccent,
+          },
+        ]}
+      >
+        <View style={S.tvQrFrameWrap}>{pairingFrame}</View>
+        <Message
+          style={[S.tvQrCaption, { color: colors.textPrimary }]}
+          message={
+            hidden
+              ? "Pairing code hidden"
+              : qrData
+                ? "Scan to connect"
+                : pairingError
+                  ? "Code unavailable"
+                  : "Preparing your code…"
+          }
+        />
+        <View style={S.tvQrActions}>{footer}</View>
       </View>
     </View>
   );
@@ -340,13 +403,79 @@ const S = StyleSheet.create({
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-evenly",
-    gap: 20,
-    paddingHorizontal: 24,
-    paddingVertical: 16,
+    justifyContent: "space-between",
+    gap: 34,
+    paddingHorizontal: 28,
+    paddingVertical: 20,
   },
-  tvContent: { flex: 1, maxWidth: 450, alignItems: "flex-start", gap: 12 },
-  embedded: { flex: 0, paddingHorizontal: 8 },
+  tvContent: {
+    flex: 1,
+    maxWidth: 390,
+    alignItems: "flex-start",
+    justifyContent: "center",
+    gap: 18,
+    paddingVertical: 20,
+  },
+  embedded: { flex: 0, paddingHorizontal: 18 },
+  tvStatusPill: {
+    minHeight: 42,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderWidth: 1,
+    borderRadius: 24,
+    marginTop: 4,
+  },
+  tvPrimaryActions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+    marginTop: 6,
+  },
+  tvActionButton: {
+    minHeight: 54,
+    minWidth: 130,
+    paddingHorizontal: 22,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tvPrimaryActionText: {
+    color: "#FFFFFF",
+    fontSize: TV_UI.label,
+    fontWeight: "900",
+  },
+  tvSecondaryActionText: {
+    fontSize: TV_UI.label,
+    fontWeight: "800",
+  },
+  tvErrorText: { fontSize: TV_UI.label, lineHeight: 24, fontWeight: "700" },
+  tvQrPanel: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 14,
+    paddingHorizontal: 20,
+    paddingVertical: 20,
+    borderWidth: 1,
+    borderRadius: 28,
+    maxWidth: 520,
+  },
+  tvQrFrameWrap: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tvQrCaption: {
+    fontSize: TV_UI.label,
+    fontWeight: "900",
+    letterSpacing: 0.3,
+  },
+  tvQrActions: {
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   mobileHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -375,8 +504,8 @@ const S = StyleSheet.create({
     fontSize: 15,
     lineHeight: 26,
   },
-  tvTitle: { fontSize: TV_UI.heading, fontWeight: "900", letterSpacing: 0 },
-  tvSub: { fontSize: TV_UI.body, lineHeight: 28 },
+  tvTitle: { fontSize: TV_UI.heading, lineHeight: TV_UI.heading * 1.12, fontWeight: "900", letterSpacing: 0 },
+  tvSub: { fontSize: TV_UI.body, lineHeight: 27, maxWidth: 360 },
   tvStatusRow: {
     flexDirection: "row",
     alignItems: "center",

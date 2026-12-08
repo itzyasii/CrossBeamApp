@@ -48,7 +48,7 @@ export const PERSIAN_DEVICES: Readonly<Record<string, string>> = {
   "Keep both devices nearby, unlocked, and open in CrossBeam.": "هر دو دستگاه را نزدیک، قفل‌گشایی‌شده و با کراس‌بیم باز نگه دارید.",
   "Find phones, tablets, and TVs near you.": "گوشی‌ها، تبلت‌ها و تلویزیون‌های نزدیک را پیدا کنید.",
   "Turn on Wi-Fi to find devices.": "برای پیدا کردن دستگاه‌ها وای‌فای را روشن کنید.",
-  "Turn on Wi-Fi. No router or internet needed.": "وای‌فای را روشن کنید؛ به روتر یا اینترنت نیازی نیست.",
+  "If Wi-Fi is off, turn it on. No router or internet needed.": "اگر وای‌فای خاموش است، آن را روشن کنید؛ به روتر یا اینترنت نیازی نیست.",
   "Connect to Wi-Fi or Ethernet.": "به وای‌فای یا اترنت متصل شوید.",
   "Not seen nearby": "در نزدیکی دیده نشده است",
   "Search nearby to connect": "برای اتصال، دستگاه‌های نزدیک را جست‌وجو کنید",

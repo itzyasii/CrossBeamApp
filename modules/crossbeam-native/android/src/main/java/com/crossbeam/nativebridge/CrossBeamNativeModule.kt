@@ -13,6 +13,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.provider.MediaStore
+import android.provider.Settings
 import android.media.MediaScannerConnection
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
@@ -150,6 +151,30 @@ class CrossBeamNativeModule : Module() {
 
     AsyncFunction("isAvailable") {
       true
+    }
+
+    AsyncFunction("isWifiEnabled") {
+      val context = runtimeContext() ?: return@AsyncFunction false
+      val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+      wifi?.isWifiEnabled == true
+    }
+
+    AsyncFunction("openWifiSettings") {
+      val context = runtimeContext() ?: throw IllegalStateException("App context unavailable")
+      val panelIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        Intent(Settings.Panel.ACTION_WIFI)
+      } else {
+        Intent(Settings.ACTION_WIFI_SETTINGS)
+      }
+      panelIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      try {
+        context.startActivity(panelIntent)
+      } catch (_: Exception) {
+        context.startActivity(
+          Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+      }
+      Unit
     }
 
     AsyncFunction("getPlatformCapabilities") {

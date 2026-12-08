@@ -14,7 +14,7 @@ Use this only if the Google Play developer account is registered or configured u
 
 ## Short description
 
-Share files directly between Android phones and Android TV over your local network.
+Share files phone-to-phone and phone-to-TV. No router or internet needed on compatible devices.
 
 ## Full description
 

@@ -81,8 +81,10 @@ export function friendlyErrorMessage(
       return "Nearby sharing is unavailable in this build. Install the latest CrossBeam APK.";
     if (/address already in use|eaddrinuse|bind failed/.test(message))
       return "Discovery port is busy. Restart CrossBeam and try again.";
+    if (/wifi direct|p2p/.test(message))
+      return "Keep Wi-Fi turned on on both devices. No router or internet is required.";
     if (/network.*unreachable|not connected|network is down/.test(message))
-      return "Connect to Wi-Fi or Ethernet and try again.";
+      return "Turn on Wi-Fi for direct sharing. No router or internet is required.";
     return fallback.discovery;
   }
   if (
@@ -120,12 +122,15 @@ export function friendlyErrorMessage(
     return "Transfer interrupted. Tap Retry.";
   if (/isn't nearby|isn't ready yet/.test(message))
     return "Open CrossBeam on the other device.";
+  if (/wifi direct|p2p/.test(message)) {
+    return "Keep Wi-Fi turned on on both devices. No router or internet is required.";
+  }
   if (
-    /timeout|timed out|device_not_ready|transfer.ready|wi-fi direct|peer|socket|connect|broken pipe|couldn't reach/.test(
+    /timeout|timed out|device_not_ready|transfer.ready|peer|socket|connect|broken pipe|couldn't reach/.test(
       message,
     )
   ) {
-    return "Can't connect. Check Wi-Fi.";
+    return "Can't connect. Keep Wi-Fi turned on on both devices.";
   }
   return fallback.transfer;
 }

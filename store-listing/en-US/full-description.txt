@@ -31,6 +31,6 @@ MAKE CROSSBEAM YOURS
 LOCAL-FIRST BY DESIGN
 No ads, account registration or developer-operated file relay. Your selected content travels directly to the chosen receiver. Transfer history and settings are stored locally. Unknown senders require approval, and file integrity checks help detect transfer corruption.
 
-Transfers require compatible devices and a reachable local Wi-Fi, Ethernet or supported Wi-Fi Direct connection. Transfer speed and background availability depend on your devices, network and Android restrictions. File opening depends on installed viewers. Transfers are not currently end-to-end encrypted; share only with people and on networks you trust.
+Transfers use the same local Wi-Fi / Ethernet network or supported Wi-Fi Direct. Wi-Fi Direct needs the Wi-Fi radio enabled on both devices, but not a router or internet connection. Android TV support depends on the TV's Wi-Fi hardware and firmware. Transfer speed and background availability depend on your devices and Android restrictions. File opening depends on installed viewers. Transfers are not currently end-to-end encrypted; share only with people and on networks you trust.
 
 CrossBeam — Your devices. Your network. Your files.

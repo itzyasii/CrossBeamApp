@@ -48,6 +48,7 @@ export const ARABIC_DEVICES: Readonly<Record<string, string>> = {
   "Keep both devices nearby, unlocked, and open in CrossBeam.": "أبقِ الجهازين متقاربين ومفتوحَي القفل مع تشغيل كروس بيم عليهما.",
   "Find phones, tablets, and TVs near you.": "ابحث عن الهواتف والأجهزة اللوحية والتلفزيونات القريبة منك.",
   "Turn on Wi-Fi to find devices.": "شغّل الواي فاي للعثور على الأجهزة.",
+  "Turn on Wi-Fi. No router or internet needed.": "شغّل الواي فاي. لا حاجة إلى موجّه أو إنترنت.",
   "Connect to Wi-Fi or Ethernet.": "اتصل بشبكة واي فاي أو إيثرنت.",
   "Not seen nearby": "غير ظاهر بالقرب منك",
   "Search nearby to connect": "ابحث عن الأجهزة القريبة للاتصال",

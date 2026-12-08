@@ -262,12 +262,6 @@ export const platformFeatureService = {
         "Nearby sharing isn't ready. Reinstall or update the app.",
       );
     }
-    if (network.type !== Network.NetworkStateType.WIFI) {
-      blockedPermissions.push(
-        "Turn on Wi-Fi for the best nearby sharing experience.",
-      );
-    }
-
     return {
       platform: getRuntimePlatform(),
       isWifiConnected: network.type === Network.NetworkStateType.WIFI,

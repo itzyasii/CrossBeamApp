@@ -705,6 +705,7 @@ internal object CrossBeamEngine {
   }
 
   internal fun resolvePeer(peerId: String): Map<String, Any?>? {
+    wifiDirectEndpoints[peerId]?.takeIf { it["preconnectedSocket"] is Socket }?.let { return it }
     peers[peerId]?.let { peer ->
       if (isSelfPeer(peer)) return null
       if (hasTransferEndpoint(peer)) return peer
@@ -1088,21 +1089,38 @@ internal object CrossBeamEngine {
                     var socket: Socket? = null
                     try {
                       val address = InetAddress.getByName(groupOwnerHost)
-                      socket = Socket()
                       val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-                      findLanNetwork(connectivity, address)?.let { network ->
-                        runCatching { network.bindSocket(socket) }
-                          .onFailure { Log.w("CrossBeamNative", "Could not bind TV reverse socket to Wi-Fi Direct", it) }
+                      var connected: Socket? = null
+                      var lastError: Exception? = null
+                      repeat(6) { attempt ->
+                        val candidate = Socket()
+                        socket = candidate
+                        try {
+                          findLanNetwork(connectivity, address)?.let { network ->
+                            runCatching { network.bindSocket(candidate) }
+                              .onFailure { Log.w("CrossBeamNative", "Could not bind TV reverse socket to Wi-Fi Direct", it) }
+                          }
+                          candidate.connect(InetSocketAddress(address, wifiDirectReversePort), 3_000)
+                          connected = candidate
+                          return@repeat
+                        } catch (error: Exception) {
+                          lastError = error
+                          runCatching { candidate.close() }
+                          socket = null
+                          if (attempt < 5) Thread.sleep(350)
+                        }
                       }
-                      socket.connect(InetSocketAddress(address, wifiDirectReversePort), socketConnectTimeoutMs)
-                      socket.soTimeout = socketReadTimeoutMs
-                      socket.tcpNoDelay = true
+                      val client = connected ?: throw (lastError ?: IOException("Phone transfer endpoint did not respond"))
+                      client.soTimeout = socketReadTimeoutMs
+                      client.tcpNoDelay = true
                       if (!incomingSlot.tryAcquire()) throw IOException("Another incoming transfer is already active")
-                      val acceptedSocket = socket
                       socket = null
                       thread(name = "CrossBeamTvReverseReceiver", isDaemon = true) {
-                        try { receiveFilesFromPeer(acceptedSocket) }
-                        finally { incomingSlot.release() }
+                        try { receiveFilesFromPeer(client) }
+                        finally {
+                          incomingSlot.release()
+                          wifiDirectReverseClientConnecting.set(false)
+                        }
                       }
                     } catch (error: Exception) {
                       Log.w("CrossBeamNative", "TV could not open the phone-owned Wi-Fi Direct transfer channel", error)
@@ -1385,6 +1403,7 @@ internal object CrossBeamEngine {
   }
 
   private fun startWifiDirectReverseListener(peerId: String, latch: CountDownLatch) {
+    if (wifiDirectReverseServer?.isClosed == false) return
     runCatching { wifiDirectReverseServer?.close() }
     val server = ServerSocket().apply {
       reuseAddress = true

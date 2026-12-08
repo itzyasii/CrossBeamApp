@@ -253,7 +253,7 @@ export const DevicePairingCode = ({
         S.tvLayout,
         layoutDirection(rtl),
         !onBack && S.embedded,
-        { minHeight: Math.round(height * 0.75) },
+        { minHeight: 0 },
       ]}
     >
       <View style={S.tvContent}>

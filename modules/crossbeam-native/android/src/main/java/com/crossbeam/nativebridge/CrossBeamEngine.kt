@@ -163,6 +163,10 @@ internal object CrossBeamEngine {
   @Volatile private var wifiP2pConnectionLatch: CountDownLatch? = null
   @Volatile private var wifiP2pTargetPeerId: String? = null
   @Volatile private var wifiP2pConnectionError: String? = null
+  private val wifiDirectReversePort = 53_546
+  @Volatile private var wifiDirectReverseServer: ServerSocket? = null
+  @Volatile private var wifiDirectReverseSocket: Socket? = null
+  private val wifiDirectReverseClientConnecting = AtomicBoolean(false)
   private val wifiP2pIntentFilter = IntentFilter().apply {
     addAction(WifiP2pManager.WIFI_P2P_STATE_CHANGED_ACTION)
     addAction(WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION)
@@ -1044,8 +1048,14 @@ internal object CrossBeamEngine {
               val targetId = wifiP2pTargetPeerId
               if (info.groupFormed && targetId != null) {
                 if (info.isGroupOwner) {
-                  wifiP2pConnectionError = "This device became the Wi-Fi Direct group owner. Retry from the sending device."
-                  wifiP2pConnectionLatch?.countDown()
+                  val latch = wifiP2pConnectionLatch
+                  if (latch != null) {
+                    runCatching { startWifiDirectReverseListener(targetId, latch) }
+                      .onFailure {
+                        wifiP2pConnectionError = "Could not prepare the direct receiver connection: ${it.message}"
+                        latch.countDown()
+                      }
+                  }
                 } else {
                   wifiP2pManager?.requestGroupInfo(wifiP2pChannel) { group ->
                     if (wifiP2pTargetPeerId != targetId) return@requestGroupInfo
@@ -1071,7 +1081,38 @@ internal object CrossBeamEngine {
                     wifiP2pConnectionLatch?.countDown()
                   }
                 }
-              } else if (!info.groupFormed && wifiP2pConnectionLatch == null) {
+              } else if (info.groupFormed && targetId == null && !info.isGroupOwner && isAndroidTv(context)) {
+                val groupOwnerHost = info.groupOwnerAddress?.hostAddress
+                if (!groupOwnerHost.isNullOrBlank() && wifiDirectReverseClientConnecting.compareAndSet(false, true)) {
+                  thread(name = "CrossBeamTvReverseTransfer", isDaemon = true) {
+                    var socket: Socket? = null
+                    try {
+                      val address = InetAddress.getByName(groupOwnerHost)
+                      socket = Socket()
+                      val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+                      findLanNetwork(connectivity, address)?.let { network ->
+                        runCatching { network.bindSocket(socket) }
+                          .onFailure { Log.w("CrossBeamNative", "Could not bind TV reverse socket to Wi-Fi Direct", it) }
+                      }
+                      socket.connect(InetSocketAddress(address, wifiDirectReversePort), socketConnectTimeoutMs)
+                      socket.soTimeout = socketReadTimeoutMs
+                      socket.tcpNoDelay = true
+                      if (!incomingSlot.tryAcquire()) throw IOException("Another incoming transfer is already active")
+                      val acceptedSocket = socket
+                      socket = null
+                      thread(name = "CrossBeamTvReverseReceiver", isDaemon = true) {
+                        try { receiveFilesFromPeer(acceptedSocket) }
+                        finally { incomingSlot.release() }
+                      }
+                    } catch (error: Exception) {
+                      Log.w("CrossBeamNative", "TV could not open the phone-owned Wi-Fi Direct transfer channel", error)
+                      runCatching { socket?.close() }
+                      wifiDirectReverseClientConnecting.set(false)
+                    }
+                  }
+                }
+              } else if (!info.groupFormed) {
+                wifiDirectReverseClientConnecting.set(false)
                 clearWifiDirectRoutes()
               }
               sendEvent(
@@ -1262,9 +1303,13 @@ internal object CrossBeamEngine {
       }
     )
 
+    val preferPhoneGroupOwner = peer["platform"] == "android-tv" && !isAndroidTv(context)
     val config = WifiP2pConfig().apply {
       deviceAddress = address
-      groupOwnerIntent = 0
+      // Prefer the phone as Group Owner for phone-to-TV transfers. The TV
+      // connects back to the phone's reverse socket; phone-to-phone keeps
+      // Android's balanced/default role negotiation.
+      groupOwnerIntent = if (preferPhoneGroupOwner) 15 else 0
     }
     manager.connect(channel, config, object : WifiP2pManager.ActionListener {
       override fun onSuccess() = Unit
@@ -1325,9 +1370,65 @@ internal object CrossBeamEngine {
         Log.w("CrossBeamNative", "Failed to remove Wi-Fi Direct group: $reason")
       }
     })
+    runCatching { wifiDirectReverseServer?.close() }
+    wifiDirectReverseServer = null
+    runCatching { wifiDirectReverseSocket?.close() }
+    wifiDirectReverseSocket = null
+    wifiDirectTargetPeerCleanup()
     wifiP2pTargetPeerId = null
     wifiP2pConnectionError = null
     clearWifiDirectRoutes()
+  }
+
+  private fun wifiDirectTargetPeerCleanup() {
+    wifiDirectReverseClientConnecting.set(false)
+  }
+
+  private fun startWifiDirectReverseListener(peerId: String, latch: CountDownLatch) {
+    runCatching { wifiDirectReverseServer?.close() }
+    val server = ServerSocket().apply {
+      reuseAddress = true
+      bind(InetSocketAddress(wifiDirectReversePort))
+      soTimeout = 35_000
+    }
+    wifiDirectReverseServer = server
+    thread(name = "CrossBeamPhoneReverseListener", isDaemon = true) {
+      try {
+        val socket = server.accept().apply {
+          soTimeout = socketReadTimeoutMs
+          tcpNoDelay = true
+        }
+        if (wifiP2pTargetPeerId != peerId || server !== wifiDirectReverseServer) {
+          socket.close()
+          return@thread
+        }
+        wifiDirectReverseSocket = socket
+        val peer = wifiDirectPeers[peerId]
+          ?: throw IOException("Wi-Fi Direct peer disappeared during reverse connection")
+        val endpoint = peer + mapOf(
+          "connection" to "wifi-direct-reverse",
+          "host" to (socket.inetAddress.hostAddress ?: ""),
+          "port" to wifiDirectReversePort,
+          "preconnectedSocket" to socket,
+          "availability" to "ready",
+          "isTransferReady" to true,
+          "statusMessage" to "Connected over phone-owned Wi-Fi Direct"
+        )
+        wifiDirectEndpoints[peerId] = endpoint
+        upsertPeer(endpoint - "preconnectedSocket")
+        // Keep the socket only in the internal route map; it is never emitted to JS.
+        wifiDirectEndpoints[peerId] = endpoint
+        latch.countDown()
+      } catch (error: Exception) {
+        if (wifiP2pTargetPeerId == peerId) {
+          wifiP2pConnectionError = "TV did not connect to the phone-owned Wi-Fi Direct group: ${error.message}"
+          latch.countDown()
+        }
+      } finally {
+        runCatching { server.close() }
+        if (wifiDirectReverseServer === server) wifiDirectReverseServer = null
+      }
+    }
   }
 
   private fun clearWifiDirectRoutes() {
@@ -1825,7 +1926,19 @@ internal object CrossBeamEngine {
         Log.i("CrossBeamNative", "Transfer $transferId selected route=${route["connection"]} endpoint=${route["host"]}:${route["port"]}")
         if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()
         try {
-          connectTransferSocket(context, socket, route)
+          val reverseSocket = route["preconnectedSocket"] as? Socket
+          if (reverseSocket != null) {
+            if (!activeSockets.replace(transferId, socket, reverseSocket)) {
+              reverseSocket.close()
+              throw IOException("Transfer socket was replaced before the reverse connection was ready")
+            }
+            runCatching { socket.close() }
+            socket = reverseSocket
+            socket.soTimeout = socketReadTimeoutMs
+            socket.tcpNoDelay = true
+          } else {
+            connectTransferSocket(context, socket, route)
+          }
         } catch (error: IOException) {
           if (cancelledTransfers.contains(transferId)) throw TransferCancelledException()
           if (route["connection"] != "local-network" || !hasNearbyDirectPeer(peerId)) throw error

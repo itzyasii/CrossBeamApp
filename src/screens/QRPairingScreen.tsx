@@ -297,16 +297,7 @@ export const DevicePairingCode = ({
             }
           />
         </View>
-        <View
-          style={[
-            S.tvStatusIndicator,
-            {
-              backgroundColor: qrData && !hidden && !pairingError
-                ? colors.success
-                : colors.warning,
-            },
-          ]}
-        />
+
       </View>
       <View style={S.tvMainRow}>
       <View style={S.tvContent}>

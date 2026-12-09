@@ -2,6 +2,16 @@ name: Android APK build
 
 on:
   workflow_dispatch:
+    inputs:
+      architectures:
+        description: Android CPU architectures to include
+        required: true
+        type: choice
+        default: arm64-v8a
+        options:
+          - arm64-v8a
+          - armeabi-v7a,arm64-v8a
+          - armeabi-v7a,arm64-v8a,x86,x86_64
 
 permissions:
   contents: read
@@ -12,29 +22,30 @@ concurrency:
 
 jobs:
   build:
-    name: Build versioned APK
+    name: Build release APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    env:
-      CROSSBEAM_APK_ABIS: armeabi-v7a,arm64-v8a,x86,x86_64
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout selected ref
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
 
-      - uses: actions/setup-java@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
           cache: gradle
 
-      - name: Install build dependencies
+      - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
-      - name: Generate Android project
+      - name: Generate Android native project
         run: npx expo prebuild --platform android --no-install
 
       - name: Set APK version
@@ -49,14 +60,23 @@ jobs:
           echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
           echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
           echo "Building CrossBeam $version_name (version code $version_code)"
-
+      
       - name: Build release APK
-        run: node scripts/run-gradle.js :app:assembleRelease "-PreactNativeArchitectures=$CROSSBEAM_APK_ABIS"
+        env:
+          APK_ARCHITECTURES: ${{ inputs.architectures }}
+        run: node scripts/run-gradle.js :app:assembleRelease "-PreactNativeArchitectures=$APK_ARCHITECTURES"
 
-      - name: Verify APK signature
-        run: "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify android/app/build/outputs/apk/release/app-release.apk
+      - name: Verify APK exists and signature
+        shell: bash
+        run: |
+          apk="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$apk"
+          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$apksigner"
+          "$apksigner" verify "$apk"
+          echo "APK size: $(du -h "$apk" | cut -f1)"
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: crossbeam-${{ steps.version.outputs.version_name }}-${{ steps.version.outputs.version_code }}

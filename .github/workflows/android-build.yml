@@ -12,9 +12,14 @@ on:
           - arm64-v8a
           - armeabi-v7a,arm64-v8a
           - armeabi-v7a,arm64-v8a,x86,x86_64
+      publish_release:
+        description: Publish the APK to the repository Releases page
+        required: true
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -60,7 +65,7 @@ jobs:
           echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
           echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
           echo "Building CrossBeam $version_name (version code $version_code)"
-      
+
       - name: Build release APK
         env:
           APK_ARCHITECTURES: ${{ inputs.architectures }}
@@ -79,7 +84,28 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: crossbeam-${{ steps.version.outputs.version_name }}-${{ steps.version.outputs.version_code }}
+          name: crossbeam-app-${{ steps.version.outputs.version_name }}
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish APK to GitHub Releases
+        if: ${{ inputs.publish_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          APK_PATH: android/app/build/outputs/apk/release/app-release.apk
+        shell: bash
+        run: |
+          tag="v${VERSION_NAME}"
+          asset="crossbeam-app-${VERSION_NAME}.apk"
+
+          cp "$APK_PATH" "$asset"
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$asset" --clobber
+          else
+            gh release create "$tag" "$asset" \
+              --title "CrossBeam App ${VERSION_NAME}" \
+              --notes "Android APK build ${VERSION_NAME}."
+          fi

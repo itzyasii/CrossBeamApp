@@ -470,7 +470,7 @@ const S = StyleSheet.create({
     paddingVertical: 5,
     borderWidth: 1.5,
     borderRadius: 14,
-    marginTop: 0,
+    marginTop: -8,
     marginBottom: 4,
     shadowColor: "#00C8F0",
     shadowOpacity: 0.12,
@@ -486,7 +486,7 @@ const S = StyleSheet.create({
     borderRadius: 10,
   },
   tvStatusCopy: {
-    alignItems: "flex-start",
+    alignItems: "center",
     justifyContent: "center",
     gap: 1,
   },
@@ -495,6 +495,7 @@ const S = StyleSheet.create({
     lineHeight: 12,
     fontWeight: "900",
     letterSpacing: 1.4,
+    textAlign: "center",
   },
   tvStatusLabel: {
     fontSize: TV_UI.label - 2,

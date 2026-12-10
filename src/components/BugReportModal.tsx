@@ -191,7 +191,7 @@ export function BugReportModal({
         {t("Only app version, build and platform details are prefilled. You review and send the email yourself.")}
       </Text>
       <Text style={[S.studioFootnote, { color: colors.textMuted }]}>
-        {STUDIO_NAME} · Software with purpose.
+        {STUDIO_NAME} · Independed by Nature.
       </Text>
     </AppModal>
   );

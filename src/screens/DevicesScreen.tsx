@@ -96,7 +96,7 @@ function DevicesScreenImpl({
   nearby,
   scrollToTopRequest = 0,
 }: Props) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { t, count } = useLanguage();
   const [devices, setDevices] = useState<Device[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -187,7 +187,12 @@ function DevicesScreenImpl({
             borderColor: colors.borderStrong,
           },
         ]}
-        focusedStyle={focus}
+        focusedStyle={{
+          ...focus,
+          ...(isDark && label.includes("Search nearby")
+            ? { shadowOpacity: 0, elevation: 0 }
+            : {}),
+        }}
       >
         {busy && <CrossBeamActivity size={28} />}
         <Message style={[TV.actionText, { color: colors.textPrimary }]} message={label} />

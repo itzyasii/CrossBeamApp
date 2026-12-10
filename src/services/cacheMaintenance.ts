@@ -12,15 +12,20 @@ export async function cleanExpiredClipboardCache(
 ): Promise<number> {
   const directory = FileSystem.cacheDirectory;
   if (!directory) return 0;
-  const candidates = (await FileSystem.readDirectoryAsync(directory)).filter(name => {
-    const match = OWNED_TEMP.exec(name);
-    return match && Number(match[1]) < now - RETENTION_MS;
-  });
+  const candidates = (await FileSystem.readDirectoryAsync(directory)).filter(
+    (name) => {
+      const match = OWNED_TEMP.exec(name);
+      return match && Number(match[1]) < now - RETENTION_MS;
+    },
+  );
   if (!candidates.length) return 0;
   const stored = await getReferencedTransferPaths();
   const normalize = (path: string) => {
-    try { return decodeURIComponent(path.replace(/^file:\/\//, "")); }
-    catch { return path.replace(/^file:\/\//, ""); }
+    try {
+      return decodeURIComponent(path.replace(/^file:\/\//, ""));
+    } catch {
+      return path.replace(/^file:\/\//, "");
+    }
   };
   const protectedPaths = new Set(Array.from(stored, normalize));
   let removed = 0;
@@ -29,7 +34,13 @@ export async function cleanExpiredClipboardCache(
     const key = normalize(uri);
     if (protectedPaths.has(key)) continue;
     const info = await FileSystem.getInfoAsync(uri);
-    if (!info.exists || info.isDirectory || !info.modificationTime || info.modificationTime * 1000 >= now - RETENTION_MS) continue;
+    if (
+      !info.exists ||
+      info.isDirectory ||
+      !info.modificationTime ||
+      info.modificationTime * 1000 >= now - RETENTION_MS
+    )
+      continue;
     if (Array.from(getLivePaths(), normalize).includes(key)) continue;
     await FileSystem.deleteAsync(uri, { idempotent: true });
     removed++;

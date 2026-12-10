@@ -3,7 +3,9 @@ import { Image, Text } from "react-native";
 import { act, create } from "react-test-renderer";
 import { NearbyDevicesSection } from "../DiscoverScreen";
 
-jest.mock("@/components/CrossBeamActivity", () => ({ CrossBeamActivity: "Activity" }));
+jest.mock("@/components/CrossBeamActivity", () => ({
+  CrossBeamActivity: "Activity",
+}));
 jest.mock("@/components/GlassCard", () => ({ GlassCard: "DiscoveryCard" }));
 jest.mock("@/components/FocusablePressable", () => ({
   FocusablePressable: "DiscoveryButton",
@@ -61,7 +63,11 @@ describe("Nearby devices actions", () => {
   };
 
   const labels = (buttons) =>
-    buttons.map((button) => button.findAllByType(Text)[0]?.props.children ?? button.props.accessibilityLabel);
+    buttons.map(
+      (button) =>
+        button.findAllByType(Text)[0]?.props.children ??
+        button.props.accessibilityLabel,
+    );
 
   afterEach(async () => {
     if (screen) await act(async () => screen.unmount());

@@ -25,18 +25,21 @@ CrossBeam makes local file sharing simple. Send photos, videos, audio, documents
 On compatible devices, Wi-Fi Direct creates a direct phone-to-phone or phone-to-TV link without a router, hotspot or internet connection. Keep Wi-Fi enabled on both devices; mobile data and internet access are not needed for the transfer. Transfers travel directly between devices—no CrossBeam account or cloud upload is required.
 
 **SEND AND RECEIVE**
+
 - Share files from the Android system picker or another app's share menu.
 - Find nearby devices or pair using a QR code.
 - Send files individually or in batches.
 - Receive files with clear transfer progress and receiver approval.
 
 **MADE FOR ANDROID TV**
+
 - A dedicated TV interface designed for remote control and D-pad navigation.
 - Pair with a phone using the on-screen QR code.
 - Review incoming transfers and choose whether to accept them.
 - Browse transfer history and access received files.
 
 **YOUR DEVICES, YOUR CHOICE**
+
 - Save devices for convenient future transfers.
 - Manage trusted senders and explicit auto-accept permissions where supported.
 - Review transfer history and remove remembered devices.

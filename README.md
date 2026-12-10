@@ -6,13 +6,13 @@
   <img src="assets/tv_banner_xhdpi.png" alt="CrossBeam crystalline blue branding" width="440" />
   <br /><br />
 
-  ![Platform](https://img.shields.io/badge/Android-Mobile%20%26%20TV-3DDC84)
-  ![React Native](https://img.shields.io/badge/React%20Native-0.83-61DAFB)
-  ![Expo](https://img.shields.io/badge/Expo-SDK%2055-111827)
-  ![Language](https://img.shields.io/badge/TypeScript%20%2B%20Kotlin-Native-3178C6)
-  ![Status](https://img.shields.io/badge/Status-Pre--release-167EAA)
+![Platform](https://img.shields.io/badge/Android-Mobile%20%26%20TV-3DDC84)
+![React Native](https://img.shields.io/badge/React%20Native-0.83-61DAFB)
+![Expo](https://img.shields.io/badge/Expo-SDK%2055-111827)
+![Language](https://img.shields.io/badge/TypeScript%20%2B%20Kotlin-Native-3178C6)
+![Status](https://img.shields.io/badge/Status-Pre--release-167EAA)
 
-  [Features](#features) · [Always Ready](#always-ready-for-tv) · [Security](#privacy-and-security) · [Installation](#installation) · [Development](#development)
+[Features](#features) · [Always Ready](#always-ready-for-tv) · [Security](#privacy-and-security) · [Installation](#installation) · [Development](#development)
 </div>
 
 ---
@@ -67,19 +67,19 @@ CrossBeam is actively developed for **Android mobile and Android TV / Google TV*
 
 ### Device compatibility
 
-| Capability | Android mobile | Android TV / Google TV |
-| --- | --- | --- |
-| Local discovery and file transfer | Implemented | Implemented |
-| Display receive QR | Implemented | Implemented |
-| Scan QR using camera | Implemented | Not required |
-| System share target | Implemented | Not a primary TV flow |
-| Send selected files | System picker | Available received files / supported send flows |
-| Saved devices and trusted senders | Implemented | Implemented |
-| Transfer history, retry and file opening | Implemented | Implemented |
-| Touch and gesture navigation | Implemented | Remote-first |
-| Always Ready receiver | Not offered | Opt-in |
-| Boot recovery | Not offered | Opt-in |
-| Floating approvals over other apps | Not offered | Opt-in; permission and firmware dependent |
+| Capability                               | Android mobile | Android TV / Google TV                          |
+| ---------------------------------------- | -------------- | ----------------------------------------------- |
+| Local discovery and file transfer        | Implemented    | Implemented                                     |
+| Display receive QR                       | Implemented    | Implemented                                     |
+| Scan QR using camera                     | Implemented    | Not required                                    |
+| System share target                      | Implemented    | Not a primary TV flow                           |
+| Send selected files                      | System picker  | Available received files / supported send flows |
+| Saved devices and trusted senders        | Implemented    | Implemented                                     |
+| Transfer history, retry and file opening | Implemented    | Implemented                                     |
+| Touch and gesture navigation             | Implemented    | Remote-first                                    |
+| Always Ready receiver                    | Not offered    | Opt-in                                          |
+| Boot recovery                            | Not offered    | Opt-in                                          |
+| Floating approvals over other apps       | Not offered    | Opt-in; permission and firmware dependent       |
 
 The table describes implementation scope, not a certification of every Android version, TV model or network configuration.
 
@@ -89,14 +89,14 @@ Always Ready is an optional native Android foreground receiver designed to keep 
 
 Enable it during TV onboarding or from **Settings → Always Ready**.
 
-| Option | Behavior |
-| --- | --- |
-| Always Ready | Runs a connected-device foreground service, maintains the local receiver and advertises availability. |
-| Trusted senders | Automatically accepts a previously authorized sender when its verified device identity and key fingerprint match. |
-| Start after TV reboot | Attempts to restore the enabled service after Android completes boot. Separately opt-in. |
+| Option                     | Behavior                                                                                                              |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Always Ready               | Runs a connected-device foreground service, maintains the local receiver and advertises availability.                 |
+| Trusted senders            | Automatically accepts a previously authorized sender when its verified device identity and key fingerprint match.     |
+| Start after TV reboot      | Attempts to restore the enabled service after Android completes boot. Separately opt-in.                              |
 | Floating approval requests | Shows a native, remote-operable approval panel over other TV apps when display-over-other-apps permission is granted. |
-| Transfer notifications | Native foreground-service and transfer-result notifications provide status; actual visibility depends on TV firmware. |
-| Native history | The receiver persists its own incoming transfer records into local SQLite so the UI can reload them later. |
+| Transfer notifications     | Native foreground-service and transfer-result notifications provide status; actual visibility depends on TV firmware. |
+| Native history             | The receiver persists its own incoming transfer records into local SQLite so the UI can reload them later.            |
 
 The floating panel shows sender information, file count, size, selected filenames and an approximately two-minute approval countdown. It supports **Accept** and **Decline**, defaults focus to Decline, and dismisses after a decision, cancellation, timeout or return to the foreground. Standard notifications remain a fallback. Permanent trust is authorized through the in-app approval dialog, not the floating panel.
 
@@ -156,16 +156,16 @@ Install the same compatible app version on each device for the best testing expe
 
 ### Stack
 
-| Layer | Technology |
-| --- | --- |
-| UI | React 19.2, React Native 0.83, Expo SDK 55 |
-| Language | TypeScript and Kotlin |
-| Native bridge | Custom Expo module in `modules/crossbeam-native` |
-| Animation | Reanimated, React Native Animated, Gesture Handler, SVG |
-| State and persistence | Zustand, Expo SQLite, AsyncStorage |
-| Discovery and transport | Android NSD, BLE, Wi-Fi Direct and TCP sockets |
-| Identity and integrity | Android Keystore, ECDSA P-256, SHA-256 |
-| Builds and validation | Gradle, GitHub Actions, EAS, TypeScript, ESLint, Jest |
+| Layer                   | Technology                                              |
+| ----------------------- | ------------------------------------------------------- |
+| UI                      | React 19.2, React Native 0.83, Expo SDK 55              |
+| Language                | TypeScript and Kotlin                                   |
+| Native bridge           | Custom Expo module in `modules/crossbeam-native`        |
+| Animation               | Reanimated, React Native Animated, Gesture Handler, SVG |
+| State and persistence   | Zustand, Expo SQLite, AsyncStorage                      |
+| Discovery and transport | Android NSD, BLE, Wi-Fi Direct and TCP sockets          |
+| Identity and integrity  | Android Keystore, ECDSA P-256, SHA-256                  |
+| Builds and validation   | Gradle, GitHub Actions, EAS, TypeScript, ESLint, Jest   |
 
 Use Node.js 20, JDK 17 and Android SDK tooling compatible with the checked-in Gradle configuration. Android development requires the Android SDK, platform-tools and appropriate device/emulator images.
 
@@ -244,16 +244,16 @@ For production Android App Bundle preparation, see the [Play Store release check
 
 ## Current status and roadmap
 
-| Area | Status |
-| --- | --- |
-| Android mobile and TV transfer engine | Implemented; development testing underway |
-| QR pairing and nearby discovery | Implemented; broader device and network testing pending |
-| Trusted senders and Always Ready | Implemented; background transfer development tests performed |
-| TV floating approvals and boot recovery | Implemented; device validation pending |
-| Release build and branding | Configured; full release smoke testing pending |
-| Authenticated transport encryption | Future |
-| iOS | Future platform; exploratory native code exists, not an active supported release target |
-| Google Play publication | Planned; not yet available |
+| Area                                    | Status                                                                                  |
+| --------------------------------------- | --------------------------------------------------------------------------------------- |
+| Android mobile and TV transfer engine   | Implemented; development testing underway                                               |
+| QR pairing and nearby discovery         | Implemented; broader device and network testing pending                                 |
+| Trusted senders and Always Ready        | Implemented; background transfer development tests performed                            |
+| TV floating approvals and boot recovery | Implemented; device validation pending                                                  |
+| Release build and branding              | Configured; full release smoke testing pending                                          |
+| Authenticated transport encryption      | Future                                                                                  |
+| iOS                                     | Future platform; exploratory native code exists, not an active supported release target |
+| Google Play publication                 | Planned; not yet available                                                              |
 
 Remaining work includes testing physical TVs, Wi-Fi Direct compatibility, interruption/recovery, permission denial, low storage, low-memory devices, long-running receivers, overlay availability, accessibility, release-only behavior and store requirements. See the [test matrix](docs/TEST_MATRIX.md) and [emulator LAN testing guide](docs/GOOGLE_TV_EMULATOR_LAN_TEST.md).
 

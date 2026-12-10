@@ -56,7 +56,11 @@ test("sound and global haptic preferences are saved independently", async () => 
 test("migrates a legacy disabled vibration setting unless a global preference exists", async () => {
   const key = APP_CONFIG.storage.settingsStorageKey;
   await AsyncStorage.setItem(key, JSON.stringify({ menuVibration: false }));
-  await expect(StorageService.getSettings()).resolves.toMatchObject({ hapticsEnabled: false });
+  await expect(StorageService.getSettings()).resolves.toMatchObject({
+    hapticsEnabled: false,
+  });
   await StorageService.updateSetting("hapticsEnabled", true);
-  await expect(StorageService.getSettings()).resolves.toMatchObject({ hapticsEnabled: true });
+  await expect(StorageService.getSettings()).resolves.toMatchObject({
+    hapticsEnabled: true,
+  });
 });

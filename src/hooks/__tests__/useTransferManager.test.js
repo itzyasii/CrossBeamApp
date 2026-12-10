@@ -1,7 +1,11 @@
 import React from "react";
 import { act, create } from "react-test-renderer";
 import { nativeCrossBeam } from "@/native/crossbeamNative";
-import { getActiveTransferHistory, getTransferHistoryPage, saveTransferHistoryBatch } from "@/store/database";
+import {
+  getActiveTransferHistory,
+  getTransferHistoryPage,
+  saveTransferHistoryBatch,
+} from "@/store/database";
 import { useTransferManager } from "../useTransferManager";
 
 jest.mock("expo-document-picker", () => ({}));
@@ -128,46 +132,80 @@ test("does not overwrite a transfer receipt already persisted by native code", a
       nativePersisted: true,
     });
   });
-  expect(manager.transfers.find((job) => job.id === "native-receipt").status).toBe("completed");
-  expect(saveTransferHistoryBatch.mock.calls.flatMap(([rows]) => rows).some(job => job.id === "native-receipt" || job.id === "background-receipt")).toBe(false);
+  expect(
+    manager.transfers.find((job) => job.id === "native-receipt").status,
+  ).toBe("completed");
+  expect(
+    saveTransferHistoryBatch.mock.calls
+      .flatMap(([rows]) => rows)
+      .some(
+        (job) => job.id === "native-receipt" || job.id === "background-receipt",
+      ),
+  ).toBe(false);
 });
 
 test("restores an active native receipt without marking it interrupted", async () => {
-  getActiveTransferHistory.mockResolvedValueOnce([{
-    id: "background-receipt",
-    fileNames: ["sample.txt"],
-    startedAt: 1,
-    updatedAt: 2,
-    status: "in-progress",
-    fromDeviceName: "Phone",
-    toDeviceName: "This Device",
-  }]);
-  nativeCrossBeam.getNativeActiveReceiptIds.mockResolvedValueOnce(["background-receipt"]);
+  getActiveTransferHistory.mockResolvedValueOnce([
+    {
+      id: "background-receipt",
+      fileNames: ["sample.txt"],
+      startedAt: 1,
+      updatedAt: 2,
+      status: "in-progress",
+      fromDeviceName: "Phone",
+      toDeviceName: "This Device",
+    },
+  ]);
+  nativeCrossBeam.getNativeActiveReceiptIds.mockResolvedValueOnce([
+    "background-receipt",
+  ]);
   await renderManager(undefined, true);
-  expect(manager.transfers.find((job) => job.id === "background-receipt").status).toBe("in-progress");
-  expect(saveTransferHistoryBatch.mock.calls.flatMap(([rows]) => rows).some(job => job.id === "background-receipt")).toBe(false);
+  expect(
+    manager.transfers.find((job) => job.id === "background-receipt").status,
+  ).toBe("in-progress");
+  expect(
+    saveTransferHistoryBatch.mock.calls
+      .flatMap(([rows]) => rows)
+      .some((job) => job.id === "background-receipt"),
+  ).toBe(false);
 });
 
-
 test("loads the next database page only once and preserves live transfer records", async () => {
-  const first = { id: "first", fileNames: ["first.txt"], startedAt: 10, updatedAt: 10, status: "completed" };
+  const first = {
+    id: "first",
+    fileNames: ["first.txt"],
+    startedAt: 10,
+    updatedAt: 10,
+    status: "completed",
+  };
   const next = { startedAt: 10, id: "first" };
-  getTransferHistoryPage.mockResolvedValueOnce({ rows: [first], next })
-    .mockResolvedValueOnce({ rows: [first, { ...first, id: "older", startedAt: 1 }], next: null });
+  getTransferHistoryPage
+    .mockResolvedValueOnce({ rows: [first], next })
+    .mockResolvedValueOnce({
+      rows: [first, { ...first, id: "older", startedAt: 1 }],
+      next: null,
+    });
   await renderManager(undefined, true);
   expect(manager.hasMoreHistory).toBe(true);
   const load = manager.loadMoreHistory;
-  await act(async () => { await Promise.all([load(), load()]); });
+  await act(async () => {
+    await Promise.all([load(), load()]);
+  });
   expect(getTransferHistoryPage).toHaveBeenCalledTimes(2);
   expect(getTransferHistoryPage).toHaveBeenLastCalledWith(next);
-  expect(manager.transfers.map(job => job.id)).toEqual(["first", "older"]);
+  expect(manager.transfers.map((job) => job.id)).toEqual(["first", "older"]);
   expect(manager.hasMoreHistory).toBe(false);
 });
 
 test("transfer handlers remain stable across selected-file updates", async () => {
   await renderManager();
-  const { cancelTransfer, retryTransfer, clearHistory, addSelectedFiles } = manager;
-  await act(async () => addSelectedFiles([{ id: "file", name: "file.txt", sizeBytes: 1, uri: "file:///file.txt" }]));
+  const { cancelTransfer, retryTransfer, clearHistory, addSelectedFiles } =
+    manager;
+  await act(async () =>
+    addSelectedFiles([
+      { id: "file", name: "file.txt", sizeBytes: 1, uri: "file:///file.txt" },
+    ]),
+  );
   expect(manager.cancelTransfer).toBe(cancelTransfer);
   expect(manager.retryTransfer).toBe(retryTransfer);
   expect(manager.clearHistory).toBe(clearHistory);

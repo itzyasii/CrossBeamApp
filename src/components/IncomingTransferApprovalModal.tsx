@@ -46,8 +46,15 @@ export function IncomingTransferApprovalModal({
   const { t, count, rtl } = useLanguage();
   const { reduceMotion } = useMotion();
   const physicalAlign = rtl !== I18nManager.isRTL ? "right" : "left";
-  const nameAlign = { direction: "ltr" as const, textAlign: physicalAlign as "right" | "left", writingDirection: "auto" as const };
-  const copyAlign = { ...nameAlign, writingDirection: rtl ? "rtl" as const : "ltr" as const };
+  const nameAlign = {
+    direction: "ltr" as const,
+    textAlign: physicalAlign as "right" | "left",
+    writingDirection: "auto" as const,
+  };
+  const copyAlign = {
+    ...nameAlign,
+    writingDirection: rtl ? ("rtl" as const) : ("ltr" as const),
+  };
 
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -107,8 +114,14 @@ export function IncomingTransferApprovalModal({
               <CrossBeamActivity size={28} repeat={false} />
             </View>
             <View style={S.headerCopy}>
-              <Message style={[S.title, { color: colors.textPrimary }]} message="Files for you" />
-              <Message style={[S.subtitle, { color: colors.textSecondary }]} message="Check the sender before accepting" />
+              <Message
+                style={[S.title, { color: colors.textPrimary }]}
+                message="Files for you"
+              />
+              <Message
+                style={[S.subtitle, { color: colors.textSecondary }]}
+                message="Check the sender before accepting"
+              />
             </View>
             <FocusablePressable
               accessibilityLabel={t("Decline transfer")}
@@ -146,8 +159,16 @@ export function IncomingTransferApprovalModal({
               >
                 {approval.fromDevice.name}
               </Text>
-              <Text style={[S.senderMeta, copyAlign, { color: colors.textSecondary }]}>
-                {rtl ? `\u2068${fileLabel}\u2069 · \u2068${formatBytes(approval.sizeBytes)}\u2069` : `${fileLabel} · ${formatBytes(approval.sizeBytes)}`}
+              <Text
+                style={[
+                  S.senderMeta,
+                  copyAlign,
+                  { color: colors.textSecondary },
+                ]}
+              >
+                {rtl
+                  ? `\u2068${fileLabel}\u2069 · \u2068${formatBytes(approval.sizeBytes)}\u2069`
+                  : `${fileLabel} · ${formatBytes(approval.sizeBytes)}`}
               </Text>
             </View>
           </View>
@@ -167,7 +188,10 @@ export function IncomingTransferApprovalModal({
           )}
 
           {approval.storageOk === true && (
-            <Message style={[S.warningText, { color: colors.success }]} message="Enough space available" />
+            <Message
+              style={[S.warningText, { color: colors.success }]}
+              message="Enough space available"
+            />
           )}
           {approval.storageOk === false && (
             <View
@@ -179,7 +203,10 @@ export function IncomingTransferApprovalModal({
                 },
               ]}
             >
-              <Message style={[S.warningText, { color: colors.warning }]} message="You may not have enough space for these files." />
+              <Message
+                style={[S.warningText, { color: colors.warning }]}
+                message="You may not have enough space for these files."
+              />
             </View>
           )}
 
@@ -230,7 +257,8 @@ export function IncomingTransferApprovalModal({
                       textAlign: "center",
                     },
                   ]}
-                 message="Accept & always allow" />
+                  message="Accept & always allow"
+                />
               </FocusablePressable>
             )}
 
@@ -247,7 +275,10 @@ export function IncomingTransferApprovalModal({
               ]}
             >
               <XCircle size={16} color={colors.error} strokeWidth={2.4} />
-              <Message style={[S.secondaryBtnText, { color: colors.error }]} message="Decline" />
+              <Message
+                style={[S.secondaryBtnText, { color: colors.error }]}
+                message="Decline"
+              />
             </FocusablePressable>
           </View>
         </MotionView>
@@ -277,7 +308,12 @@ const S = StyleSheet.create({
   },
   tvModal: { maxWidth: 740, padding: 24, gap: 16 },
   tvActions: { flexDirection: "row", flexWrap: "wrap" },
-  tvButton: { flex: 1, minWidth: 140, minHeight: tvSize(48, 54), paddingHorizontal: 8 },
+  tvButton: {
+    flex: 1,
+    minWidth: 140,
+    minHeight: tvSize(48, 54),
+    paddingHorizontal: 8,
+  },
   header: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -315,8 +351,17 @@ const S = StyleSheet.create({
     justifyContent: "center",
   },
   senderCopy: { flex: 1, minWidth: 0 },
-  senderName: { alignSelf: "stretch", fontSize: tvSize(FONT_SIZE.base, 20), fontWeight: "800" },
-  senderMeta: { alignSelf: "stretch", lineHeight: tvSize(24, 29), fontSize: tvSize(FONT_SIZE.sm, 18), marginTop: 3 },
+  senderName: {
+    alignSelf: "stretch",
+    fontSize: tvSize(FONT_SIZE.base, 20),
+    fontWeight: "800",
+  },
+  senderMeta: {
+    alignSelf: "stretch",
+    lineHeight: tvSize(24, 29),
+    fontSize: tvSize(FONT_SIZE.sm, 18),
+    marginTop: 3,
+  },
   fileList: { maxHeight: tvSize(96, 72) },
   fileItem: { fontSize: tvSize(FONT_SIZE.sm, 18), lineHeight: tvSize(20, 26) },
   warningBox: {
@@ -324,7 +369,12 @@ const S = StyleSheet.create({
     borderRadius: RADIUS.sm,
     padding: SPACING.sm,
   },
-  warningText: { alignSelf: "stretch", lineHeight: tvSize(24, 29), fontSize: tvSize(FONT_SIZE.sm, 18), fontWeight: "700" },
+  warningText: {
+    alignSelf: "stretch",
+    lineHeight: tvSize(24, 29),
+    fontSize: tvSize(FONT_SIZE.sm, 18),
+    fontWeight: "700",
+  },
   actions: { gap: SPACING.sm },
   primaryBtn: {
     minHeight: tvSize(48, 54),
@@ -357,5 +407,11 @@ const S = StyleSheet.create({
     justifyContent: "center",
     gap: SPACING.xs,
   },
-  secondaryBtnText: { textAlign: "center", flexShrink: 1, lineHeight: tvSize(24, 30), fontSize: tvSize(FONT_SIZE.sm, 18), fontWeight: "800" },
+  secondaryBtnText: {
+    textAlign: "center",
+    flexShrink: 1,
+    lineHeight: tvSize(24, 30),
+    fontSize: tvSize(FONT_SIZE.sm, 18),
+    fontWeight: "800",
+  },
 });

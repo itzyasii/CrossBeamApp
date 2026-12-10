@@ -21,8 +21,12 @@ jest.mock("@/hooks/useTheme", () => ({
     isDark: true,
   }),
 }));
-jest.mock("@/components/PairingFrame", () => ({ PairingFrame: "PairingFrame" }));
-jest.mock("@/components/CrossBeamActivity", () => ({ CrossBeamActivity: "Activity" }));
+jest.mock("@/components/PairingFrame", () => ({
+  PairingFrame: "PairingFrame",
+}));
+jest.mock("@/components/CrossBeamActivity", () => ({
+  CrossBeamActivity: "Activity",
+}));
 jest.mock("@/components/CrossBeamLogo", () => ({ CrossBeamLogo: "Logo" }));
 jest.mock("@/components/MotionView", () => ({ MotionView: "MotionView" }));
 jest.mock("expo-camera", () => ({
@@ -126,7 +130,9 @@ describe("mobile scanner lifecycle", () => {
     const frame = screen.root.findByType("PairingFrame");
     expect(frame.props.scanner).toBe(true);
     expect(frame.props.scanning).toBe(true);
-    await act(async () => screen.root.findByType(CameraView).props.onBarcodeScanned({ data }));
+    await act(async () =>
+      screen.root.findByType(CameraView).props.onBarcodeScanned({ data }),
+    );
     expect(screen.root.findAllByType("PairingFrame")).toHaveLength(0);
   });
 

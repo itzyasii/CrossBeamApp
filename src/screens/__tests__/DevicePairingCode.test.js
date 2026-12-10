@@ -66,7 +66,10 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  if (screen) await act(async () => { screen.unmount(); });
+  if (screen)
+    await act(async () => {
+      screen.unmount();
+    });
   screen = undefined;
   jest.restoreAllMocks();
   jest.resetAllMocks();
@@ -80,15 +83,19 @@ test("uses the advertised lifetime and swaps in a new code before expiration", a
   // Observe the actual renewal delay without replacing React Native's clock.
   // Defer only the expected renewal timer so it cannot race the assertions.
   const realSetTimeout = global.setTimeout;
-  const timer = jest.spyOn(global, "setTimeout").mockImplementation((callback, delay, ...args) =>
-    realSetTimeout(callback, delay === 2_000 ? 600_000 : delay, ...args),
-  );
+  const timer = jest
+    .spyOn(global, "setTimeout")
+    .mockImplementation((callback, delay, ...args) =>
+      realSetTimeout(callback, delay === 2_000 ? 600_000 : delay, ...args),
+    );
   await act(async () => {
     screen = create(<DevicePairingCode mobile />);
   });
   expect(screen.root.findByType("QrCode").props.value).toContain(token("a"));
   expect(nativeCrossBeam.getPairingPayload).toHaveBeenCalledTimes(1);
-  const renewalIndex = timer.mock.calls.findIndex(([, delay]) => delay === 2_000);
+  const renewalIndex = timer.mock.calls.findIndex(
+    ([, delay]) => delay === 2_000,
+  );
   expect(renewalIndex).toBeGreaterThanOrEqual(0);
   const [renew] = timer.mock.calls[renewalIndex];
   clearTimeout(timer.mock.results[renewalIndex].value);
@@ -103,10 +110,14 @@ test("uses the advertised lifetime and swaps in a new code before expiration", a
 
 test("reserves the quiet zone inside the frame and removes the actual code when hidden", async () => {
   nativeCrossBeam.getPairingPayload.mockResolvedValue(payload("a", 600_000));
-  await act(async () => { screen = create(<DevicePairingCode mobile />); });
+  await act(async () => {
+    screen = create(<DevicePairingCode mobile />);
+  });
   const qr = screen.root.findByType("QrCode").props;
   expect(qr.quietZone).toBeGreaterThan(0);
-  expect(qr.size + qr.quietZone * 2).toBe(screen.root.findByType("PairingFrame").props.size - 20);
+  expect(qr.size + qr.quietZone * 2).toBe(
+    screen.root.findByType("PairingFrame").props.size - 20,
+  );
   expect(qr.color).toBe("#071524");
   expect(qr.backgroundColor).toBe("#FFFFFF");
   expect(qr.ecl).toBe("H");

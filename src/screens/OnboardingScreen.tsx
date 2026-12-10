@@ -1,4 +1,9 @@
-import { layoutDirection, LTR_LAYOUT, physicalPage, logicalPage } from "@/i18n/rtl";
+import {
+  layoutDirection,
+  LTR_LAYOUT,
+  physicalPage,
+  logicalPage,
+} from "@/i18n/rtl";
 import { useLanguage } from "@/i18n/useLanguage";
 import { Message } from "@/i18n/Message";
 import React, { useEffect, useRef, useState } from "react";
@@ -187,7 +192,9 @@ export const OnboardingScreen = () => {
           console.warn("[Onboarding] Always Ready could not start:", error);
           Alert.alert(
             t("Always Ready unavailable"),
-            t("You can still use CrossBeam. Try enabling Always Ready again in Settings."),
+            t(
+              "You can still use CrossBeam. Try enabling Always Ready again in Settings.",
+            ),
           );
         }
       }
@@ -218,7 +225,8 @@ export const OnboardingScreen = () => {
   useEffect(() => {
     if (Platform.isTV) return;
     pendingStep.current = null;
-    pagerOffset.current = physicalPage(stepRef.current, steps.length + 1, rtl) * width;
+    pagerOffset.current =
+      physicalPage(stepRef.current, steps.length + 1, rtl) * width;
     pager.current?.scrollTo({ x: pagerOffset.current, animated: false });
   }, [width, rtl, steps.length]);
 
@@ -239,7 +247,10 @@ export const OnboardingScreen = () => {
     }
     pendingStep.current = reduceMotion ? null : next;
     commitStep(next);
-    pager.current?.scrollTo({ x: width * physicalPage(next, steps.length + 1, rtl), animated: !reduceMotion });
+    pager.current?.scrollTo({
+      x: width * physicalPage(next, steps.length + 1, rtl),
+      animated: !reduceMotion,
+    });
   };
 
   const settlePager = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -308,13 +319,18 @@ export const OnboardingScreen = () => {
                 mode={index === 0 ? "sending" : "waiting"}
               />
             ))}
-          <Message style={[S.eyebrow, { color: colors.accentLight }]} message={profileStep
-              ? "OPTIONAL SETUP"
-              : index === 0
-                ? "WELCOME TO CROSSBEAM"
-                : Platform.isTV && index === 2
-                  ? "ALWAYS READY"
-                  : "QUICK GUIDE"} />
+          <Message
+            style={[S.eyebrow, { color: colors.accentLight }]}
+            message={
+              profileStep
+                ? "OPTIONAL SETUP"
+                : index === 0
+                  ? "WELCOME TO CROSSBEAM"
+                  : Platform.isTV && index === 2
+                    ? "ALWAYS READY"
+                    : "QUICK GUIDE"
+            }
+          />
           <Message
             accessibilityRole="header"
             style={[
@@ -324,11 +340,14 @@ export const OnboardingScreen = () => {
               compact && S.compactTitle,
               welcome && S.welcomeTitle,
             ]}
-           message={profileStep
-              ? compact
-                ? "Your device."
-                : "Make this device yours."
-              : page.title} />
+            message={
+              profileStep
+                ? compact
+                  ? "Your device."
+                  : "Make this device yours."
+                : page.title
+            }
+          />
           <Message
             style={[
               S.subtitle,
@@ -336,11 +355,14 @@ export const OnboardingScreen = () => {
               (wide || compact) && { textAlign: rtl ? "right" : "left" },
               compact && S.compactSubtitle,
             ]}
-           message={profileStep
-              ? Platform.isTV
-                ? "Give your TV a recognizable name, or use its default name. Change it anytime in Settings."
-                : "Add a name or photo, or skip for now."
-              : page.subtitle} />
+            message={
+              profileStep
+                ? Platform.isTV
+                  ? "Give your TV a recognizable name, or use its default name. Change it anytime in Settings."
+                  : "Add a name or photo, or skip for now."
+                : page.subtitle
+            }
+          />
         </View>
         {profileStep ? (
           compact ? (
@@ -398,10 +420,14 @@ export const OnboardingScreen = () => {
                   <Icon size={23} color={colors.accentLight} />
                 </View>
                 <View style={S.featureCopy}>
-                  <Message style={[S.featureTitle, { color: colors.textPrimary }]} message={title} />
+                  <Message
+                    style={[S.featureTitle, { color: colors.textPrimary }]}
+                    message={title}
+                  />
                   <Message
                     style={[S.featureDetail, { color: colors.textSecondary }]}
-                   message={detail} />
+                    message={detail}
+                  />
                 </View>
               </View>
             ))}
@@ -412,7 +438,13 @@ export const OnboardingScreen = () => {
   };
 
   return (
-    <SafeAreaView style={[S.safeArea, layoutDirection(rtl), { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      style={[
+        S.safeArea,
+        layoutDirection(rtl),
+        { backgroundColor: colors.background },
+      ]}
+    >
       <StatusBar style={isDark ? "light" : "dark"} />
       <LinearGradient
         pointerEvents="none"
@@ -427,7 +459,10 @@ export const OnboardingScreen = () => {
           onPress={() => void finish(true)}
           style={S.skipButton}
         >
-          <Message style={[S.skipText, { color: colors.accentLight }]} message="Skip" />
+          <Message
+            style={[S.skipText, { color: colors.accentLight }]}
+            message="Skip"
+          />
         </FocusablePressable>
       </View>
       {Platform.isTV ? (
@@ -457,7 +492,10 @@ export const OnboardingScreen = () => {
             const target = pendingStep.current;
             if (
               target !== null &&
-              Math.abs(pagerOffset.current - physicalPage(target, steps.length + 1, rtl) * width) < 1
+              Math.abs(
+                pagerOffset.current -
+                  physicalPage(target, steps.length + 1, rtl) * width,
+              ) < 1
             )
               pendingStep.current = null;
           }}
@@ -469,38 +507,48 @@ export const OnboardingScreen = () => {
             const offset = event.nativeEvent.contentOffset.x;
             const projected = event.nativeEvent.targetContentOffset?.x;
             if (typeof projected === "number") {
-              commitStep(logicalPage(Math.round(projected / width), steps.length + 1, rtl));
+              commitStep(
+                logicalPage(
+                  Math.round(projected / width),
+                  steps.length + 1,
+                  rtl,
+                ),
+              );
             } else if (
               Math.abs(offset - Math.round(offset / width) * width) < 1
             ) {
-              commitStep(logicalPage(Math.round(offset / width), steps.length + 1, rtl));
+              commitStep(
+                logicalPage(Math.round(offset / width), steps.length + 1, rtl),
+              );
             }
           }}
           onMomentumScrollEnd={settlePager}
         >
           {Array.from({ length: steps.length + 1 }, (_, physical) => {
             const index = logicalPage(physical, steps.length + 1, rtl);
-            return (<View
-              key={index}
-              style={[{ width, flex: 1 }, layoutDirection(rtl)]}
-              accessibilityElementsHidden={index !== step}
-              importantForAccessibility={
-                index === step ? "auto" : "no-hide-descendants"
-              }
-            >
-              <ScrollView
-                nestedScrollEnabled
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={[
-                  S.content,
-                  wide && S.wideContent,
-                  compact && S.compactContent,
-                ]}
+            return (
+              <View
+                key={index}
+                style={[{ width, flex: 1 }, layoutDirection(rtl)]}
+                accessibilityElementsHidden={index !== step}
+                importantForAccessibility={
+                  index === step ? "auto" : "no-hide-descendants"
+                }
               >
-                {renderPage(index)}
-              </ScrollView>
-            </View>);
+                <ScrollView
+                  nestedScrollEnabled
+                  keyboardShouldPersistTaps="handled"
+                  showsVerticalScrollIndicator={false}
+                  contentContainerStyle={[
+                    S.content,
+                    wide && S.wideContent,
+                    compact && S.compactContent,
+                  ]}
+                >
+                  {renderPage(index)}
+                </ScrollView>
+              </View>
+            );
           })}
         </ScrollView>
       )}
@@ -515,7 +563,10 @@ export const OnboardingScreen = () => {
       >
         <View
           style={S.dots}
-          accessibilityLabel={t("Step {current} of {total}", { current: step + 1, total: steps.length + 1 })}
+          accessibilityLabel={t("Step {current} of {total}", {
+            current: step + 1,
+            total: steps.length + 1,
+          })}
         >
           {Array.from({ length: steps.length + 1 }, (_, index) => (
             <View
@@ -539,7 +590,11 @@ export const OnboardingScreen = () => {
               onPress={() => navigate(step - 1)}
               style={[S.back, { backgroundColor: colors.surfaceHover }]}
             >
-              {rtl ? <ArrowRight size={22} color={colors.textPrimary} /> : <ArrowLeft size={22} color={colors.textPrimary} />}
+              {rtl ? (
+                <ArrowRight size={22} color={colors.textPrimary} />
+              ) : (
+                <ArrowLeft size={22} color={colors.textPrimary} />
+              )}
             </FocusablePressable>
           )}
           <FocusablePressable
@@ -556,15 +611,22 @@ export const OnboardingScreen = () => {
             style={[S.primary, { backgroundColor: colors.accent }]}
           >
             <Text style={S.primaryText}>
-              {t(saving
-                ? "Opening…"
-                : profileStep
-                  ? "Get started"
-                  : readyStep
-                    ? "Enable Always Ready"
-                    : "Next")}
+              {t(
+                saving
+                  ? "Opening…"
+                  : profileStep
+                    ? "Get started"
+                    : readyStep
+                      ? "Enable Always Ready"
+                      : "Next",
+              )}
             </Text>
-            {!saving && (rtl ? <ArrowLeft size={20} color="#FFFFFF" /> : <ArrowRight size={20} color="#FFFFFF" />)}
+            {!saving &&
+              (rtl ? (
+                <ArrowLeft size={20} color="#FFFFFF" />
+              ) : (
+                <ArrowRight size={20} color="#FFFFFF" />
+              ))}
           </FocusablePressable>
         </View>
         {readyStep && (
@@ -664,7 +726,10 @@ const S = StyleSheet.create({
   },
   featureCopy: { flex: 1, gap: 4 },
   featureTitle: { fontSize: tvSize(FONT_SIZE.base, 20), fontWeight: "800" },
-  featureDetail: { fontSize: tvSize(FONT_SIZE.sm, 18), lineHeight: tvSize(19, 26) },
+  featureDetail: {
+    fontSize: tvSize(FONT_SIZE.sm, 18),
+    lineHeight: tvSize(19, 26),
+  },
   footer: { paddingHorizontal: 24, paddingVertical: 12, gap: 12 },
   tvFooter: { paddingBottom: 32, paddingTop: 12, gap: 14 },
   compactContent: {
@@ -689,7 +754,10 @@ const S = StyleSheet.create({
   compactPage: { gap: 20 },
   compactIntro: { alignItems: "flex-start", gap: 6 },
   compactTitle: { fontSize: 28, letterSpacing: -0.5 },
-  compactSubtitle: { fontSize: tvSize(FONT_SIZE.sm, 18), lineHeight: tvSize(20, 26) },
+  compactSubtitle: {
+    fontSize: tvSize(FONT_SIZE.sm, 18),
+    lineHeight: tvSize(20, 26),
+  },
   compactFeature: { borderWidth: 0, paddingHorizontal: 0, paddingVertical: 8 },
   compactFeatureIcon: { width: 38, height: 38, borderRadius: 12 },
   mobileFooter: { paddingBottom: 40, paddingTop: 8, gap: 12 },

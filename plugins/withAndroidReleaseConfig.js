@@ -133,7 +133,15 @@ const withAndroidReleaseConfig = (config) => {
     );
     stylesConfig.modResults = AndroidConfig.Styles.assignStylesValue(
       stylesConfig.modResults,
-      { add: true, name: "windowSplashScreenAnimatedIcon", value: "@mipmap/ic_launcher", parent: { name: "Theme.App.SplashScreen", parent: "Theme.SplashScreen" } },
+      {
+        add: true,
+        name: "windowSplashScreenAnimatedIcon",
+        value: "@mipmap/ic_launcher",
+        parent: {
+          name: "Theme.App.SplashScreen",
+          parent: "Theme.SplashScreen",
+        },
+      },
     );
     return stylesConfig;
   });

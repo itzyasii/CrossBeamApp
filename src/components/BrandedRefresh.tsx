@@ -6,7 +6,16 @@ import React, {
   useState,
 } from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming, cancelAnimation, interpolate, Extrapolation } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  cancelAnimation,
+  interpolate,
+  Extrapolation,
+} from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { useMotion } from "@/theme/motion";
 import type { SharedValue } from "react-native-reanimated";
@@ -43,9 +52,23 @@ export function useBrandedRefresh(onRefresh: () => void | Promise<void>) {
   const hide = useCallback(() => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
     shown.current = false;
-    pullAmount.value = reduceMotion ? 0 : withSpring(0, { damping: 18, stiffness: 190, mass: 0.75, overshootClamping: true });
-    reveal.value = reduceMotion ? 0 : withTiming(0, { duration: 230, easing: Easing.inOut(Easing.cubic) });
-    closeTimer.current = setTimeout(() => { if (mounted.current) setVisible(false); }, reduceMotion ? 0 : 260);
+    pullAmount.value = reduceMotion
+      ? 0
+      : withSpring(0, {
+          damping: 18,
+          stiffness: 190,
+          mass: 0.75,
+          overshootClamping: true,
+        });
+    reveal.value = reduceMotion
+      ? 0
+      : withTiming(0, { duration: 230, easing: Easing.inOut(Easing.cubic) });
+    closeTimer.current = setTimeout(
+      () => {
+        if (mounted.current) setVisible(false);
+      },
+      reduceMotion ? 0 : 260,
+    );
   }, [pullAmount, reduceMotion, reveal]);
   const atTop = useRef(true);
   const eligible = useRef(false);
@@ -70,7 +93,14 @@ export function useBrandedRefresh(onRefresh: () => void | Promise<void>) {
     running.current = true;
     show();
     setReady(true);
-    pullAmount.value = reduceMotion ? 0 : withSpring(0, { damping: 15, stiffness: 180, mass: 0.8, overshootClamping: true });
+    pullAmount.value = reduceMotion
+      ? 0
+      : withSpring(0, {
+          damping: 15,
+          stiffness: 180,
+          mass: 0.8,
+          overshootClamping: true,
+        });
     setRefreshing(true);
     const minimum = new Promise<void>((resolve) => setTimeout(resolve, 900));
     try {
@@ -107,7 +137,10 @@ export function useBrandedRefresh(onRefresh: () => void | Promise<void>) {
       .onUpdate((event) => {
         if (!eligible.current || running.current) return;
         const next = Math.max(0, event.translationY);
-        const resisted = next <= PULL_THRESHOLD ? next : PULL_THRESHOLD + (next - PULL_THRESHOLD) * 0.35;
+        const resisted =
+          next <= PULL_THRESHOLD
+            ? next
+            : PULL_THRESHOLD + (next - PULL_THRESHOLD) * 0.35;
         pullAmount.value = Math.min(resisted, PULL_THRESHOLD * 1.5);
         if (next > PULL_START) show();
         const nextReady = next >= PULL_THRESHOLD;
@@ -149,7 +182,12 @@ export function useBrandedRefresh(onRefresh: () => void | Promise<void>) {
         },
     indicator:
       !Platform.isTV && visible ? (
-        <BrandedRefreshIndicator refreshing={refreshing} ready={ready} pullAmount={pullAmount} reveal={reveal} />
+        <BrandedRefreshIndicator
+          refreshing={refreshing}
+          ready={ready}
+          pullAmount={pullAmount}
+          reveal={reveal}
+        />
       ) : null,
   };
 }
@@ -169,7 +207,10 @@ export function BrandedRefreshGesture({
 }
 
 function BrandedRefreshIndicator({
-  refreshing, ready, pullAmount, reveal,
+  refreshing,
+  ready,
+  pullAmount,
+  reveal,
 }: {
   refreshing: boolean;
   ready: boolean;
@@ -180,55 +221,128 @@ function BrandedRefreshIndicator({
   const { reduceMotion } = useMotion();
   const loading = useSharedValue(refreshing ? 1 : 0);
   useEffect(() => {
-    loading.value = reduceMotion ? Number(refreshing) : withTiming(Number(refreshing), { duration: 200 });
+    loading.value = reduceMotion
+      ? Number(refreshing)
+      : withTiming(Number(refreshing), { duration: 200 });
   }, [refreshing, reduceMotion, loading]);
   const motion = useAnimatedStyle(() => {
     const p = Math.min(pullAmount.value / PULL_THRESHOLD, 1.5);
     return {
       opacity: reveal.value,
       transform: [
-        { translateY: reduceMotion ? 0 : interpolate(p, [0, 1, 1.5], [0, 26, 33], Extrapolation.CLAMP) },
-        { scale: reduceMotion ? 1 : interpolate(reveal.value, [0, 1], [0.78, 1]) },
-        { scaleX: reduceMotion ? 1 : interpolate(p, [0, 1, 1.5], [1, 0.96, 0.93]) },
-        { scaleY: reduceMotion ? 1 : interpolate(p, [0, 1, 1.5], [1, 1.10, 1.17]) },
+        {
+          translateY: reduceMotion
+            ? 0
+            : interpolate(p, [0, 1, 1.5], [0, 26, 33], Extrapolation.CLAMP),
+        },
+        {
+          scale: reduceMotion
+            ? 1
+            : interpolate(reveal.value, [0, 1], [0.78, 1]),
+        },
+        {
+          scaleX: reduceMotion
+            ? 1
+            : interpolate(p, [0, 1, 1.5], [1, 0.96, 0.93]),
+        },
+        {
+          scaleY: reduceMotion
+            ? 1
+            : interpolate(p, [0, 1, 1.5], [1, 1.1, 1.17]),
+        },
       ],
     };
   });
   const neck = useAnimatedStyle(() => ({
-    opacity: reduceMotion ? 0 : reveal.value * (1 - loading.value) * interpolate(pullAmount.value, [0, 24, 96], [0, 0.5, 1], Extrapolation.CLAMP),
-    transform: [{ scaleY: Math.max(0.02, Math.min(pullAmount.value / PULL_THRESHOLD, 1.4)) }],
+    opacity: reduceMotion
+      ? 0
+      : reveal.value *
+        (1 - loading.value) *
+        interpolate(
+          pullAmount.value,
+          [0, 24, 96],
+          [0, 0.5, 1],
+          Extrapolation.CLAMP,
+        ),
+    transform: [
+      {
+        scaleY: Math.max(
+          0.02,
+          Math.min(pullAmount.value / PULL_THRESHOLD, 1.4),
+        ),
+      },
+    ],
   }));
   const fill = useAnimatedStyle(() => ({
-    width: `${Math.min(100, pullAmount.value / PULL_THRESHOLD * 100)}%`,
+    width: `${Math.min(100, (pullAmount.value / PULL_THRESHOLD) * 100)}%`,
     opacity: 1 - loading.value,
   }));
   const arrow = useAnimatedStyle(() => ({
-    transform: [{ rotate: reduceMotion ? "0deg" : `${interpolate(pullAmount.value, [0, PULL_THRESHOLD], [0, 180], Extrapolation.CLAMP)}deg` }],
+    transform: [
+      {
+        rotate: reduceMotion
+          ? "0deg"
+          : `${interpolate(pullAmount.value, [0, PULL_THRESHOLD], [0, 180], Extrapolation.CLAMP)}deg`,
+      },
+    ],
     opacity: 1 - loading.value,
   }));
   return (
     <Animated.View pointerEvents="none" style={[styles.overlay, motion]}>
       <Animated.View style={[styles.liquidNeck, neck]}>
         <Svg width={66} height={46} viewBox="0 0 66 46">
-          <Path d="M0 0 C20 0 23 9 23 18 C23 29 12 38 4 46 H62 C54 38 43 29 43 18 C43 9 46 0 66 0 Z" fill={colors.backgroundElevated} />
+          <Path
+            d="M0 0 C20 0 23 9 23 18 C23 29 12 38 4 46 H62 C54 38 43 29 43 18 C43 9 46 0 66 0 Z"
+            fill={colors.backgroundElevated}
+          />
         </Svg>
       </Animated.View>
-      <View accessibilityLiveRegion="polite" style={[styles.pill, {
-        backgroundColor: colors.backgroundElevated,
-        borderColor: ready || refreshing ? colors.accentLight : colors.borderStrong,
-      }]}>
+      <View
+        accessibilityLiveRegion="polite"
+        style={[
+          styles.pill,
+          {
+            backgroundColor: colors.backgroundElevated,
+            borderColor:
+              ready || refreshing ? colors.accentLight : colors.borderStrong,
+          },
+        ]}
+      >
         <CrossBeamActivity size={30} active={refreshing} />
         <View style={styles.copy}>
           {/* Brand-owned refresh copy deliberately stays English in every locale. */}
           <Text style={[styles.label, { color: colors.textPrimary }]}>
-            {refreshing ? "Refreshing…" : ready ? "Release to refresh" : "Pull to refresh"}
+            {refreshing
+              ? "Refreshing…"
+              : ready
+                ? "Release to refresh"
+                : "Pull to refresh"}
           </Text>
-          <View style={[styles.track, { backgroundColor: refreshing ? "transparent" : colors.surfaceHover }]}>
-            <Animated.View style={[styles.fill, { backgroundColor: colors.accentLight }, fill]} />
+          <View
+            style={[
+              styles.track,
+              {
+                backgroundColor: refreshing
+                  ? "transparent"
+                  : colors.surfaceHover,
+              },
+            ]}
+          >
+            <Animated.View
+              style={[
+                styles.fill,
+                { backgroundColor: colors.accentLight },
+                fill,
+              ]}
+            />
           </View>
         </View>
         <Animated.View style={[styles.action, arrow]}>
-          {ready ? <Check size={18} color={colors.accentLight} /> : <ArrowDown size={18} color={colors.textSecondary} />}
+          {ready ? (
+            <Check size={18} color={colors.accentLight} />
+          ) : (
+            <ArrowDown size={18} color={colors.textSecondary} />
+          )}
         </Animated.View>
       </View>
     </Animated.View>
@@ -246,7 +360,12 @@ const styles = StyleSheet.create({
     zIndex: 20,
   },
   liquidNeck: { position: "absolute", top: -30, alignSelf: "center" },
-  action: { width: 18, height: 18, alignItems: "center", justifyContent: "center" },
+  action: {
+    width: 18,
+    height: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   pill: {
     direction: "ltr",
     flexDirection: "row",
@@ -261,5 +380,10 @@ const styles = StyleSheet.create({
   copy: { gap: 4, minWidth: 126 },
   track: { height: 3, borderRadius: 2, overflow: "hidden" },
   fill: { height: 3, borderRadius: 2 },
-  label: { fontSize: 13, fontWeight: "700", textAlign: "left", writingDirection: "ltr" },
+  label: {
+    fontSize: 13,
+    fontWeight: "700",
+    textAlign: "left",
+    writingDirection: "ltr",
+  },
 });

@@ -1,8 +1,14 @@
 import { Platform } from "react-native";
 
 export const TV_UI = {
-  heading: 36, section: 24, body: 20, label: 18, caption: 16,
-  button: 54, focus: 3, gap: 16,
+  heading: 36,
+  section: 24,
+  body: 20,
+  label: 18,
+  caption: 16,
+  button: 54,
+  focus: 3,
+  gap: 16,
 } as const;
 
 // Keep mobile values exactly as authored.

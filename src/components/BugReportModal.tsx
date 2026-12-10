@@ -94,9 +94,15 @@ export function BugReportModal({
       await Clipboard.setStringAsync(
         `To: ${BUG_REPORT_EMAIL}\nSubject: ${report.subject}\n\n${report.body}`,
       );
-      Alert.alert(t("Report copied"), t("Paste it into your email app to send."));
+      Alert.alert(
+        t("Report copied"),
+        t("Paste it into your email app to send."),
+      );
     } catch {
-      Alert.alert(t("Couldn't copy report"), t("Email {email} instead.", { email: BUG_REPORT_EMAIL }));
+      Alert.alert(
+        t("Couldn't copy report"),
+        t("Email {email} instead.", { email: BUG_REPORT_EMAIL }),
+      );
     }
   };
 
@@ -123,11 +129,17 @@ export function BugReportModal({
           focusedStyle={{ borderColor: colors.textPrimary, borderWidth: 3 }}
         >
           <Mail size={20} color="#FFFFFF" />
-          <Message style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 16 }} message={opening ? "Opening…" : "Open email app"} />
+          <Message
+            style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 16 }}
+            message={opening ? "Opening…" : "Open email app"}
+          />
         </FocusablePressable>
       }
     >
-      <Message style={{ color: colors.textSecondary }} message="Choose the type of problem you experienced." />
+      <Message
+        style={{ color: colors.textSecondary }}
+        message="Choose the type of problem you experienced."
+      />
       <View style={Platform.isTV ? S.tvOptions : S.options}>
         {REPORT_TYPES.map((type, index) => (
           <FocusablePressable
@@ -159,7 +171,8 @@ export function BugReportModal({
                 fontSize: Platform.isTV ? 18 : 15,
                 fontWeight: "600",
               }}
-             message={type} />
+              message={type}
+            />
           </FocusablePressable>
         ))}
       </View>
@@ -173,7 +186,10 @@ export function BugReportModal({
               <View style={S.qr}>
                 <QRCode value={report.url} size={Platform.isTV ? 220 : 148} />
               </View>
-              <Message style={{ flex: 1, color: colors.textSecondary }} message="Scan with your phone to open a prepared email." />
+              <Message
+                style={{ flex: 1, color: colors.textSecondary }}
+                message="Scan with your phone to open a prepared email."
+              />
             </View>
           )}
         </>
@@ -181,18 +197,25 @@ export function BugReportModal({
       {failed && (
         <View style={{ gap: 8 }}>
           <Text style={{ color: colors.textPrimary }}>
-            {t("No email app could be opened. Copy the report and send it to {email}.", { email: BUG_REPORT_EMAIL })}
+            {t(
+              "No email app could be opened. Copy the report and send it to {email}.",
+              { email: BUG_REPORT_EMAIL },
+            )}
           </Text>
           <FocusablePressable
             onPress={copyReport}
             style={[S.option, { borderColor: colors.borderStrong }]}
           >
-            <Text style={{ color: colors.textPrimary }}>{t("Copy report")}</Text>
+            <Text style={{ color: colors.textPrimary }}>
+              {t("Copy report")}
+            </Text>
           </FocusablePressable>
         </View>
       )}
       <Text style={{ color: colors.textMuted, fontSize: 12 }}>
-        {t("Only app version, build and platform details are prefilled. You review and send the email yourself.")}
+        {t(
+          "Only app version, build and platform details are prefilled. You review and send the email yourself.",
+        )}
       </Text>
       <Text style={[S.studioFootnote, { color: colors.textMuted }]}>
         {STUDIO_NAME} · Independed by Nature.

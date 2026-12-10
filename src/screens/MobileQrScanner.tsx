@@ -197,7 +197,12 @@ function ScannerSession({
       ? "Fit the entire CrossBeam code inside the frame."
       : "Starting camera…",
     confirm: fileCount
-      ? count("Send {count} selected files to this device?", fileCount, {}, "Send {count} selected file to this device?")
+      ? count(
+          "Send {count} selected files to this device?",
+          fileCount,
+          {},
+          "Send {count} selected file to this device?",
+        )
       : "Choose the files you want to send to this device.",
     pairing: "Adding the device…",
     error,
@@ -229,7 +234,10 @@ function ScannerSession({
         >
           <View style={[styles.header, LTR_LAYOUT]}>
             <CrossBeamLogo size={32} animate={false} />
-            <Message style={[styles.title, { color: colors.textPrimary }]} message={phase === "confirm" ? "Confirm device" : "Scan a device"} />
+            <Message
+              style={[styles.title, { color: colors.textPrimary }]}
+              message={phase === "confirm" ? "Confirm device" : "Scan a device"}
+            />
             <FocusablePressable
               accessibilityRole="button"
               accessibilityLabel={t("Close scanner")}
@@ -248,7 +256,11 @@ function ScannerSession({
             contentContainerStyle={styles.center}
             keyboardShouldPersistTaps="handled"
           >
-            {phase === "preview" && <View style={LTR_LAYOUT}><PairingFrame size={size} scanner scanning={ready} /></View>}
+            {phase === "preview" && (
+              <View style={LTR_LAYOUT}>
+                <PairingFrame size={size} scanner scanning={ready} />
+              </View>
+            )}
             <View
               style={[styles.panel, phase === "error" && styles.errorPanel]}
             >
@@ -260,11 +272,15 @@ function ScannerSession({
               {phase === "confirm" && candidate && (
                 <View style={styles.details}>
                   <CrossBeamActivity size={54} active repeat={false} />
-                  <Text accessibilityRole="header" style={[styles.deviceName, LTR_LAYOUT]}>
+                  <Text
+                    accessibilityRole="header"
+                    style={[styles.deviceName, LTR_LAYOUT]}
+                  >
                     {candidate.name}
                   </Text>
                   <Text style={styles.hint}>
-                    {t(platformLabels[candidate.platform])} · {t("Local network")}
+                    {t(platformLabels[candidate.platform])} ·{" "}
+                    {t("Local network")}
                   </Text>
                 </View>
               )}
@@ -273,7 +289,10 @@ function ScannerSession({
                   <Text
                     style={[
                       styles.message,
-                      { writingDirection: rtl ? "rtl" : "ltr", direction: "ltr" },
+                      {
+                        writingDirection: rtl ? "rtl" : "ltr",
+                        direction: "ltr",
+                      },
                       phase === "error" && styles.errorText,
                     ]}
                   >
@@ -282,7 +301,10 @@ function ScannerSession({
                 </MotionView>
               </View>
               {phase === "preview" && ready && (
-                <Message style={styles.hint} message="Use the same local network on both devices." />
+                <Message
+                  style={styles.hint}
+                  message="Use the same local network on both devices."
+                />
               )}
               {phase === "confirm" && (
                 <View style={[styles.confirmActions, LTR_LAYOUT]}>
@@ -324,11 +346,13 @@ function ScannerSession({
                   }}
                 >
                   <Text style={styles.actionText}>
-                    {t(phase === "settings"
-                      ? "Open settings"
-                      : phase === "permission"
-                        ? "Allow camera"
-                        : "Try again")}
+                    {t(
+                      phase === "settings"
+                        ? "Open settings"
+                        : phase === "permission"
+                          ? "Allow camera"
+                          : "Try again",
+                    )}
                   </Text>
                 </FocusablePressable>
               )}
@@ -384,7 +408,12 @@ const styles = StyleSheet.create({
     lineHeight: 26,
     fontWeight: "600",
   },
-  hint: { color: darkColors.textSecondary, textAlign: "center", fontSize: 14, lineHeight: 23 },
+  hint: {
+    color: darkColors.textSecondary,
+    textAlign: "center",
+    fontSize: 14,
+    lineHeight: 23,
+  },
   details: { alignItems: "center", gap: 4, maxWidth: "100%" },
   deviceName: {
     color: darkColors.textPrimary,
@@ -399,7 +428,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cancel: { minHeight: 48, justifyContent: "center", paddingHorizontal: 16 },
-  cancelText: { color: darkColors.textPrimary, fontWeight: "600", textAlign: "center", lineHeight: 24 },
+  cancelText: {
+    color: darkColors.textPrimary,
+    fontWeight: "600",
+    textAlign: "center",
+    lineHeight: 24,
+  },
   action: {
     justifyContent: "center",
     minHeight: 48,

@@ -8,7 +8,14 @@ export async function configureAlwaysReady(
   requestPermission = true,
 ) {
   if (!Platform.isTV || Platform.OS !== "android") return;
-  if (enabled && requestPermission && Number(Platform.Version) >= 33 && !(await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS))) {
+  if (
+    enabled &&
+    requestPermission &&
+    Number(Platform.Version) >= 33 &&
+    !(await PermissionsAndroid.check(
+      PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
+    ))
+  ) {
     const permission = await PermissionsAndroid.request(
       PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
     );
@@ -42,11 +49,20 @@ export function useAlwaysReady() {
           if (mounted) setStatus(value);
         })
         .catch(() => {});
-    const refreshOverlay = () => void nativeCrossBeam.getTvApprovalOverlay().then((value) => { if (mounted) setOverlay(value); }).catch(() => {});
+    const refreshOverlay = () =>
+      void nativeCrossBeam
+        .getTvApprovalOverlay()
+        .then((value) => {
+          if (mounted) setOverlay(value);
+        })
+        .catch(() => {});
     refresh();
     refreshOverlay();
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") { refresh(); refreshOverlay(); }
+      if (state === "active") {
+        refresh();
+        refreshOverlay();
+      }
     });
     const timer = setInterval(() => {
       if (AppState.currentState === "active") refresh();
@@ -96,7 +112,12 @@ export function useAlwaysReady() {
       await nativeCrossBeam.setTvApprovalOverlay(enabled);
       setOverlay(await nativeCrossBeam.getTvApprovalOverlay());
     } catch (error) {
-      Alert.alert("TV overlay unavailable", error instanceof Error ? error.message : "Use standard notifications instead.");
+      Alert.alert(
+        "TV overlay unavailable",
+        error instanceof Error
+          ? error.message
+          : "Use standard notifications instead.",
+      );
     }
   };
   return { ...status, overlay, busy, change, changeBoot, changeOverlay };

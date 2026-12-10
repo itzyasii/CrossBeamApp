@@ -9,11 +9,13 @@ import {
   Info,
   ShieldCheck,
 } from "lucide-react-native";
-import { LegalSection, LEGAL_LAST_UPDATED, PRIVACY_SECTIONS, TERMS_SECTIONS } from "@/constants/legal";
 import {
-  STUDIO_NAME,
-  STUDIO_WEBSITE_URL,
-} from "@/constants/studio";
+  LegalSection,
+  LEGAL_LAST_UPDATED,
+  PRIVACY_SECTIONS,
+  TERMS_SECTIONS,
+} from "@/constants/legal";
+import { STUDIO_NAME, STUDIO_WEBSITE_URL } from "@/constants/studio";
 import { useTheme } from "@/hooks/useTheme";
 import { AppModal } from "@/components/AppModal";
 import { FocusablePressable } from "@/components/FocusablePressable";
@@ -70,7 +72,9 @@ export const LegalDocumentModal = ({
       subtitle={
         kind === "about"
           ? t("Version {version}", { version })
-          : t("Last updated {date}", { date: "\u2066" + LEGAL_LAST_UPDATED + "\u2069" })
+          : t("Last updated {date}", {
+              date: "\u2066" + LEGAL_LAST_UPDATED + "\u2069",
+            })
       }
       contentKey={kind}
     >
@@ -79,11 +83,17 @@ export const LegalDocumentModal = ({
           <View style={S.productBrand}>
             <CrossBeamLogo size={Platform.isTV ? 104 : 76} animate={false} />
             <View style={S.productTitleCopy}>
-              <Text style={[S.productTitle, { color: colors.textPrimary }]}>CrossBeam</Text>
-              <Text style={[S.productEyebrow, { color: colors.textSecondary }]}>LOCAL FILE SHARING</Text>
+              <Text style={[S.productTitle, { color: colors.textPrimary }]}>
+                CrossBeam
+              </Text>
+              <Text style={[S.productEyebrow, { color: colors.textSecondary }]}>
+                LOCAL FILE SHARING
+              </Text>
             </View>
           </View>
-          <View style={[S.accentRule, { backgroundColor: colors.borderStrong }]}>
+          <View
+            style={[S.accentRule, { backgroundColor: colors.borderStrong }]}
+          >
             <View style={S.accentLime} />
             <View style={S.accentOrange} />
           </View>
@@ -101,32 +111,61 @@ export const LegalDocumentModal = ({
       )}
 
       {sections.map((section) => (
-        <View key={section.title} style={[S.section, kind !== "about" && S.englishSection]}>
+        <View
+          key={section.title}
+          style={[S.section, kind !== "about" && S.englishSection]}
+        >
           {kind === "about" ? (
             <>
-              <Message style={[S.sectionTitle, { color: colors.textPrimary }]} message={section.title} />
-              <Message style={[S.body, { color: colors.textSecondary }]} message={section.body} />
+              <Message
+                style={[S.sectionTitle, { color: colors.textPrimary }]}
+                message={section.title}
+              />
+              <Message
+                style={[S.body, { color: colors.textSecondary }]}
+                message={section.body}
+              />
             </>
           ) : (
             <>
-              <Text style={[S.sectionTitle, { color: colors.textPrimary }, S.englishText]}>{section.title}</Text>
-              <Text style={[S.body, { color: colors.textSecondary }, S.englishText]}>{section.body}</Text>
+              <Text
+                style={[
+                  S.sectionTitle,
+                  { color: colors.textPrimary },
+                  S.englishText,
+                ]}
+              >
+                {section.title}
+              </Text>
+              <Text
+                style={[S.body, { color: colors.textSecondary }, S.englishText]}
+              >
+                {section.body}
+              </Text>
             </>
           )}
         </View>
       ))}
 
       {kind === "about" && (
-        <View style={[S.studioAttribution, { borderTopColor: colors.borderStrong }]}>
+        <View
+          style={[S.studioAttribution, { borderTopColor: colors.borderStrong }]}
+        >
           <View style={S.studioIdentity}>
             <View style={S.studioMark}>
               <YAPStudioMark size={Platform.isTV ? 42 : 28} />
             </View>
             <View style={S.studioCopy}>
-              <Text style={[S.studioEyebrow, { color: colors.textMuted }]}>DESIGNED & DEVELOPED BY</Text>
-              <Text style={[S.studioName, { color: colors.textPrimary }]}>{STUDIO_NAME}</Text>
+              <Text style={[S.studioEyebrow, { color: colors.textMuted }]}>
+                DESIGNED & DEVELOPED BY
+              </Text>
+              <Text style={[S.studioName, { color: colors.textPrimary }]}>
+                {STUDIO_NAME}
+              </Text>
               {Platform.isTV && (
-                <Text style={[S.studioDescriptor, { color: colors.textSecondary }]}>
+                <Text
+                  style={[S.studioDescriptor, { color: colors.textSecondary }]}
+                >
                   Independent product studio
                 </Text>
               )}
@@ -138,59 +177,113 @@ export const LegalDocumentModal = ({
               accessibilityLabel="Visit YAP Studios website"
               onPress={openStudioWebsite}
               style={[S.websiteLink, { borderColor: colors.borderStrong }]}
-              focusedStyle={{ borderColor: colors.accentLight, backgroundColor: colors.accentHighlight }}
+              focusedStyle={{
+                borderColor: colors.accentLight,
+                backgroundColor: colors.accentHighlight,
+              }}
             >
-              <Text style={[S.websiteText, { color: colors.accent }]} numberOfLines={1}>Visit studio</Text>
+              <Text
+                style={[S.websiteText, { color: colors.accent }]}
+                numberOfLines={1}
+              >
+                Visit studio
+              </Text>
               <ExternalLink size={16} color={colors.accent} />
             </FocusablePressable>
           )}
         </View>
       )}
 
-      {kind === "about" && Platform.isTV && [
-        { title: "Privacy Policy", sections: PRIVACY_SECTIONS },
-        { title: "Terms of Service", sections: TERMS_SECTIONS },
-      ].map((document) => (
-        <View key={document.title} style={[S.document, { borderTopColor: colors.borderStrong }]}>
-          <Message accessibilityRole="header" style={[S.documentTitle, { color: colors.textPrimary }]} message={document.title} />
-          <Text style={[S.body, { color: colors.textMuted }]}>
-            {t("Last updated {date}", { date: "\u2066" + LEGAL_LAST_UPDATED + "\u2069" })}
-          </Text>
-          {language !== "en" && (
-            <Message message="The official legal document is provided in English." style={[S.body, { color: colors.textMuted }]} />
-          )}
-          {document.sections.map((section) => (
-            <View key={section.title} style={[S.section, S.englishSection]}>
-              <Text style={[S.sectionTitle, { color: colors.textPrimary }, S.englishText]}>{section.title}</Text>
-              <Text style={[S.body, { color: colors.textSecondary }, S.englishText]}>{section.body}</Text>
-            </View>
-          ))}
-        </View>
-      ))}
+      {kind === "about" &&
+        Platform.isTV &&
+        [
+          { title: "Privacy Policy", sections: PRIVACY_SECTIONS },
+          { title: "Terms of Service", sections: TERMS_SECTIONS },
+        ].map((document) => (
+          <View
+            key={document.title}
+            style={[S.document, { borderTopColor: colors.borderStrong }]}
+          >
+            <Message
+              accessibilityRole="header"
+              style={[S.documentTitle, { color: colors.textPrimary }]}
+              message={document.title}
+            />
+            <Text style={[S.body, { color: colors.textMuted }]}>
+              {t("Last updated {date}", {
+                date: "\u2066" + LEGAL_LAST_UPDATED + "\u2069",
+              })}
+            </Text>
+            {language !== "en" && (
+              <Message
+                message="The official legal document is provided in English."
+                style={[S.body, { color: colors.textMuted }]}
+              />
+            )}
+            {document.sections.map((section) => (
+              <View key={section.title} style={[S.section, S.englishSection]}>
+                <Text
+                  style={[
+                    S.sectionTitle,
+                    { color: colors.textPrimary },
+                    S.englishText,
+                  ]}
+                >
+                  {section.title}
+                </Text>
+                <Text
+                  style={[
+                    S.body,
+                    { color: colors.textSecondary },
+                    S.englishText,
+                  ]}
+                >
+                  {section.body}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ))}
 
       {kind === "about" && !Platform.isTV && (
         <View style={S.legalLinks}>
           <FocusablePressable
             onPress={() => onOpenDocument?.("privacy")}
             style={[S.legalLink, { borderColor: colors.borderStrong }]}
-            focusedStyle={{ borderColor: colors.accentLight, backgroundColor: colors.accentHighlight }}
+            focusedStyle={{
+              borderColor: colors.accentLight,
+              backgroundColor: colors.accentHighlight,
+            }}
           >
             <ShieldCheck size={19} color={colors.accent} />
             <View style={S.legalCopy}>
-              <Message style={[S.legalTitle, { color: colors.textPrimary }]} message="Privacy Policy" />
-              <Text style={[S.legalCaption, { color: colors.textMuted }]}>How CrossBeam handles your information</Text>
+              <Message
+                style={[S.legalTitle, { color: colors.textPrimary }]}
+                message="Privacy Policy"
+              />
+              <Text style={[S.legalCaption, { color: colors.textMuted }]}>
+                How CrossBeam handles your information
+              </Text>
             </View>
             <ChevronRight size={18} color={colors.textMuted} />
           </FocusablePressable>
           <FocusablePressable
             onPress={() => onOpenDocument?.("terms")}
             style={[S.legalLink, { borderColor: colors.borderStrong }]}
-            focusedStyle={{ borderColor: colors.accentLight, backgroundColor: colors.accentHighlight }}
+            focusedStyle={{
+              borderColor: colors.accentLight,
+              backgroundColor: colors.accentHighlight,
+            }}
           >
             <FileText size={19} color={colors.accent} />
             <View style={S.legalCopy}>
-              <Message style={[S.legalTitle, { color: colors.textPrimary }]} message="Terms of Service" />
-              <Text style={[S.legalCaption, { color: colors.textMuted }]}>Rules for using CrossBeam</Text>
+              <Message
+                style={[S.legalTitle, { color: colors.textPrimary }]}
+                message="Terms of Service"
+              />
+              <Text style={[S.legalCaption, { color: colors.textMuted }]}>
+                Rules for using CrossBeam
+              </Text>
             </View>
             <ChevronRight size={18} color={colors.textMuted} />
           </FocusablePressable>
@@ -239,9 +332,23 @@ const S = StyleSheet.create({
   },
   section: { gap: 7 },
   englishSection: { direction: "ltr" },
-  englishText: { direction: "ltr", textAlign: "left", writingDirection: "ltr", letterSpacing: 0, alignSelf: "stretch" },
-  sectionTitle: { fontSize: Platform.isTV ? 23 : 16, lineHeight: Platform.isTV ? 34 : 25, fontWeight: "700" },
-  body: { fontSize: Platform.isTV ? 20 : 14, lineHeight: Platform.isTV ? 32 : 24, fontWeight: "500" },
+  englishText: {
+    direction: "ltr",
+    textAlign: "left",
+    writingDirection: "ltr",
+    letterSpacing: 0,
+    alignSelf: "stretch",
+  },
+  sectionTitle: {
+    fontSize: Platform.isTV ? 23 : 16,
+    lineHeight: Platform.isTV ? 34 : 25,
+    fontWeight: "700",
+  },
+  body: {
+    fontSize: Platform.isTV ? 20 : 14,
+    lineHeight: Platform.isTV ? 32 : 24,
+    fontWeight: "500",
+  },
   studioAttribution: {
     borderTopWidth: 1,
     paddingTop: Platform.isTV ? 20 : 15,
@@ -268,9 +375,18 @@ const S = StyleSheet.create({
     justifyContent: "center",
   },
   studioCopy: { flex: 1, minWidth: 0, gap: 3 },
-  studioEyebrow: { fontSize: Platform.isTV ? 11 : 9, fontWeight: "800", letterSpacing: 1.1 },
+  studioEyebrow: {
+    fontSize: Platform.isTV ? 11 : 9,
+    fontWeight: "800",
+    letterSpacing: 1.1,
+  },
   studioName: { fontSize: Platform.isTV ? 22 : 14, fontWeight: "900" },
-  studioDescriptor: { fontSize: 15, lineHeight: 22, fontWeight: "500", marginTop: 2 },
+  studioDescriptor: {
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: "500",
+    marginTop: 2,
+  },
   websiteLink: {
     alignSelf: Platform.isTV ? "flex-start" : undefined,
     minHeight: Platform.isTV ? 50 : 40,

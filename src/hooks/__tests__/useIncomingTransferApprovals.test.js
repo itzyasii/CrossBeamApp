@@ -21,7 +21,9 @@ jest.mock("@/store/database", () => ({
   saveDevice: jest.fn().mockResolvedValue(true),
 }));
 jest.mock("@/store/appStore", () => ({
-  useAppStore: { getState: () => ({ enableNotifications: false, tvIncomingSound: false }) },
+  useAppStore: {
+    getState: () => ({ enableNotifications: false, tvIncomingSound: false }),
+  },
 }));
 jest.mock("@/services/notificationService", () => ({
   notificationService: {
@@ -37,7 +39,11 @@ jest.mock("@/services/haptics", () => ({
 jest.mock("@/services/platformFeatureService", () => ({
   platformFeatureService: {
     getApprovals: jest.fn().mockResolvedValue([]),
-    queueApproval: jest.fn(async (request, id) => ({ ...request, id, status: "pending" })),
+    queueApproval: jest.fn(async (request, id) => ({
+      ...request,
+      id,
+      status: "pending",
+    })),
     updateApproval: jest.fn().mockResolvedValue([]),
     getFreeDiskBytes: jest.fn().mockResolvedValue(100000),
   },
@@ -63,7 +69,9 @@ async function mount(known = []) {
     state = useIncomingTransferApprovals(known);
     return null;
   }
-  await act(async () => { screen = create(<Harness />); });
+  await act(async () => {
+    screen = create(<Harness />);
+  });
   receive = nativeCrossBeam.addIncomingTransferRequestListener.mock.calls[0][0];
   progress = nativeCrossBeam.addTransferProgressListener.mock.calls[0][0];
 }
@@ -71,7 +79,9 @@ beforeEach(() => {
   jest.clearAllMocks();
   AppState.currentState = "active";
   getTrustedDevices.mockResolvedValue([]);
-  jest.spyOn(AppState, "addEventListener").mockReturnValue({ remove: jest.fn() });
+  jest
+    .spyOn(AppState, "addEventListener")
+    .mockReturnValue({ remove: jest.fn() });
 });
 afterEach(async () => {
   if (screen) await act(async () => screen.unmount());
@@ -80,20 +90,32 @@ afterEach(async () => {
 });
 
 test("auto-accepts only an exact saved verified fingerprint", async () => {
-  getTrustedDevices.mockResolvedValue([{ id: "peer-phone", trustedFingerprint: fingerprint }]);
+  getTrustedDevices.mockResolvedValue([
+    { id: "peer-phone", trustedFingerprint: fingerprint },
+  ]);
   await mount();
   await act(async () => receive(request("matched")));
-  expect(nativeCrossBeam.respondToIncomingTransfer).toHaveBeenCalledWith("matched", true);
+  expect(nativeCrossBeam.respondToIncomingTransfer).toHaveBeenCalledWith(
+    "matched",
+    true,
+  );
   expect(state.activeApproval).toBeNull();
 });
 
-test.each([undefined, "b".repeat(64)])("requires approval for absent or mismatched fingerprints (%s)", async (value) => {
-  getTrustedDevices.mockResolvedValue([{ id: "peer-phone", trustedFingerprint: fingerprint }]);
-  await mount([{ id: "peer-phone", name: "Phone", isTrusted: true }]);
-  await act(async () => receive(request("unmatched", { verifiedFingerprint: value })));
-  expect(nativeCrossBeam.respondToIncomingTransfer).not.toHaveBeenCalled();
-  expect(state.activeApproval.transferId).toBe("unmatched");
-});
+test.each([undefined, "b".repeat(64)])(
+  "requires approval for absent or mismatched fingerprints (%s)",
+  async (value) => {
+    getTrustedDevices.mockResolvedValue([
+      { id: "peer-phone", trustedFingerprint: fingerprint },
+    ]);
+    await mount([{ id: "peer-phone", name: "Phone", isTrusted: true }]);
+    await act(async () =>
+      receive(request("unmatched", { verifiedFingerprint: value })),
+    );
+    expect(nativeCrossBeam.respondToIncomingTransfer).not.toHaveBeenCalled();
+    expect(state.activeApproval.transferId).toBe("unmatched");
+  },
+);
 
 test("deduplicates incoming requests and advances the manual queue after rejection", async () => {
   await mount();
@@ -104,20 +126,34 @@ test("deduplicates incoming requests and advances the manual queue after rejecti
   });
   expect(platformFeatureService.queueApproval).toHaveBeenCalledTimes(2);
   expect(state.activeApproval.transferId).toBe("first");
-  await act(async () => state.handleApprovalAction(state.activeApproval.id, "rejected"));
-  expect(nativeCrossBeam.respondToIncomingTransfer).toHaveBeenCalledWith("first", false);
+  await act(async () =>
+    state.handleApprovalAction(state.activeApproval.id, "rejected"),
+  );
+  expect(nativeCrossBeam.respondToIncomingTransfer).toHaveBeenCalledWith(
+    "first",
+    false,
+  );
   expect(state.activeApproval.transferId).toBe("second");
 });
 
-test.each(["completed", "failed"])("persists explicit sender trust only after successful completion (%s)", async (status) => {
-  await mount();
-  await act(async () => receive(request("trust")));
-  await act(async () => state.handleApprovalAction(state.activeApproval.id, "trusted"));
-  expect(saveDevice).not.toHaveBeenCalled();
-  await act(async () => progress({ transferId: "trust", status }));
-  if (status === "completed") {
-    expect(saveDevice).toHaveBeenCalledWith(expect.objectContaining({
-      id: "peer-phone", isTrusted: true, trustedFingerprint: fingerprint,
-    }));
-  } else expect(saveDevice).not.toHaveBeenCalled();
-});
+test.each(["completed", "failed"])(
+  "persists explicit sender trust only after successful completion (%s)",
+  async (status) => {
+    await mount();
+    await act(async () => receive(request("trust")));
+    await act(async () =>
+      state.handleApprovalAction(state.activeApproval.id, "trusted"),
+    );
+    expect(saveDevice).not.toHaveBeenCalled();
+    await act(async () => progress({ transferId: "trust", status }));
+    if (status === "completed") {
+      expect(saveDevice).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: "peer-phone",
+          isTrusted: true,
+          trustedFingerprint: fingerprint,
+        }),
+      );
+    } else expect(saveDevice).not.toHaveBeenCalled();
+  },
+);

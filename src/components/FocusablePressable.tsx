@@ -58,17 +58,16 @@ export const FocusablePressable: React.FC<FocusablePressableProps> = ({
       borderWidth: Math.max(flatBase.borderWidth ?? 0, focusBorderWidth),
       borderColor: flatBase.borderColor ?? "transparent",
     },
-    isFocused &&
-      ({
-        borderColor: Platform.isTV ? colors.accentLight : colors.accent,
-        borderWidth: focusBorderWidth,
-        shadowColor: colors.accent,
-        shadowOffset: { width: 0, height: 0 },
-        shadowOpacity: 0.5,
-        shadowRadius: 10,
-        elevation: 5,
-        ...focusedStyle,
-      }),
+    isFocused && {
+      borderColor: Platform.isTV ? colors.accentLight : colors.accent,
+      borderWidth: focusBorderWidth,
+      shadowColor: colors.accent,
+      shadowOffset: { width: 0, height: 0 },
+      shadowOpacity: 0.5,
+      shadowRadius: 10,
+      elevation: 5,
+      ...focusedStyle,
+    },
   ];
   const baseOpacity = StyleSheet.flatten(combinedStyle)?.opacity ?? 1;
   const scale = useMemo(

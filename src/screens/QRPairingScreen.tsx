@@ -14,10 +14,7 @@ import {
 import QRCode from "react-native-qrcode-svg";
 import * as DeviceInfo from "expo-device";
 import Svg, { Rect } from "react-native-svg";
-import Animated, {
-  FadeIn,
-  ReduceMotion,
-} from "react-native-reanimated";
+import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { ArrowLeft, EyeOff } from "lucide-react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { CrossBeamWordmark } from "@/components/CrossBeamLogo";
@@ -77,11 +74,14 @@ export const DevicePairingCode = ({
   const [qrGeneration, setQrGeneration] = useState(0);
   const qrExpiresLocally = useRef(0);
   const { width, height } = useWindowDimensions();
-  const qrSize = !mobile && Platform.isTV ? tvQrSize(width, height, Boolean(onBack)) : Math.min(
-    QR_CODE_SIZE,
-    Math.round(width * (mobile ? 0.75 : 0.4)),
-    Math.round(height * (onBack ? 0.55 : 0.47)),
-  );
+  const qrSize =
+    !mobile && Platform.isTV
+      ? tvQrSize(width, height, Boolean(onBack))
+      : Math.min(
+          QR_CODE_SIZE,
+          Math.round(width * (mobile ? 0.75 : 0.4)),
+          Math.round(height * (onBack ? 0.55 : 0.47)),
+        );
   const frameSize = qrSize + 20;
   // The library adds quietZone on both sides of its size prop. Reserve it
   // inside the fixed card instead of clipping the white scanning margin.
@@ -191,16 +191,21 @@ export const DevicePairingCode = ({
                 />
               ))}
             </Svg>
-            <View
-              style={[
-                S.hiddenCenter,
-                { backgroundColor: "#101E30" },
-              ]}
-            >
-              <Image source={hiddenMark} resizeMode="contain" style={{ width: Math.round(qrSize * 0.30), height: Math.round(qrSize * 0.30) }} />
+            <View style={[S.hiddenCenter, { backgroundColor: "#101E30" }]}>
+              <Image
+                source={hiddenMark}
+                resizeMode="contain"
+                style={{
+                  width: Math.round(qrSize * 0.3),
+                  height: Math.round(qrSize * 0.3),
+                }}
+              />
               <View style={S.hiddenLabel}>
                 <EyeOff size={14} color="#B3C9DA" />
-                <Message style={[S.hiddenText, { color: "#B3C9DA" }]} message="Code hidden" />
+                <Message
+                  style={[S.hiddenText, { color: "#B3C9DA" }]}
+                  message="Code hidden"
+                />
               </View>
             </View>
           </Animated.View>
@@ -213,7 +218,11 @@ export const DevicePairingCode = ({
     return (
       <SafeAreaProvider>
         <SafeAreaView
-          style={[S.container, layoutDirection(rtl), { backgroundColor: colors.background }]}
+          style={[
+            S.container,
+            layoutDirection(rtl),
+            { backgroundColor: colors.background },
+          ]}
         >
           <View style={[S.mobileHeader, LTR_LAYOUT]}>
             <FocusablePressable
@@ -223,23 +232,32 @@ export const DevicePairingCode = ({
             >
               <ArrowLeft size={24} color={colors.textPrimary} />
             </FocusablePressable>
-            <Message style={[S.mobileTitle, { color: colors.textPrimary }]} message="Receive files" />
+            <Message
+              style={[S.mobileTitle, { color: colors.textPrimary }]}
+              message="Receive files"
+            />
           </View>
           <ScrollView contentContainerStyle={S.mobileScroll}>
             {!pairingError && <View style={LTR_LAYOUT}>{pairingFrame}</View>}
             <Message
               accessibilityLiveRegion="polite"
               style={[S.mobileHint, { color: colors.textSecondary }]}
-             message={pairingError ??
+              message={
+                pairingError ??
                 (qrData
                   ? "Ask the sender to scan this code in CrossBeam on the same network."
-                  : "Creating pairing code…")} />
+                  : "Creating pairing code…")
+              }
+            />
             {pairingError && (
               <FocusablePressable
                 onPress={refreshQr}
                 style={[S.permissionButton, { borderColor: colors.accent }]}
               >
-                <Message style={{ color: colors.textPrimary }} message="Try again" />
+                <Message
+                  style={{ color: colors.textPrimary }}
+                  message="Try again"
+                />
               </FocusablePressable>
             )}
           </ScrollView>
@@ -263,7 +281,8 @@ export const DevicePairingCode = ({
           S.tvStatusPill,
           {
             backgroundColor: colors.surface,
-            borderColor: qrData && !hidden ? colors.accent : colors.borderAccent,
+            borderColor:
+              qrData && !hidden ? colors.accent : colors.borderAccent,
             ...(isDark && {
               shadowOpacity: 0,
               elevation: 0,
@@ -272,10 +291,7 @@ export const DevicePairingCode = ({
         ]}
       >
         <View
-          style={[
-            S.tvStatusMark,
-            { backgroundColor: colors.surfaceHover },
-          ]}
+          style={[S.tvStatusMark, { backgroundColor: colors.surfaceHover }]}
         >
           <CrossBeamActivity
             size={22}
@@ -294,103 +310,111 @@ export const DevicePairingCode = ({
               hidden
                 ? "Show code to receive files"
                 : qrData
-                  ? receivingStatus ?? "Ready to receive files"
+                  ? (receivingStatus ?? "Ready to receive files")
                   : pairingError
                     ? "Needs attention"
                     : "Getting ready…"
             }
           />
         </View>
-
       </View>
       <View style={S.tvMainRow}>
-      <View style={S.tvContent}>
-        {onBack && <CrossBeamWordmark width={168} />}
-        <Message
-          style={[S.tvTitle, { color: colors.textPrimary }]}
-          message={onBack ? "Pair with this TV" : "Send files to this TV"}
-        />
-        <Message
-          style={[S.tvDeviceName, { color: colors.accentLight }]}
-          message={DeviceInfo.deviceName || DeviceInfo.modelName || "CrossBeam TV"}
-        />
-        <Message
-          style={[S.tvSub, { color: colors.textSecondary }]}
-          message={
-            hidden
-              ? "Show the code and scan it with CrossBeam on your phone."
-              : "Open CrossBeam on your phone and scan the code."
-          }
-        />
-
-        {pairingError && (
+        <View style={S.tvContent}>
+          {onBack && <CrossBeamWordmark width={168} />}
           <Message
-            style={[S.tvErrorText, { color: colors.warning }]}
-            message={pairingError}
+            style={[S.tvTitle, { color: colors.textPrimary }]}
+            message={onBack ? "Pair with this TV" : "Send files to this TV"}
           />
-        )}
-        <View style={S.tvPrimaryActions}>
-          {pairingError && (
-            <FocusablePressable
-              hasTVPreferredFocus
-              onPress={refreshQr}
-              style={[S.tvActionButton, { backgroundColor: colors.accent }]}
-            >
-              <Message style={S.tvPrimaryActionText} message="Try again" />
-            </FocusablePressable>
-          )}
-          {onBack && (
-            <FocusablePressable
-              hasTVPreferredFocus={!pairingError}
-              onPress={onBack}
-              style={[
-                S.tvActionButton,
-                {
-                  backgroundColor: colors.surfaceHover,
-                  borderColor: colors.border,
-                  borderWidth: 1,
-                },
-              ]}
-            >
-              <Message
-                style={[S.tvSecondaryActionText, { color: colors.textPrimary }]}
-                message="Back"
-              />
-            </FocusablePressable>
-          )}
-        </View>
-        <View style={S.tvPrimaryActions}>{footer}</View>
-      </View>
+          <Message
+            style={[S.tvDeviceName, { color: colors.accentLight }]}
+            message={
+              DeviceInfo.deviceName || DeviceInfo.modelName || "CrossBeam TV"
+            }
+          />
+          <Message
+            style={[S.tvSub, { color: colors.textSecondary }]}
+            message={
+              hidden
+                ? "Show the code and scan it with CrossBeam on your phone."
+                : "Open CrossBeam on your phone and scan the code."
+            }
+          />
 
-      <View
-        style={[
-          S.tvQrPanel,
-          {
-            backgroundColor: colors.surface,
-            borderColor: colors.borderAccent,
-          },
-        ]}
-      >
-        <View style={S.tvQrFrameWrap}>{pairingFrame}</View>
-        <Message
-          style={[S.tvQrCaption, { color: colors.textPrimary }]}
-          message={
-            hidden
-              ? "Pairing code hidden"
-              : qrData
-                ? "Scan to connect"
-                : pairingError
-                  ? "Code unavailable"
-                  : "Preparing your code…"
-          }
-        />
-      </View>
+          {pairingError && (
+            <Message
+              style={[S.tvErrorText, { color: colors.warning }]}
+              message={pairingError}
+            />
+          )}
+          <View style={S.tvPrimaryActions}>
+            {pairingError && (
+              <FocusablePressable
+                hasTVPreferredFocus
+                onPress={refreshQr}
+                style={[S.tvActionButton, { backgroundColor: colors.accent }]}
+              >
+                <Message style={S.tvPrimaryActionText} message="Try again" />
+              </FocusablePressable>
+            )}
+            {onBack && (
+              <FocusablePressable
+                hasTVPreferredFocus={!pairingError}
+                onPress={onBack}
+                style={[
+                  S.tvActionButton,
+                  {
+                    backgroundColor: colors.surfaceHover,
+                    borderColor: colors.border,
+                    borderWidth: 1,
+                  },
+                ]}
+              >
+                <Message
+                  style={[
+                    S.tvSecondaryActionText,
+                    { color: colors.textPrimary },
+                  ]}
+                  message="Back"
+                />
+              </FocusablePressable>
+            )}
+          </View>
+          <View style={S.tvPrimaryActions}>{footer}</View>
+        </View>
+
+        <View
+          style={[
+            S.tvQrPanel,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.borderAccent,
+            },
+          ]}
+        >
+          <View style={S.tvQrFrameWrap}>{pairingFrame}</View>
+          <Message
+            style={[S.tvQrCaption, { color: colors.textPrimary }]}
+            message={
+              hidden
+                ? "Pairing code hidden"
+                : qrData
+                  ? "Scan to connect"
+                  : pairingError
+                    ? "Code unavailable"
+                    : "Preparing your code…"
+            }
+          />
+        </View>
       </View>
     </View>
   );
   return (
     <View
-      style={[onBack && S.container, layoutDirection(rtl), { backgroundColor: colors.background }]}
+      style={[
+        onBack && S.container,
+        layoutDirection(rtl),
+        { backgroundColor: colors.background },
+      ]}
     >
       {content}
     </View>
@@ -579,7 +603,12 @@ const S = StyleSheet.create({
     fontSize: 15,
     lineHeight: 26,
   },
-  tvTitle: { fontSize: TV_UI.heading, lineHeight: TV_UI.heading * 1.12, fontWeight: "900", letterSpacing: 0 },
+  tvTitle: {
+    fontSize: TV_UI.heading,
+    lineHeight: TV_UI.heading * 1.12,
+    fontWeight: "900",
+    letterSpacing: 0,
+  },
   tvSub: { fontSize: TV_UI.body, lineHeight: 27, maxWidth: 360 },
   tvStatusRow: {
     flexDirection: "row",

@@ -50,7 +50,11 @@ test("concurrent users wait for the shared database migration", async () => {
 test("retries a transient database lock without reopening the shared connection", async () => {
   const db = {
     getFirstAsync: jest.fn().mockResolvedValue({ journal_mode: "wal" }),
-    execAsync: jest.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("database is locked")).mockResolvedValue(undefined),
+    execAsync: jest
+      .fn()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("database is locked"))
+      .mockResolvedValue(undefined),
     getAllAsync: jest.fn().mockResolvedValue([]),
     closeAsync: jest.fn().mockResolvedValue(undefined),
   };

@@ -115,11 +115,20 @@ export const nativeCrossBeam = {
     );
   },
 
-  async getTvApprovalOverlay(): Promise<{ enabled: boolean; granted: boolean }> {
-    return (await CrossBeamNative?.getTvApprovalOverlay?.()) ?? { enabled: false, granted: false };
+  async getTvApprovalOverlay(): Promise<{
+    enabled: boolean;
+    granted: boolean;
+  }> {
+    return (
+      (await CrossBeamNative?.getTvApprovalOverlay?.()) ?? {
+        enabled: false,
+        granted: false,
+      }
+    );
   },
   async setTvApprovalOverlay(enabled: boolean): Promise<void> {
-    if (!CrossBeamNative?.setTvApprovalOverlay) throw new Error("Requires an updated Android APK.");
+    if (!CrossBeamNative?.setTvApprovalOverlay)
+      throw new Error("Requires an updated Android APK.");
     await CrossBeamNative.setTvApprovalOverlay(enabled);
   },
   async setAlwaysReadyBoot(enabled: boolean): Promise<void> {
@@ -152,9 +161,14 @@ export const nativeCrossBeam = {
             {
               text: "Turn on Wi-Fi",
               onPress: () => {
-                void nativeModule.openWifiSettings?.().catch((error) =>
-                  console.warn("[Native] Could not open Wi-Fi settings:", error),
-                );
+                void nativeModule
+                  .openWifiSettings?.()
+                  .catch((error) =>
+                    console.warn(
+                      "[Native] Could not open Wi-Fi settings:",
+                      error,
+                    ),
+                  );
               },
             },
           ],

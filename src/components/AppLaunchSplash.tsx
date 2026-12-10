@@ -1,5 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Image, Platform, StyleSheet, Text, useWindowDimensions } from "react-native";
+import {
+  Animated,
+  Easing,
+  Image,
+  Platform,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+} from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useMotion } from "@/theme/motion";
 import { useTheme } from "@/hooks/useTheme";
@@ -42,7 +50,13 @@ export const AppLaunchSplash = ({ shouldStart, onReady, onFinish }: Props) => {
     return () => clearTimeout(timer);
   }, []);
   useEffect(() => {
-    if (!layout.width || !layout.height || (showArtwork && !painted) || notified.current) return;
+    if (
+      !layout.width ||
+      !layout.height ||
+      (showArtwork && !painted) ||
+      notified.current
+    )
+      return;
     notified.current = true;
     onReady();
   }, [layout.width, layout.height, showArtwork, painted, onReady]);
@@ -63,53 +77,143 @@ export const AppLaunchSplash = ({ shouldStart, onReady, onFinish }: Props) => {
     const ease = Easing.out(Easing.cubic);
     const animation = Animated.sequence([
       Animated.parallel([
-        Animated.timing(reveal, { toValue: 1, duration: 280, easing: ease, useNativeDriver: true, isInteraction: false }),
-        Animated.timing(beam, { toValue: 1, duration: 850, easing: Easing.inOut(Easing.quad), useNativeDriver: true, isInteraction: false }),
+        Animated.timing(reveal, {
+          toValue: 1,
+          duration: 280,
+          easing: ease,
+          useNativeDriver: true,
+          isInteraction: false,
+        }),
+        Animated.timing(beam, {
+          toValue: 1,
+          duration: 850,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+          isInteraction: false,
+        }),
       ]),
       Animated.delay(180),
-      Animated.timing(opacity, { toValue: 0, duration: 320, easing: ease, useNativeDriver: true, isInteraction: false }),
+      Animated.timing(opacity, {
+        toValue: 0,
+        duration: 320,
+        easing: ease,
+        useNativeDriver: true,
+        isInteraction: false,
+      }),
     ]);
-    animation.start(({ finished: completed }) => { if (completed) finish(); });
-    return () => { clearTimeout(deadline); animation.stop(); };
+    animation.start(({ finished: completed }) => {
+      if (completed) finish();
+    });
+    return () => {
+      clearTimeout(deadline);
+      animation.stop();
+    };
   }, [shouldStart, resolved, reduceMotion, reveal, beam, opacity]);
 
   return (
     <Animated.View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      onLayout={({ nativeEvent: { layout: next } }) => setLayout({ width: next.width, height: next.height })}
+      onLayout={({ nativeEvent: { layout: next } }) =>
+        setLayout({ width: next.width, height: next.height })
+      }
       style={[styles.overlay, { opacity }]}
     >
-      <LinearGradient colors={["#0A0A0F", "#071A2C", colors.background]} style={StyleSheet.absoluteFillObject} />
-      <Animated.View style={[styles.center, { opacity: showArtwork ? reveal.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) : 1 }]}>
-        <Image source={nativeMark} resizeMode="contain" fadeDuration={0} style={{ width: markSize, height: markSize, borderRadius: markSize * 0.22 }} />
+      <LinearGradient
+        colors={["#0A0A0F", "#071A2C", colors.background]}
+        style={StyleSheet.absoluteFillObject}
+      />
+      <Animated.View
+        style={[
+          styles.center,
+          {
+            opacity: showArtwork
+              ? reveal.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })
+              : 1,
+          },
+        ]}
+      >
+        <Image
+          source={nativeMark}
+          resizeMode="contain"
+          fadeDuration={0}
+          style={{
+            width: markSize,
+            height: markSize,
+            borderRadius: markSize * 0.22,
+          }}
+        />
         {!showArtwork && <Text style={styles.wordmark}>CrossBeam</Text>}
       </Animated.View>
       {showArtwork && (
-        <Animated.View style={[StyleSheet.absoluteFillObject, { opacity: reveal }]}>
-          <Image source={source} resizeMode="cover" fadeDuration={0}
+        <Animated.View
+          style={[StyleSheet.absoluteFillObject, { opacity: reveal }]}
+        >
+          <Image
+            source={source}
+            resizeMode="cover"
+            fadeDuration={0}
             onLoadEnd={() => setPainted(true)}
-            onError={() => { setImageFailed(true); setPainted(true); }}
+            onError={() => {
+              setImageFailed(true);
+              setPainted(true);
+            }}
             style={{ width, height }}
           />
         </Animated.View>
       )}
-      <Animated.View pointerEvents="none" style={[styles.sweep, {
-        width: width * 0.25,
-        height: height * 1.5,
-        top: -height * 0.25,
-        opacity: beam.interpolate({ inputRange: [0, 0.3, 0.7, 1], outputRange: [0, 0.12, 0.08, 0] }),
-        transform: [{ translateX: beam.interpolate({ inputRange: [0, 1], outputRange: [-width * 0.65, width * 1.35] }) }, { rotate: "-27deg" }],
-      }]}>
-        <LinearGradient colors={["transparent", "#8CEBFF", "transparent"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFillObject} />
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.sweep,
+          {
+            width: width * 0.25,
+            height: height * 1.5,
+            top: -height * 0.25,
+            opacity: beam.interpolate({
+              inputRange: [0, 0.3, 0.7, 1],
+              outputRange: [0, 0.12, 0.08, 0],
+            }),
+            transform: [
+              {
+                translateX: beam.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [-width * 0.65, width * 1.35],
+                }),
+              },
+              { rotate: "-27deg" },
+            ],
+          },
+        ]}
+      >
+        <LinearGradient
+          colors={["transparent", "#8CEBFF", "transparent"]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={StyleSheet.absoluteFillObject}
+        />
       </Animated.View>
     </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
-  overlay: { ...StyleSheet.absoluteFillObject, zIndex: 10000, overflow: "hidden", backgroundColor: "#0A0A0F" },
-  center: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
-  wordmark: { color: "#E0F8FF", fontSize: 26, fontWeight: "800", letterSpacing: 1 },
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 10000,
+    overflow: "hidden",
+    backgroundColor: "#0A0A0F",
+  },
+  center: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  wordmark: {
+    color: "#E0F8FF",
+    fontSize: 26,
+    fontWeight: "800",
+    letterSpacing: 1,
+  },
   sweep: { position: "absolute", left: 0 },
 });

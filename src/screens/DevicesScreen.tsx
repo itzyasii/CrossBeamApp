@@ -135,7 +135,10 @@ function DevicesScreenImpl({
   const confirmRemove = (device: Device) => {
     Alert.alert(
       t("Remove saved device?"),
-      t("Remove {device} from your saved devices and revoke any automatic receiving permission.", { device: device.name }),
+      t(
+        "Remove {device} from your saved devices and revoke any automatic receiving permission.",
+        { device: device.name },
+      ),
       [
         { text: t("Cancel"), style: "cancel" },
         {
@@ -195,7 +198,10 @@ function DevicesScreenImpl({
         }}
       >
         {busy && <CrossBeamActivity size={28} />}
-        <Message style={[TV.actionText, { color: colors.textPrimary }]} message={label} />
+        <Message
+          style={[TV.actionText, { color: colors.textPrimary }]}
+          message={label}
+        />
       </FocusablePressable>
     );
     const renderDevice = (device: Device, saved: boolean) => {
@@ -239,7 +245,9 @@ function DevicesScreenImpl({
               >
                 {t(platformLabel[device.platform])} ·{" "}
                 {live ? t(deviceReadinessLabel(live)) : t("Not seen nearby")}
-                {saved && device.trustedFingerprint ? ` · ${t("Auto-accept")}` : ""}
+                {saved && device.trustedFingerprint
+                  ? ` · ${t("Auto-accept")}`
+                  : ""}
               </Text>
             </View>
           </View>
@@ -261,8 +269,14 @@ function DevicesScreenImpl({
       <View style={TV.screen}>
         <View style={TV.header}>
           <View style={TV.copy}>
-            <Message style={[TV.title, { color: colors.textPrimary }]} message="Devices" />
-            <Message style={[TV.meta, { color: colors.textSecondary }]} message="Find and manage devices on your network." />
+            <Message
+              style={[TV.title, { color: colors.textPrimary }]}
+              message="Devices"
+            />
+            <Message
+              style={[TV.meta, { color: colors.textSecondary }]}
+              message="Find and manage devices on your network."
+            />
           </View>
           {nearby &&
             action(
@@ -277,7 +291,10 @@ function DevicesScreenImpl({
         <View style={TV.columns}>
           <View style={TV.column}>
             <View style={TV.sectionHeader}>
-              <Message style={[TV.heading, { color: colors.textPrimary }]} message="Nearby" />
+              <Message
+                style={[TV.heading, { color: colors.textPrimary }]}
+                message="Nearby"
+              />
               <Text style={[TV.meta, { color: colors.textMuted }]}>
                 {count("{count} found", peers.length)}
               </Text>
@@ -319,7 +336,10 @@ function DevicesScreenImpl({
           </View>
           <View style={TV.column}>
             <View style={TV.sectionHeader}>
-              <Message style={[TV.heading, { color: colors.textPrimary }]} message="Saved" />
+              <Message
+                style={[TV.heading, { color: colors.textPrimary }]}
+                message="Saved"
+              />
               <Text style={[TV.meta, { color: colors.textMuted }]}>
                 {count("{count} saved", devices.length)}
               </Text>
@@ -344,7 +364,9 @@ function DevicesScreenImpl({
                 >
                   <ShieldCheck size={30} color={colors.accentLight} />
                   <Text style={[TV.name, { color: colors.textPrimary }]}>
-                    {refreshing ? t("Loading devices…") : t("Nothing saved yet")}
+                    {refreshing
+                      ? t("Loading devices…")
+                      : t("Nothing saved yet")}
                   </Text>
                   <Text style={[TV.emptyText, { color: colors.textSecondary }]}>
                     {t("Save a nearby device for quick access next time.")}
@@ -369,7 +391,10 @@ function DevicesScreenImpl({
         >
           <View style={S.header}>
             <View style={S.headerCopy}>
-              <Message style={[S.title, { color: colors.textPrimary }]} message="Devices" />
+              <Message
+                style={[S.title, { color: colors.textPrimary }]}
+                message="Devices"
+              />
               <Text style={[S.subtitle, { color: colors.textSecondary }]}>
                 {nearby
                   ? t("Nearby devices & saved connections.")
@@ -415,7 +440,8 @@ function DevicesScreenImpl({
               <Message
                 accessibilityRole="header"
                 style={[S.sectionTitle, { color: colors.textPrimary }]}
-               message="Saved" />
+                message="Saved"
+              />
             </View>
             <Text style={[S.deviceCount, { color: colors.textMuted }]}>
               {count("{count} saved", devices.length)}
@@ -438,7 +464,9 @@ function DevicesScreenImpl({
               </View>
               <View style={S.emptyCopy}>
                 <Text style={[S.emptyTitle, { color: colors.textPrimary }]}>
-                  {refreshing ? t("Loading saved devices…") : t("Nothing saved yet")}
+                  {refreshing
+                    ? t("Loading saved devices…")
+                    : t("Nothing saved yet")}
                 </Text>
                 <Text style={[S.emptyText, { color: colors.textSecondary }]}>
                   {nearby
@@ -507,11 +535,15 @@ function DevicesScreenImpl({
                           numberOfLines={1}
                         >
                           {readiness}
-                          {device.trustedFingerprint ? ` · ${t("Auto-accept")}` : ""}
+                          {device.trustedFingerprint
+                            ? ` · ${t("Auto-accept")}`
+                            : ""}
                         </Text>
                       </View>
                       <FocusablePressable
-                        accessibilityLabel={t("Remove saved device {device}", { device: name })}
+                        accessibilityLabel={t("Remove saved device {device}", {
+                          device: name,
+                        })}
                         onPress={() => confirmRemove(device)}
                         style={S.bookmarkAction}
                       >
@@ -528,7 +560,9 @@ function DevicesScreenImpl({
                               onPress={() =>
                                 nearby.onSelectDevice?.(liveDevice.id)
                               }
-                              accessibilityLabel={t("Send to {device}", { device: name })}
+                              accessibilityLabel={t("Send to {device}", {
+                                device: name,
+                              })}
                             />
                           )}
                       </View>

@@ -34,23 +34,21 @@ function Root() {
 
   return (
     <LanguageProvider>
-    <MotionProvider>
-      <SafeAreaProvider>
-        <View
-          style={{ flex: 1, backgroundColor: "#0A0A0F" }}
-        >
-          <App launchSplashVisible={showLaunchSplash} />
-          {!Platform.isTV && showLaunchSplash && <StatusBar hidden />}
-          {showLaunchSplash && (
-            <AppLaunchSplash
-              shouldStart={playLaunchSplash}
-              onReady={revealLaunchSplash}
-              onFinish={finishLaunchSplash}
-            />
-          )}
-        </View>
-      </SafeAreaProvider>
-    </MotionProvider>
+      <MotionProvider>
+        <SafeAreaProvider>
+          <View style={{ flex: 1, backgroundColor: "#0A0A0F" }}>
+            <App launchSplashVisible={showLaunchSplash} />
+            {!Platform.isTV && showLaunchSplash && <StatusBar hidden />}
+            {showLaunchSplash && (
+              <AppLaunchSplash
+                shouldStart={playLaunchSplash}
+                onReady={revealLaunchSplash}
+                onFinish={finishLaunchSplash}
+              />
+            )}
+          </View>
+        </SafeAreaProvider>
+      </MotionProvider>
     </LanguageProvider>
   );
 }

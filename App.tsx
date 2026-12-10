@@ -1,4 +1,9 @@
-import { layoutDirection, LTR_LAYOUT, directionalIcon, drawerSwipe } from "@/i18n/rtl";
+import {
+  layoutDirection,
+  LTR_LAYOUT,
+  directionalIcon,
+  drawerSwipe,
+} from "@/i18n/rtl";
 import { useLanguage } from "@/i18n/useLanguage";
 import { AppLockScreen } from "@/components/AppLockScreen";
 import { Message } from "@/i18n/Message";
@@ -121,7 +126,8 @@ import { getDefaultDeviceName } from "@/utils/platform";
 import { isActiveTransfer } from "@/utils/transferProgress";
 import { transferPhaseLabel } from "@/utils/transferCopy";
 
-type Tab = "home" | "discover" | "devices" | "history" | "settings" | "report" | "about";
+type Tab =
+  "home" | "discover" | "devices" | "history" | "settings" | "report" | "about";
 type TabConfig = { id: Tab; icon: any; label: string; desc: string };
 
 const ANDROID_NAVIGATION = Platform.OS === "android";
@@ -150,7 +156,27 @@ const NAVIGATION_ITEMS: TabConfig[] = [
   },
 ];
 const TABS = ANDROID_NAVIGATION
-  ? [...NAVIGATION_ITEMS.filter(({ id }) => id !== "discover" && (Platform.isTV || id !== "settings")), ...(Platform.isTV ? [{ id: "report" as const, icon: Bug, label: "Report a bug", desc: "Feedback" }, { id: "about" as const, icon: Info, label: "About", desc: "About CrossBeam" }] : [])]
+  ? [
+      ...NAVIGATION_ITEMS.filter(
+        ({ id }) => id !== "discover" && (Platform.isTV || id !== "settings"),
+      ),
+      ...(Platform.isTV
+        ? [
+            {
+              id: "report" as const,
+              icon: Bug,
+              label: "Report a bug",
+              desc: "Feedback",
+            },
+            {
+              id: "about" as const,
+              icon: Info,
+              label: "About",
+              desc: "About CrossBeam",
+            },
+          ]
+        : []),
+    ]
   : NAVIGATION_ITEMS;
 const DRAWER_ITEMS = ANDROID_NAVIGATION
   ? NAVIGATION_ITEMS.filter(({ id }) => id !== "discover")
@@ -209,7 +235,9 @@ const DOCUMENT_SECTIONS = {
   terms: TERMS_SECTIONS,
 };
 
-export default function App({ launchSplashVisible = false }: { launchSplashVisible?: boolean } = {}) {
+export default function App({
+  launchSplashVisible = false,
+}: { launchSplashVisible?: boolean } = {}) {
   const { colors, isDark } = useTheme();
   const { t: tr, count: trCount, rtl } = useLanguage();
   const { reduceMotion } = useMotion();
@@ -224,7 +252,8 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
       <Message
         accessibilityLiveRegion="polite"
         style={{ color: colors.textSecondary }}
-       message={label} />
+        message={label}
+      />
     </View>
   );
   const { width: windowWidth } = useWindowDimensions();
@@ -237,10 +266,14 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
   const DRAWER_SURFACE_HOVER = colors.surfaceHover;
   const DRAWER_BORDER = colors.border;
   const DRAWER_BORDER_STRONG = colors.borderStrong;
-  const biometricLockEnabled = useAppStore((state) => state.biometricLockEnabled);
+  const biometricLockEnabled = useAppStore(
+    (state) => state.biometricLockEnabled,
+  );
   const tvKeepAwake = useAppStore((state) => state.tvKeepAwake);
   const settingsLoaded = useAppStore((state) => state.settingsLoaded);
-  const profileSetupComplete = useAppStore((state) => state.profileSetupComplete);
+  const profileSetupComplete = useAppStore(
+    (state) => state.profileSetupComplete,
+  );
   const setThemePreference = useAppStore((state) => state.setThemePreference);
   const { authenticate, isAuthenticating } = useBiometrics();
   const [sessionUnlocked, setSessionUnlocked] = useState(false);
@@ -340,7 +373,8 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
     const centers = TABS.map(({ id }) => tabCenters[id]);
     const homeCenter = tabCenters.home;
     if (
-      homeCenter === undefined || !centers.every((center): center is number => typeof center === "number")
+      homeCenter === undefined ||
+      !centers.every((center): center is number => typeof center === "number")
     )
       return null;
     return (Platform.isTV ? tvPage : pagerX).interpolate({
@@ -449,10 +483,15 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
     });
   }, [pagerX, screenWidth]);
 
-  useLayoutEffect(() => { positionInitialTab(); }, [positionInitialTab]);
+  useLayoutEffect(() => {
+    positionInitialTab();
+  }, [positionInitialTab]);
 
-  const { getMissingDiscoveryPermissions, requestDiscoveryPermissions, requestStartupPermissions } =
-    usePermissions();
+  const {
+    getMissingDiscoveryPermissions,
+    requestDiscoveryPermissions,
+    requestStartupPermissions,
+  } = usePermissions();
   const {
     devices,
     discoveryProblem: discoveryError,
@@ -519,11 +558,17 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
     let disposed = false;
     const lock = (attempt = 0) => {
       if (disposed || AppState.currentState !== "active") return;
-      void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch((error) => {
+      void ScreenOrientation.lockAsync(
+        ScreenOrientation.OrientationLock.LANDSCAPE,
+      ).catch((error) => {
         if (disposed) return;
-        if (/activity is no longer available/i.test(String(error)) && attempt < 3) {
+        if (
+          /activity is no longer available/i.test(String(error)) &&
+          attempt < 3
+        ) {
           timer = setTimeout(() => lock(attempt + 1), 350);
-        } else console.warn("[App] Unable to lock Android TV orientation:", error);
+        } else
+          console.warn("[App] Unable to lock Android TV orientation:", error);
       });
     };
     const subscription = AppState.addEventListener("change", (state) => {
@@ -531,7 +576,11 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
       if (state === "active") lock();
     });
     lock();
-    return () => { disposed = true; clearTimeout(timer); subscription.remove(); };
+    return () => {
+      disposed = true;
+      clearTimeout(timer);
+      subscription.remove();
+    };
   }, []);
 
   // Handle Back Button for TV and Android
@@ -638,26 +687,47 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
     let disposed = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const apply = async (attempt = 0) => {
-      if (disposed || (Platform.OS === "android" && AppState.currentState !== "active")) return;
+      if (
+        disposed ||
+        (Platform.OS === "android" && AppState.currentState !== "active")
+      )
+        return;
       const results = await Promise.allSettled([
-        ...(Platform.OS === "android" ? [NavigationBar.setVisibilityAsync("hidden")] : []),
+        ...(Platform.OS === "android"
+          ? [NavigationBar.setVisibilityAsync("hidden")]
+          : []),
         SystemUI.setBackgroundColorAsync(colors.background),
       ]);
       if (disposed) return;
-      const errors = results.flatMap((result) => result.status === "rejected" ? [result.reason] : []);
-      const unavailable = errors.some((error) => /activity is no longer available/i.test(String(error)));
+      const errors = results.flatMap((result) =>
+        result.status === "rejected" ? [result.reason] : [],
+      );
+      const unavailable = errors.some((error) =>
+        /activity is no longer available/i.test(String(error)),
+      );
       if (unavailable && attempt < 3 && AppState.currentState === "active") {
         timer = setTimeout(() => void apply(attempt + 1), 350);
       }
-      errors.filter((error) => !/activity is no longer available/i.test(String(error)) || attempt >= 3)
-        .forEach((error) => console.warn("[App] System UI update failed:", error));
+      errors
+        .filter(
+          (error) =>
+            !/activity is no longer available/i.test(String(error)) ||
+            attempt >= 3,
+        )
+        .forEach((error) =>
+          console.warn("[App] System UI update failed:", error),
+        );
     };
     const subscription = AppState.addEventListener("change", (state) => {
       clearTimeout(timer);
       if (state === "active") void apply();
     });
     void apply();
-    return () => { disposed = true; clearTimeout(timer); subscription.remove(); };
+    return () => {
+      disposed = true;
+      clearTimeout(timer);
+      subscription.remove();
+    };
   }, [colors.background, launchSplashVisible, isLocked]);
 
   useEffect(() => {
@@ -673,17 +743,37 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
     let disposed = false;
     const schedule = () => {
       clearTimeout(timer);
-      if (disposed || startupAuthAttempted.current || AppState.currentState !== "active") return;
+      if (
+        disposed ||
+        startupAuthAttempted.current ||
+        AppState.currentState !== "active"
+      )
+        return;
       timer = setTimeout(() => {
-        if (disposed || startupAuthAttempted.current || AppState.currentState !== "active") return;
+        if (
+          disposed ||
+          startupAuthAttempted.current ||
+          AppState.currentState !== "active"
+        )
+          return;
         startupAuthAttempted.current = true;
         void unlock();
       }, 350);
     };
     const subscription = AppState.addEventListener("change", schedule);
     schedule();
-    return () => { disposed = true; clearTimeout(timer); subscription.remove(); };
-  }, [settingsLoaded, sessionUnlocked, biometricLockEnabled, launchSplashVisible, unlock]);
+    return () => {
+      disposed = true;
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, [
+    settingsLoaded,
+    sessionUnlocked,
+    biometricLockEnabled,
+    launchSplashVisible,
+    unlock,
+  ]);
 
   const searchNearby = useCallback(
     async (requestAccess: boolean) => {
@@ -793,7 +883,12 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
   ]);
 
   useEffect(() => {
-    if (!settingsLoaded || isLocked || !profileSetupComplete || startupDiscoveryRequested.current)
+    if (
+      !settingsLoaded ||
+      isLocked ||
+      !profileSetupComplete ||
+      startupDiscoveryRequested.current
+    )
       return;
     startupDiscoveryRequested.current = true;
     void (async () => {
@@ -804,7 +899,13 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
       }
       await searchNearby(false);
     })();
-  }, [settingsLoaded, isLocked, profileSetupComplete, requestStartupPermissions, searchNearby]);
+  }, [
+    settingsLoaded,
+    isLocked,
+    profileSetupComplete,
+    requestStartupPermissions,
+    searchNearby,
+  ]);
 
   const openReceive = useCallback(() => {
     setShowReceiveCode(true);
@@ -902,10 +1003,16 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
       Animated.timing(drawerProgress, {
         toValue: open ? 1 : 0,
         duration: open ? 340 : 280,
-        easing: open ? Easing.bezier(0.16, 1, 0.3, 1) : Easing.bezier(0.4, 0, 0.6, 1),
+        easing: open
+          ? Easing.bezier(0.16, 1, 0.3, 1)
+          : Easing.bezier(0.4, 0, 0.6, 1),
         useNativeDriver: true,
       }).start(({ finished }) => {
-        if (finished && animationId === drawerAnimationId.current && !drawerRequestedOpen.current) {
+        if (
+          finished &&
+          animationId === drawerAnimationId.current &&
+          !drawerRequestedOpen.current
+        ) {
           finishDrawerClose();
         }
       });
@@ -930,12 +1037,16 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
     }
   }, [drawerProgress, reduceMotion]);
 
-  useEffect(() => () => {
-    ++drawerAnimationId.current;
-    if (drawerFrame.current !== null) cancelAnimationFrame(drawerFrame.current);
-    drawerProgress.stopAnimation();
-    drawerAfterClose.current = null;
-  }, [drawerProgress]);
+  useEffect(
+    () => () => {
+      ++drawerAnimationId.current;
+      if (drawerFrame.current !== null)
+        cancelAnimationFrame(drawerFrame.current);
+      drawerProgress.stopAnimation();
+      drawerAfterClose.current = null;
+    },
+    [drawerProgress],
+  );
 
   const openDrawer = () => {
     if (drawerRequestedOpen.current) return;
@@ -1077,15 +1188,24 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
     ],
   );
 
-  const selectReceivedFiles = useCallback((files: SelectedFile[]) => {
-    if (ANDROID_NAVIGATION && !Platform.isTV) {
-      openDevicePicker(files);
-      return;
-    }
-    addSelectedFiles(files);
-    if (!discoveryEnabled) void searchNearby(false);
-    goToTab(HOME_TAB_INDEX);
-  }, [openDevicePicker, addSelectedFiles, discoveryEnabled, searchNearby, goToTab]);
+  const selectReceivedFiles = useCallback(
+    (files: SelectedFile[]) => {
+      if (ANDROID_NAVIGATION && !Platform.isTV) {
+        openDevicePicker(files);
+        return;
+      }
+      addSelectedFiles(files);
+      if (!discoveryEnabled) void searchNearby(false);
+      goToTab(HOME_TAB_INDEX);
+    },
+    [
+      openDevicePicker,
+      addSelectedFiles,
+      discoveryEnabled,
+      searchNearby,
+      goToTab,
+    ],
+  );
 
   const handleCreateClipboardBeam = useCallback(
     async (text: string) => {
@@ -1106,13 +1226,45 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
   }, [selectedFiles]);
 
   const openScanner = useCallback(() => setShowQrPairing(true), []);
-  const goToScreen = useCallback((id: string) => goToTab(id === "discover" ? DISCOVERY_TAB_INDEX : TABS.findIndex(tab => tab.id === id)), [goToTab]);
-  const nearbyProps = useMemo(() => ANDROID_NAVIGATION ? {
-    devices, isRefreshing, discoveryEnabled, statusMessage,
-    discoveryError: discoveryStartError ?? discoveryError,
-    onRefresh: handleStartDiscovery, nearbyAccessMissing,
-    onSelectDevice: Platform.isTV && !selectedFiles.length ? undefined : handleStartTransferRequest,
-  } : undefined, [devices, isRefreshing, discoveryEnabled, statusMessage, discoveryStartError, discoveryError, handleStartDiscovery, nearbyAccessMissing, selectedFiles.length, handleStartTransferRequest]);
+  const goToScreen = useCallback(
+    (id: string) =>
+      goToTab(
+        id === "discover"
+          ? DISCOVERY_TAB_INDEX
+          : TABS.findIndex((tab) => tab.id === id),
+      ),
+    [goToTab],
+  );
+  const nearbyProps = useMemo(
+    () =>
+      ANDROID_NAVIGATION
+        ? {
+            devices,
+            isRefreshing,
+            discoveryEnabled,
+            statusMessage,
+            discoveryError: discoveryStartError ?? discoveryError,
+            onRefresh: handleStartDiscovery,
+            nearbyAccessMissing,
+            onSelectDevice:
+              Platform.isTV && !selectedFiles.length
+                ? undefined
+                : handleStartTransferRequest,
+          }
+        : undefined,
+    [
+      devices,
+      isRefreshing,
+      discoveryEnabled,
+      statusMessage,
+      discoveryStartError,
+      discoveryError,
+      handleStartDiscovery,
+      nearbyAccessMissing,
+      selectedFiles.length,
+      handleStartTransferRequest,
+    ],
+  );
 
   const pickerDevices = showDevicePicker ? devices.filter(canSendTo) : [];
   if (ANDROID_NAVIGATION && targetDevice) {
@@ -1127,7 +1279,11 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
   const mainSwipeGesture = Gesture.Pan()
     // History owns vertical scrolling and pull-to-refresh. Keep the global
     // pan out of its responder chain unless the drawer is actually open.
-    .enabled(!Platform.isTV && !showQrPairing && (tabIndex !== HISTORY_TAB_INDEX || drawerOpen))
+    .enabled(
+      !Platform.isTV &&
+        !showQrPairing &&
+        (tabIndex !== HISTORY_TAB_INDEX || drawerOpen),
+    )
     .runOnJS(true)
     .onEnd((event) => {
       if (isLocked) return;
@@ -1138,7 +1294,13 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
 
       // Horizontal Swipe for Drawer (only from left edge or when drawer is open)
       if (isHorizontal && Math.abs(velocityX) > 300) {
-        const action = drawerSwipe(false, translationX, x - translationX, windowWidth, drawerOpen);
+        const action = drawerSwipe(
+          false,
+          translationX,
+          x - translationX,
+          windowWidth,
+          drawerOpen,
+        );
         if (action === "open") openDrawer();
         else if (action === "close") closeDrawer();
       }
@@ -1160,7 +1322,15 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
   if (isLocked) {
     if (!biometricLockEnabled) return screenLoading("Opening CrossBeam…", true);
 
-    return <AppLockScreen busy={isAuthenticating} onUnlock={() => { startupAuthAttempted.current = true; void unlock(); }} />;
+    return (
+      <AppLockScreen
+        busy={isAuthenticating}
+        onUnlock={() => {
+          startupAuthAttempted.current = true;
+          void unlock();
+        }}
+      />
+    );
   }
 
   if (!profileSetupComplete) return <OnboardingScreen />;
@@ -1168,8 +1338,12 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <GestureDetector gesture={mainSwipeGesture}>
-        <View style={[S.root, LTR_LAYOUT, { backgroundColor: colors.background }]}>
-          {!launchSplashVisible && <StatusBar style={isDark ? "light" : "dark"} translucent />}
+        <View
+          style={[S.root, LTR_LAYOUT, { backgroundColor: colors.background }]}
+        >
+          {!launchSplashVisible && (
+            <StatusBar style={isDark ? "light" : "dark"} translucent />
+          )}
 
           {/* Top Handle for vertical swipe down */}
           <View style={S.gestureOverlay} pointerEvents="none" />
@@ -1268,7 +1442,8 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                 </React.Suspense>
               </Modal>
             )}
-          {!Platform.isTV && showSettings &&
+          {!Platform.isTV &&
+            showSettings &&
             !isLocked &&
             !activeApproval &&
             !showQrPairing &&
@@ -1363,7 +1538,8 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                           fontWeight: active ? "800" : "600",
                           color: colors.textPrimary,
                         }}
-                       message={item.label} />
+                        message={item.label}
+                      />
                     </FocusablePressable>
                   );
                 })}
@@ -1376,26 +1552,46 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                 />
                 <FocusablePressable
                   accessibilityRole="tab"
-                  accessibilityState={{ selected: TABS[tabIndex]?.id === "report" }}
-                  onPress={() => goToTab(TABS.findIndex((tab) => tab.id === "report"))}
-                  style={[S.tvRailItem, TABS[tabIndex]?.id === "report" && { backgroundColor: colors.accentHighlight }]}
+                  accessibilityState={{
+                    selected: TABS[tabIndex]?.id === "report",
+                  }}
+                  onPress={() =>
+                    goToTab(TABS.findIndex((tab) => tab.id === "report"))
+                  }
+                  style={[
+                    S.tvRailItem,
+                    TABS[tabIndex]?.id === "report" && {
+                      backgroundColor: colors.accentHighlight,
+                    },
+                  ]}
                 >
                   <Bug size={23} color={colors.textSecondary} />
                   <Message
                     style={{ flex: 1, color: colors.textPrimary, fontSize: 18 }}
-                   message="Report a bug" />
+                    message="Report a bug"
+                  />
                 </FocusablePressable>
                 <FocusablePressable
                   accessibilityLabel={tr("About CrossBeam")}
                   accessibilityRole="tab"
-                  accessibilityState={{ selected: TABS[tabIndex]?.id === "about" }}
-                  onPress={() => goToTab(TABS.findIndex((tab) => tab.id === "about"))}
-                  style={[S.tvRailItem, TABS[tabIndex]?.id === "about" && { backgroundColor: colors.accentHighlight }]}
+                  accessibilityState={{
+                    selected: TABS[tabIndex]?.id === "about",
+                  }}
+                  onPress={() =>
+                    goToTab(TABS.findIndex((tab) => tab.id === "about"))
+                  }
+                  style={[
+                    S.tvRailItem,
+                    TABS[tabIndex]?.id === "about" && {
+                      backgroundColor: colors.accentHighlight,
+                    },
+                  ]}
                 >
                   <Info size={23} color={colors.textSecondary} />
                   <Message
                     style={{ flex: 1, color: colors.textPrimary, fontSize: 18 }}
-                   message="About" />
+                    message="About"
+                  />
                 </FocusablePressable>
                 {activeJob && tabIndex !== HISTORY_TAB_INDEX && (
                   <FocusablePressable
@@ -1458,7 +1654,8 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
               renderItem={({ item: t, index }) => (
                 <Animated.View
                   style={[
-                    { width: screenWidth }, layoutDirection(rtl),
+                    { width: screenWidth },
+                    layoutDirection(rtl),
                     pageTransitionStyles[Platform.isTV ? tabIndex : index],
                   ]}
                 >
@@ -1563,10 +1760,22 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                       </React.Suspense>
                     )}
                     {Platform.isTV && t.id === "report" && (
-                      <BugReportModal inline visible onClose={() => goToTab(HOME_TAB_INDEX)} fallbackVersion={appConfig.expo.version} />
+                      <BugReportModal
+                        inline
+                        visible
+                        onClose={() => goToTab(HOME_TAB_INDEX)}
+                        fallbackVersion={appConfig.expo.version}
+                      />
                     )}
                     {Platform.isTV && t.id === "about" && (
-                      <LegalDocumentModal inline visible kind="about" sections={DOCUMENT_SECTIONS.about} version={DISPLAY_VERSION} onClose={() => goToTab(HOME_TAB_INDEX)} />
+                      <LegalDocumentModal
+                        inline
+                        visible
+                        kind="about"
+                        sections={DOCUMENT_SECTIONS.about}
+                        version={DISPLAY_VERSION}
+                        onClose={() => goToTab(HOME_TAB_INDEX)}
+                      />
                     )}
                     {t.id === "settings" && (
                       <React.Suspense
@@ -1619,7 +1828,12 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                       style={{ color: colors.textSecondary }}
                     >
                       {activeJobs.length > 1
-                        ? trCount("{count} active transfers", activeJobs.length, {}, "{count} active transfer")
+                        ? trCount(
+                            "{count} active transfers",
+                            activeJobs.length,
+                            {},
+                            "{count} active transfer",
+                          )
                         : (activeJob.fileNames[0] ?? tr("Transfer"))}
                     </Text>
                   </View>
@@ -1720,7 +1934,8 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                                 : colors.textMuted,
                             },
                           ]}
-                         message={label} />
+                          message={label}
+                        />
                       )}
                       {!movingDot && (
                         <View
@@ -1805,7 +2020,13 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
             transparent
             onRequestClose={closeDevicePicker}
           >
-            <View style={[S.modalContainer, layoutDirection(rtl), { backgroundColor: "#000A" }]}>
+            <View
+              style={[
+                S.modalContainer,
+                layoutDirection(rtl),
+                { backgroundColor: "#000A" },
+              ]}
+            >
               <MotionView
                 style={[
                   S.modalContent,
@@ -1814,7 +2035,10 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
               >
                 <View style={[S.modalHeader, LTR_LAYOUT]}>
                   <Smartphone size={24} color={colors.accent} />
-                  <Message style={[S.modalTitle, { color: colors.textPrimary }]} message={"Choose a device"} />
+                  <Message
+                    style={[S.modalTitle, { color: colors.textPrimary }]}
+                    message={"Choose a device"}
+                  />
                   <FocusablePressable
                     accessibilityLabel={tr("Close device picker")}
                     onPress={closeDevicePicker}
@@ -1831,24 +2055,40 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                       marginBottom: SPACING.sm,
                       direction: "ltr",
                       textAlign: rtl ? "right" : "left",
-                      writingDirection: pickerFiles.length === 1 ? "auto" : rtl ? "rtl" : "ltr",
+                      writingDirection:
+                        pickerFiles.length === 1 ? "auto" : rtl ? "rtl" : "ltr",
                     }}
                   >
                     {pickerFiles.length === 1
                       ? pickerFiles[0].name
-                      : trCount("{count} files to send", pickerFiles.length, {}, "{count} file to send")}
+                      : trCount(
+                          "{count} files to send",
+                          pickerFiles.length,
+                          {},
+                          "{count} file to send",
+                        )}
                   </Text>
                 )}
                 <ScrollView contentContainerStyle={S.devicePickerList}>
                   {ANDROID_NAVIGATION && (
                     <>
                       {pickerDevices.length === 0 && (
-                        <Message style={{ color: colors.textSecondary, fontSize: 14, lineHeight: 24, alignSelf: "stretch" }} message={isRefreshing
-                            ? "Keep CrossBeam open on both devices."
-                            : nearbyAccessMissing
-                              ? "Allow nearby access or scan a QR code."
-                              : (discoveryError ??
-                                "Open CrossBeam on the other device and tap Receive.")} />
+                        <Message
+                          style={{
+                            color: colors.textSecondary,
+                            fontSize: 14,
+                            lineHeight: 24,
+                            alignSelf: "stretch",
+                          }}
+                          message={
+                            isRefreshing
+                              ? "Keep CrossBeam open on both devices."
+                              : nearbyAccessMissing
+                                ? "Allow nearby access or scan a QR code."
+                                : (discoveryError ??
+                                  "Open CrossBeam on the other device and tap Receive.")
+                          }
+                        />
                       )}
                       {!Platform.isTV && (
                         <FocusablePressable
@@ -1860,7 +2100,15 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                           style={S.devicePickerItem}
                         >
                           <ScanLine size={20} color={colors.accent} />
-                          <Message style={{ color: colors.textPrimary, flexShrink: 1, fontSize: 15, lineHeight: 24 }} message={"Scan QR"} />
+                          <Message
+                            style={{
+                              color: colors.textPrimary,
+                              flexShrink: 1,
+                              fontSize: 15,
+                              lineHeight: 24,
+                            }}
+                            message={"Scan QR"}
+                          />
                         </FocusablePressable>
                       )}
                       {(pickerDevices.length === 0 || isRefreshing) && (
@@ -1870,11 +2118,16 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                           style={S.devicePickerItem}
                         >
                           {isRefreshing && <CrossBeamActivity size={24} />}
-                          <Message style={{ color: colors.textPrimary }} message={isRefreshing
-                              ? "Searching…"
-                              : nearbyAccessMissing
-                                ? "Allow nearby access"
-                                : "Search again"} />
+                          <Message
+                            style={{ color: colors.textPrimary }}
+                            message={
+                              isRefreshing
+                                ? "Searching…"
+                                : nearbyAccessMissing
+                                  ? "Allow nearby access"
+                                  : "Search again"
+                            }
+                          />
                         </FocusablePressable>
                       )}
                       {nearbyAccessMissing && (
@@ -1884,7 +2137,10 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                           }}
                           style={S.devicePickerItem}
                         >
-                          <Message style={{ color: colors.textPrimary }} message={"Open Android settings"} />
+                          <Message
+                            style={{ color: colors.textPrimary }}
+                            message={"Open Android settings"}
+                          />
                         </FocusablePressable>
                       )}
                     </>
@@ -1915,7 +2171,12 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         <Text
                           style={[
                             S.devicePickerName,
-                            { color: colors.textPrimary, direction: "ltr", textAlign: rtl ? "right" : "left", writingDirection: "auto" },
+                            {
+                              color: colors.textPrimary,
+                              direction: "ltr",
+                              textAlign: rtl ? "right" : "left",
+                              writingDirection: "auto",
+                            },
                           ]}
                           numberOfLines={1}
                         >
@@ -1926,14 +2187,21 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                             S.devicePickerMeta,
                             { color: colors.textSecondary },
                           ]}
-                         message={ANDROID_NAVIGATION
-                            ? deviceReadinessLabel(device)
-                            : (device.statusMessage ??
-                              (device.isTransferReady
-                                ? "Ready to share"
-                                : "Nearby"))} />
+                          message={
+                            ANDROID_NAVIGATION
+                              ? deviceReadinessLabel(device)
+                              : (device.statusMessage ??
+                                (device.isTransferReady
+                                  ? "Ready to share"
+                                  : "Nearby"))
+                          }
+                        />
                       </View>
-                      <ChevronRight size={18} color={colors.accent} style={directionalIcon(rtl)} />
+                      <ChevronRight
+                        size={18}
+                        color={colors.accent}
+                        style={directionalIcon(rtl)}
+                      />
                     </FocusablePressable>
                   ))}
                 </ScrollView>
@@ -1943,7 +2211,10 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
 
           {drawerOpen && (
             <Animated.View
-              style={[S.drawer, { start: 0, transform: [{ translateX: drawerX }] }]}
+              style={[
+                S.drawer,
+                { start: 0, transform: [{ translateX: drawerX }] },
+              ]}
             >
               <ScrollView
                 showsVerticalScrollIndicator={false}
@@ -1957,8 +2228,12 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                   borderEndColor: DRAWER_BORDER,
                 }}
                 contentContainerStyle={[
-                  S.drawerInner, layoutDirection(rtl),
-                  { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 8 },
+                  S.drawerInner,
+                  layoutDirection(rtl),
+                  {
+                    paddingTop: insets.top + 12,
+                    paddingBottom: insets.bottom + 8,
+                  },
                 ]}
               >
                 {/* Header */}
@@ -1966,7 +2241,15 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                   <View style={[S.drawerHeaderTop, { alignItems: "center" }]}>
                     <CrossBeamWordmark width={196} />
                     <Text
-                      style={[S.drawerVersion, { color: DRAWER_TEXT_MUTED, textAlign: rtl ? "right" : "left", writingDirection: rtl ? "rtl" : "ltr", letterSpacing: rtl ? 0 : 1 }]}
+                      style={[
+                        S.drawerVersion,
+                        {
+                          color: DRAWER_TEXT_MUTED,
+                          textAlign: rtl ? "right" : "left",
+                          writingDirection: rtl ? "rtl" : "ltr",
+                          letterSpacing: rtl ? 0 : 1,
+                        },
+                      ]}
                     >
                       {tr("Version {version}", { version: DISPLAY_VERSION })}
                     </Text>
@@ -2004,7 +2287,10 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                             : DRAWER_TEXT_MUTED,
                         },
                       ]}
-                     message={discoveryEnabled ? "Finding devices" : "Not looking"} />
+                      message={
+                        discoveryEnabled ? "Finding devices" : "Not looking"
+                      }
+                    />
                   </View>
                 </View>
 
@@ -2024,15 +2310,17 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         <FocusablePressable
                           key={t.id}
                           hasTVPreferredFocus={Platform.isTV && isActive}
-                          onPress={() => closeDrawerThen(() => {
-                            if (ANDROID_NAVIGATION && t.id === "settings") {
-                              setShowSettings(true);
-                              return;
-                            }
-                            if (ANDROID_NAVIGATION && t.id === "devices")
-                              openNearbyDevices();
-                            else goToTab(routeIndex);
-                          })}
+                          onPress={() =>
+                            closeDrawerThen(() => {
+                              if (ANDROID_NAVIGATION && t.id === "settings") {
+                                setShowSettings(true);
+                                return;
+                              }
+                              if (ANDROID_NAVIGATION && t.id === "devices")
+                                openNearbyDevices();
+                              else goToTab(routeIndex);
+                            })
+                          }
                           style={[
                             S.drawerItem,
                             isActive && {
@@ -2079,18 +2367,23 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                                 },
                                 isActive && { fontWeight: "900" },
                               ]}
-                             message={t.label} />
+                              message={t.label}
+                            />
                           </View>
                         </FocusablePressable>
                       );
                     })}
                     <FocusablePressable
                       accessibilityLabel={tr("Report a bug")}
-                      onPress={() => closeDrawerThen(() => {
-                        setShowBugReport(true);
-                      })}
+                      onPress={() =>
+                        closeDrawerThen(() => {
+                          setShowBugReport(true);
+                        })
+                      }
                       style={S.drawerItem}
-                      focusedStyle={isDark ? { shadowOpacity: 0, elevation: 0 } : undefined}
+                      focusedStyle={
+                        isDark ? { shadowOpacity: 0, elevation: 0 } : undefined
+                      }
                     >
                       <View
                         style={[
@@ -2107,7 +2400,8 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                       <View style={S.itemTextWrap}>
                         <Message
                           style={[S.itemName, { color: DRAWER_TEXT_PRIMARY }]}
-                         message="Report a bug" />
+                          message="Report a bug"
+                        />
                       </View>
                     </FocusablePressable>
                   </View>
@@ -2125,9 +2419,11 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                   <View style={[S.legalLinks, LTR_LAYOUT]}>
                     {ANDROID_NAVIGATION && (
                       <FocusablePressable
-                        onPress={() => closeDrawerThen(() => {
-                          setDocumentModal({ kind: "about", visible: true });
-                        })}
+                        onPress={() =>
+                          closeDrawerThen(() => {
+                            setDocumentModal({ kind: "about", visible: true });
+                          })
+                        }
                         style={S.legalLink}
                       >
                         <Info size={16} color={DRAWER_TEXT_SECONDARY} />
@@ -2136,13 +2432,16 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                             S.legalLinkText,
                             { color: DRAWER_TEXT_PRIMARY },
                           ]}
-                         message="About" />
+                          message="About"
+                        />
                       </FocusablePressable>
                     )}
                     <FocusablePressable
-                      onPress={() => closeDrawerThen(() => {
-                        setDocumentModal({ kind: "privacy", visible: true });
-                      })}
+                      onPress={() =>
+                        closeDrawerThen(() => {
+                          setDocumentModal({ kind: "privacy", visible: true });
+                        })
+                      }
                       style={S.legalLink}
                     >
                       <ShieldCheck size={16} color={DRAWER_TEXT_SECONDARY} />
@@ -2151,12 +2450,15 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                           S.legalLinkText,
                           { color: DRAWER_TEXT_PRIMARY },
                         ]}
-                       message={"Privacy"} />
+                        message={"Privacy"}
+                      />
                     </FocusablePressable>
                     <FocusablePressable
-                      onPress={() => closeDrawerThen(() => {
-                        setDocumentModal({ kind: "terms", visible: true });
-                      })}
+                      onPress={() =>
+                        closeDrawerThen(() => {
+                          setDocumentModal({ kind: "terms", visible: true });
+                        })
+                      }
                       style={S.legalLink}
                     >
                       <FileText size={16} color={DRAWER_TEXT_SECONDARY} />
@@ -2165,7 +2467,8 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                           S.legalLinkText,
                           { color: DRAWER_TEXT_PRIMARY },
                         ]}
-                       message={"Terms"} />
+                        message={"Terms"}
+                      />
                     </FocusablePressable>
                   </View>
                   <FocusablePressable
@@ -2193,7 +2496,8 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         S.themeSwitchText,
                         { color: DRAWER_TEXT_PRIMARY },
                       ]}
-                     message={isDark ? "Light Mode" : "Dark Mode"} />
+                      message={isDark ? "Light Mode" : "Dark Mode"}
+                    />
                   </FocusablePressable>
                 </View>
               </ScrollView>
@@ -2396,7 +2700,6 @@ const S = StyleSheet.create({
   androidCenterTab: { top: 0 },
   centerTabFocused: { borderWidth: 7 },
 
-
   drawer: {
     position: "absolute",
     top: 0,
@@ -2496,7 +2799,12 @@ const S = StyleSheet.create({
     gap: 6,
     borderRadius: 10,
   },
-  legalLinkText: { fontSize: 12, fontWeight: "800", flexShrink: 1, textAlign: "center" },
+  legalLinkText: {
+    fontSize: 12,
+    fontWeight: "800",
+    flexShrink: 1,
+    textAlign: "center",
+  },
   themeSwitch: {
     flexDirection: "row",
     alignItems: "center",
@@ -2562,7 +2870,12 @@ const S = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
-  devicePickerName: { alignSelf: "stretch", fontSize: 15, fontWeight: "700", lineHeight: 24 },
+  devicePickerName: {
+    alignSelf: "stretch",
+    fontSize: 15,
+    fontWeight: "700",
+    lineHeight: 24,
+  },
   devicePickerMeta: {
     alignSelf: "stretch",
     fontSize: 13,

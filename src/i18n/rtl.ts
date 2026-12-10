@@ -14,11 +14,21 @@ export const directionalIcon = (rtl: boolean): ViewStyle => ({
   transform: [{ scaleX: rtl ? -1 : 1 }],
 });
 /** Physical pager indexes stay LTR; semantic indexes follow the reading order. */
-export function physicalPage(index: number, total: number, rtl: boolean): number {
+export function physicalPage(
+  index: number,
+  total: number,
+  rtl: boolean,
+): number {
   return rtl ? total - 1 - index : index;
 }
 export const logicalPage = physicalPage;
-export function drawerSwipe(rtl: boolean, translationX: number, startX: number, width: number, open: boolean): "open" | "close" | null {
+export function drawerSwipe(
+  rtl: boolean,
+  translationX: number,
+  startX: number,
+  width: number,
+  open: boolean,
+): "open" | "close" | null {
   const inward = rtl ? -translationX : translationX;
   const fromStart = rtl ? startX >= width - 50 : startX <= 50;
   if (!open && fromStart && inward > 100) return "open";

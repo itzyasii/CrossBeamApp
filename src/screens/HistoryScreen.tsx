@@ -49,7 +49,10 @@ import { formatBytes, formatDate } from "@/utils/helpers";
 import { FONT_SIZE, RADIUS, SPACING } from "@/theme/colors";
 import { transferPhaseLabel, transferRouteLabel } from "@/utils/transferCopy";
 import { isActiveTransfer } from "@/utils/transferProgress";
-import { CrossBeamActivity, TransferActivity } from "@/components/CrossBeamActivity";
+import {
+  CrossBeamActivity,
+  TransferActivity,
+} from "@/components/CrossBeamActivity";
 import { TransferSuccessMark } from "@/components/TransferSuccessMark";
 import { transferErrorSummary } from "@/utils/userMessage";
 import {
@@ -119,7 +122,11 @@ function HistoryAction({
       ]}
     >
       {Icon && <Icon size={15} color={color} strokeWidth={2.2} />}
-      {literal ? <Text style={[S.actionText, { color }]}>{label}</Text> : <Message style={[S.actionText, { color }]} message={label} />}
+      {literal ? (
+        <Text style={[S.actionText, { color }]}>{label}</Text>
+      ) : (
+        <Message style={[S.actionText, { color }]} message={label} />
+      )}
     </FocusablePressable>
   );
 }
@@ -142,20 +149,47 @@ function HistoryScreenImpl({
   const copyAlign = rtl ? S.rtlText : S.ltrText;
   // Keep device names physically right-aligned regardless of their script.
   // Android resolves relative text gravity against the native OS direction.
-  const routeAlign = { ...copyAlign, direction: "ltr" as const, textAlign: rtl !== I18nManager.isRTL ? "right" as const : "left" as const };
+  const routeAlign = {
+    ...copyAlign,
+    direction: "ltr" as const,
+    textAlign:
+      rtl !== I18nManager.isRTL ? ("right" as const) : ("left" as const),
+  };
   const localDate = (timestamp: number) => {
-    if (language !== "ur" && language !== "ar" && language !== "fa" && language !== "ps") return formatDate(timestamp);
+    if (
+      language !== "ur" &&
+      language !== "ar" &&
+      language !== "fa" &&
+      language !== "ps"
+    )
+      return formatDate(timestamp);
     const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
     if (seconds < 10) return t("Just now");
     if (seconds < 60) return count("{count} seconds ago", seconds);
-    if (seconds < 3600) return count("{count} minutes ago", Math.floor(seconds / 60));
-    if (seconds < 86400) return count("{count} hours ago", Math.floor(seconds / 3600));
+    if (seconds < 3600)
+      return count("{count} minutes ago", Math.floor(seconds / 60));
+    if (seconds < 86400)
+      return count("{count} hours ago", Math.floor(seconds / 3600));
     return count("{count} days ago", Math.floor(seconds / 86400));
   };
   const routeCopy = (job: TransferJob) => {
-    if (language !== "ur" && language !== "ar" && language !== "fa" && language !== "ps") return transferRouteLabel(job);
-    if (job.fromDeviceName === "This Device") return t(job.status === "completed" ? "Sent to {device}" : "To {device}", { device: "\u2068" + job.toDeviceName + "\u2069" });
-    if (job.toDeviceName === "This Device") return t(job.status === "completed" ? "Received from {device}" : "From {device}", { device: "\u2068" + job.fromDeviceName + "\u2069" });
+    if (
+      language !== "ur" &&
+      language !== "ar" &&
+      language !== "fa" &&
+      language !== "ps"
+    )
+      return transferRouteLabel(job);
+    if (job.fromDeviceName === "This Device")
+      return t(
+        job.status === "completed" ? "Sent to {device}" : "To {device}",
+        { device: "\u2068" + job.toDeviceName + "\u2069" },
+      );
+    if (job.toDeviceName === "This Device")
+      return t(
+        job.status === "completed" ? "Received from {device}" : "From {device}",
+        { device: "\u2068" + job.fromDeviceName + "\u2069" },
+      );
     return transferRouteLabel(job);
   };
   const [, setRefreshing] = useState(false);
@@ -239,7 +273,9 @@ function HistoryScreenImpl({
     });
   }, [transfers]);
 
-  useEffect(() => { setVisibleLimit(100); }, [filter, deferredQuery]);
+  useEffect(() => {
+    setVisibleLimit(100);
+  }, [filter, deferredQuery]);
 
   const filteredTransfers = useMemo(() => {
     const normalizedQuery = deferredQuery.trim().toLowerCase();
@@ -253,8 +289,15 @@ function HistoryScreenImpl({
       if (!normalizedQuery) return true;
       let searchable = searchCache.current.get(job);
       if (searchable === undefined) {
-        searchable = [...(job.fileNames ?? []), job.fileName, job.fromDeviceName, job.toDeviceName]
-          .filter(Boolean).join(" ").toLowerCase();
+        searchable = [
+          ...(job.fileNames ?? []),
+          job.fileName,
+          job.fromDeviceName,
+          job.toDeviceName,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
         searchCache.current.set(job, searchable);
       }
       return searchable.includes(normalizedQuery);
@@ -265,13 +308,31 @@ function HistoryScreenImpl({
         Number(isActiveTransfer(first.status)),
     );
   }, [filter, transfers, deferredQuery]);
-  const visibleTransfers = useMemo(() => filteredTransfers.slice(0, visibleLimit), [filteredTransfers, visibleLimit]);
+  const visibleTransfers = useMemo(
+    () => filteredTransfers.slice(0, visibleLimit),
+    [filteredTransfers, visibleLimit],
+  );
   // Filtered results may be sparse across pages. Continue only while History is visible.
   useEffect(() => {
-    if (active && hasMoreHistory && !loadingHistoryPage && filteredTransfers.length < visibleLimit && (deferredQuery.trim() || filter !== "all")) {
+    if (
+      active &&
+      hasMoreHistory &&
+      !loadingHistoryPage &&
+      filteredTransfers.length < visibleLimit &&
+      (deferredQuery.trim() || filter !== "all")
+    ) {
       void onLoadMoreHistory?.();
     }
-  }, [active, hasMoreHistory, loadingHistoryPage, filteredTransfers.length, visibleLimit, deferredQuery, filter, onLoadMoreHistory]);
+  }, [
+    active,
+    hasMoreHistory,
+    loadingHistoryPage,
+    filteredTransfers.length,
+    visibleLimit,
+    deferredQuery,
+    filter,
+    onLoadMoreHistory,
+  ]);
 
   const clearHistory = () => {
     Alert.alert(
@@ -412,12 +473,13 @@ function HistoryScreenImpl({
   const brandedRefresh = useBrandedRefresh(loadHistory);
   return (
     <View style={[{ flex: 1 }, direction]}>
-        <FlatList
-          ref={list}
-          style={{ flex: 1 }}
-          nestedScrollEnabled
-          scrollEnabled
-          refreshControl={Platform.isTV ? undefined : (
+      <FlatList
+        ref={list}
+        style={{ flex: 1 }}
+        nestedScrollEnabled
+        scrollEnabled
+        refreshControl={
+          Platform.isTV ? undefined : (
             <RefreshControl
               refreshing={brandedRefresh.refreshing}
               onRefresh={() => void brandedRefresh.refresh()}
@@ -428,110 +490,124 @@ function HistoryScreenImpl({
               tintColor="transparent"
               progressBackgroundColor="transparent"
             />
-          )}
-          data={visibleTransfers}
-          onEndReached={() => {
-            if (!active) return;
-            if (visibleLimit < filteredTransfers.length) setVisibleLimit(limit => limit + 100);
-            else if (hasMoreHistory && !loadingHistoryPage) {
-              setVisibleLimit(limit => limit + 100);
-              void onLoadMoreHistory?.();
-            }
-          }}
-          onEndReachedThreshold={0.5}
-          keyExtractor={(job) => job.id}
-          initialNumToRender={Platform.isTV ? 4 : 8}
-          maxToRenderPerBatch={Platform.isTV ? 4 : 8}
-          windowSize={Platform.isTV ? 3 : 7}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={[S.container, direction]}
-          ListHeaderComponent={
-            <>
-              <Message
-                accessibilityRole="header"
-                style={[S.title, { color: colors.textPrimary }, copyAlign]}
-               message="History" />
+          )
+        }
+        data={visibleTransfers}
+        onEndReached={() => {
+          if (!active) return;
+          if (visibleLimit < filteredTransfers.length)
+            setVisibleLimit((limit) => limit + 100);
+          else if (hasMoreHistory && !loadingHistoryPage) {
+            setVisibleLimit((limit) => limit + 100);
+            void onLoadMoreHistory?.();
+          }
+        }}
+        onEndReachedThreshold={0.5}
+        keyExtractor={(job) => job.id}
+        initialNumToRender={Platform.isTV ? 4 : 8}
+        maxToRenderPerBatch={Platform.isTV ? 4 : 8}
+        windowSize={Platform.isTV ? 3 : 7}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[S.container, direction]}
+        ListHeaderComponent={
+          <>
+            <Message
+              accessibilityRole="header"
+              style={[S.title, { color: colors.textPrimary }, copyAlign]}
+              message="History"
+            />
 
-              {transfers.length > 0 && (
-                <View style={S.searchArea}>
-                  <View
+            {transfers.length > 0 && (
+              <View style={S.searchArea}>
+                <View
+                  style={[
+                    S.searchBox,
+                    {
+                      borderColor: colors.border,
+                      backgroundColor: colors.surface,
+                    },
+                  ]}
+                >
+                  <Search
+                    size={18}
+                    color={colors.textMuted}
+                    strokeWidth={2.3}
+                  />
+                  <TextInput
+                    value={query}
+                    onChangeText={setQuery}
+                    accessibilityLabel={t("Search sharing history")}
+                    placeholder={t("Search files or devices")}
+                    placeholderTextColor={colors.textMuted}
                     style={[
-                      S.searchBox,
+                      S.searchInput,
                       {
-                        borderColor: colors.border,
-                        backgroundColor: colors.surface,
+                        color: colors.textPrimary,
+                        textAlign: query ? "auto" : rtl ? "right" : "left",
                       },
                     ]}
-                  >
-                    <Search
-                      size={18}
-                      color={colors.textMuted}
-                      strokeWidth={2.3}
-                    />
-                    <TextInput
-                      value={query}
-                      onChangeText={setQuery}
-                      accessibilityLabel={t("Search sharing history")}
-                      placeholder={t("Search files or devices")}
-                      placeholderTextColor={colors.textMuted}
-                      style={[S.searchInput, { color: colors.textPrimary, textAlign: query ? "auto" : rtl ? "right" : "left" }]}
-                    />
-                    {query !== "" && (
+                  />
+                  {query !== "" && (
+                    <FocusablePressable
+                      accessibilityLabel={t("Clear search")}
+                      onPress={() => setQuery("")}
+                      style={S.clearSearch}
+                    >
+                      <X size={17} color={colors.textSecondary} />
+                    </FocusablePressable>
+                  )}
+                </View>
+                <View style={[S.filterRow, LTR_LAYOUT]}>
+                  {HISTORY_FILTERS.filter(
+                    (item) => item !== "active" || Platform.OS === "android",
+                  ).map((item) => {
+                    const selected = item === filter;
+                    return (
                       <FocusablePressable
-                        accessibilityLabel={t("Clear search")}
-                        onPress={() => setQuery("")}
-                        style={S.clearSearch}
+                        key={item}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected }}
+                        onPress={() => {
+                          setFilter(item);
+                          setExpandedJob(null);
+                        }}
+                        style={[
+                          S.filterChip,
+                          {
+                            backgroundColor: selected
+                              ? colors.accentHighlight
+                              : "transparent",
+                          },
+                        ]}
                       >
-                        <X size={17} color={colors.textSecondary} />
-                      </FocusablePressable>
-                    )}
-                  </View>
-                  <View style={[S.filterRow, LTR_LAYOUT]}>
-                    {HISTORY_FILTERS.filter(
-                      (item) => item !== "active" || Platform.OS === "android",
-                    ).map((item) => {
-                      const selected = item === filter;
-                      return (
-                        <FocusablePressable
-                          key={item}
-                          accessibilityRole="tab"
-                          accessibilityState={{ selected }}
-                          onPress={() => {
-                            setFilter(item);
-                            setExpandedJob(null);
-                          }}
+                        <Message
                           style={[
-                            S.filterChip,
+                            S.filterText,
                             {
-                              backgroundColor: selected
-                                ? colors.accentHighlight
-                                : "transparent",
+                              color: selected
+                                ? colors.accentLight
+                                : colors.textSecondary,
                             },
                           ]}
-                        >
-                          <Message
-                            style={[
-                              S.filterText,
-                              {
-                                color: selected
-                                  ? colors.accentLight
-                                  : colors.textSecondary,
-                              },
-                            ]}
-                           message={item} />
-                        </FocusablePressable>
-                      );
-                    })}
-                  </View>
+                          message={item}
+                        />
+                      </FocusablePressable>
+                    );
+                  })}
                 </View>
-              )}
-            </>
-          }
-          ListFooterComponent={
-            <>
-            {loadingHistoryPage && <View style={{ padding: 16, alignItems: "center" }}><CrossBeamActivity size={32} /></View>}
+              </View>
+            )}
+          </>
+        }
+        ListFooterComponent={
+          <>
+            {loadingHistoryPage && (
+              <View style={{ padding: 16, alignItems: "center" }}>
+                <CrossBeamActivity size={32} />
+              </View>
+            )}
             {filter === "all" &&
             !query.trim() &&
             (transfers.length > 0 || collections.length > 0) ? (
@@ -584,13 +660,22 @@ function HistoryScreenImpl({
                             { color: colors.textSecondary },
                           ]}
                         >
-                          {count("{count} files", collection.fileNames.length, {}, "{count} file")} -{" "}
-                          {formatBytes(collection.totalBytes)}
+                          {count(
+                            "{count} files",
+                            collection.fileNames.length,
+                            {},
+                            "{count} file",
+                          )}{" "}
+                          - {formatBytes(collection.totalBytes)}
                         </Text>
                         <Text style={[S.date, { color: colors.textMuted }]}>
                           {collection.lastSentAt
-                            ? t("Last sent {date}", { date: localDate(collection.lastSentAt) })
-                            : t("Created {date}", { date: localDate(collection.createdAt) })}
+                            ? t("Last sent {date}", {
+                                date: localDate(collection.lastSentAt),
+                              })
+                            : t("Created {date}", {
+                                date: localDate(collection.createdAt),
+                              })}
                         </Text>
                       </GlassCard>
                     ))}
@@ -598,286 +683,328 @@ function HistoryScreenImpl({
                 )}
               </View>
             ) : null}
-            </>
-          }
-          ListEmptyComponent={
-            transfers.length === 0 ? (
-              <GlassCard animate>
-                <View style={S.empty}>
-                  <FileText
-                    size={34}
-                    color={colors.accentLight}
-                    strokeWidth={2.1}
-                  />
-                  <Text style={[S.emptyTitle, { color: colors.textPrimary }]}>
-                    {t("No history yet")}
-                  </Text>
-                  <Text style={[S.emptyText, { color: colors.textSecondary }]}>
-                    {t("Files you send or receive will appear here.")}
-                  </Text>
-                </View>
-              </GlassCard>
-            ) : (
+          </>
+        }
+        ListEmptyComponent={
+          transfers.length === 0 ? (
+            <GlassCard animate>
               <View style={S.empty}>
+                <FileText
+                  size={34}
+                  color={colors.accentLight}
+                  strokeWidth={2.1}
+                />
+                <Text style={[S.emptyTitle, { color: colors.textPrimary }]}>
+                  {t("No history yet")}
+                </Text>
                 <Text style={[S.emptyText, { color: colors.textSecondary }]}>
-                  {query.trim()
-                    ? t("No matches. Try another file or device name.")
-                    : filter === "active"
-                      ? t("No active transfers.")
-                      : filter === "sent"
-                        ? t("No sent files yet.")
-                        : t("No received files yet.")}
+                  {t("Files you send or receive will appear here.")}
                 </Text>
               </View>
-            )
-          }
-          renderItem={({ item: job }) => {
-            const active = isActiveTransfer(job.status);
-            const received = job.toDeviceName === "This Device";
-            const DirectionIcon = received ? ArrowDownLeft : ArrowUpRight;
-            const color = statusColor(job.status, colors);
-            const expanded = expandedJob === job.id;
-            const verified = reports[job.id]?.verified ?? job.integrityVerified;
-            const fileName = job.fileNames?.[0] ?? job.fileName ?? "Transfer";
-            const fileCount = Math.max(
-              1,
-              job.fileNames?.length ?? 0,
-              job.sourceFiles?.length ?? 0,
-              job.fileResults?.length ?? 0,
-            );
-            const savedFiles = (job.fileResults ?? []).filter(
-              (file): file is TransferFileResult & { savedUri: string } =>
-                Boolean(file.savedUri),
-            );
-            const shareFiles = savedFiles.length
-              ? savedFiles.map((file) => ({
-                  id: file.savedUri,
-                  name: file.name,
-                  uri: toFileUri(file.savedUri),
-                  sizeBytes: file.sizeBytes ?? 0,
-                  mimeType: file.mimeType,
-                }))
-              : job.status === "completed" && Platform.OS === "android"
-                ? (job.sourceFiles ?? [])
-                : [];
-            const committedCount =
-              job.fileResults?.filter((file) => file.status === "completed")
-                .length ?? 0;
-            const partial = committedCount > 0 && committedCount < fileCount;
-            const canRetry = !active && Boolean(job.retryable && onRetry);
-            const canShare = !active && shareFiles.length > 0;
-            const canOpen =
-              !active && (job.status === "completed" || savedFiles.length > 0);
-            const canOpenBatch = canOpen && savedFiles.length > 1;
-            const openPrimary =
-              canOpen && !canOpenBatch && !canRetry && (received || !canShare);
-            const sharePrimary =
-              canShare && !canRetry && !canOpenBatch && !openPrimary;
-            const showDetails = !active && !canOpenBatch;
-            const toggleDetails = () =>
-              setExpandedJob(expanded ? null : job.id);
-            const openFile = (file?: TransferFileResult, index?: number) => {
-              restorePreviewFocus(job.id + ":open:" + (index ?? "primary"));
-              void handleJobPress(job, file);
-            };
-            const statusLabel = transferPhaseLabel(job);
-            const progressMatch = /^(Sending|Receiving) · (\d+)%$/.exec(statusLabel);
-            const statusCopy = progressMatch ? t(`${progressMatch[1]} · {progress}%`, { progress: Number(progressMatch[2]) }) : received && job.status === "completed" ? ((language === "ur" || language === "ar" || language === "fa" || language === "ps") ? t("File saved") : t(statusLabel)) : t(statusLabel);
-            const progress = Math.min(100, Math.max(0, job.progress));
-            return (
-              <GlassCard padding={SPACING.md} accentBorder={active}>
-                <View style={S.item}>
-                  <View
-                    style={[
-                      S.directionIcon,
-                      { backgroundColor: colors.accentHighlight },
-                    ]}
-                  >
-                    {active ? (
-                      <TransferActivity job={job} size={23} />
-                    ) : job.status === "completed" ? (
-                      <TransferSuccessMark
-                        animate={Date.now() - job.updatedAt < 5000}
-                      />
-                    ) : (
-                      <DirectionIcon
-                        size={19}
-                        color={colors.accentLight}
-                        strokeWidth={2.4}
-                      />
-                    )}
-                  </View>
-                  <View style={S.itemCopy}>
-                    <Text
-                      style={[S.name, { color: colors.textPrimary, writingDirection: "auto", textAlign: "auto" }]}
-                      numberOfLines={2}
-                    >
-                      {fileName}
-                    </Text>
-                    <Text
-                      style={[S.route, routeAlign, { color: colors.textSecondary }]}
-                      numberOfLines={1}
-                    >
-                      {routeCopy(job)}
-                    </Text>
-                    <View style={S.metadata}>
-                      {(received || job.status !== "completed") && (
-                        <Text style={[S.statusText, { color }]}>
-                          {statusCopy}
-                        </Text>
-                      )}
-                      <Text style={[S.metaText, { color: colors.textMuted }]}>
-                        {[
-                          fileCount > 1 && count("{count} files", fileCount, {}, "{count} file"),
-                          formatBytes(job.sizeBytes),
-                          localDate(job.updatedAt),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-                {job.status === "in-progress" && (
-                  <View
-                    accessibilityRole="progressbar"
-                    accessibilityLabel={t("Transfer progress")}
-                    accessibilityValue={{ min: 0, max: 100, now: progress }}
-                    style={[
-                      S.progressTrack, LTR_LAYOUT,
-                      { backgroundColor: colors.surfaceHover },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        S.progressFill,
-                        {
-                          width: (progress + "%") as `${number}%`,
-                          backgroundColor: colors.accent,
-                        },
-                      ]}
+            </GlassCard>
+          ) : (
+            <View style={S.empty}>
+              <Text style={[S.emptyText, { color: colors.textSecondary }]}>
+                {query.trim()
+                  ? t("No matches. Try another file or device name.")
+                  : filter === "active"
+                    ? t("No active transfers.")
+                    : filter === "sent"
+                      ? t("No sent files yet.")
+                      : t("No received files yet.")}
+              </Text>
+            </View>
+          )
+        }
+        renderItem={({ item: job }) => {
+          const active = isActiveTransfer(job.status);
+          const received = job.toDeviceName === "This Device";
+          const DirectionIcon = received ? ArrowDownLeft : ArrowUpRight;
+          const color = statusColor(job.status, colors);
+          const expanded = expandedJob === job.id;
+          const verified = reports[job.id]?.verified ?? job.integrityVerified;
+          const fileName = job.fileNames?.[0] ?? job.fileName ?? "Transfer";
+          const fileCount = Math.max(
+            1,
+            job.fileNames?.length ?? 0,
+            job.sourceFiles?.length ?? 0,
+            job.fileResults?.length ?? 0,
+          );
+          const savedFiles = (job.fileResults ?? []).filter(
+            (file): file is TransferFileResult & { savedUri: string } =>
+              Boolean(file.savedUri),
+          );
+          const shareFiles = savedFiles.length
+            ? savedFiles.map((file) => ({
+                id: file.savedUri,
+                name: file.name,
+                uri: toFileUri(file.savedUri),
+                sizeBytes: file.sizeBytes ?? 0,
+                mimeType: file.mimeType,
+              }))
+            : job.status === "completed" && Platform.OS === "android"
+              ? (job.sourceFiles ?? [])
+              : [];
+          const committedCount =
+            job.fileResults?.filter((file) => file.status === "completed")
+              .length ?? 0;
+          const partial = committedCount > 0 && committedCount < fileCount;
+          const canRetry = !active && Boolean(job.retryable && onRetry);
+          const canShare = !active && shareFiles.length > 0;
+          const canOpen =
+            !active && (job.status === "completed" || savedFiles.length > 0);
+          const canOpenBatch = canOpen && savedFiles.length > 1;
+          const openPrimary =
+            canOpen && !canOpenBatch && !canRetry && (received || !canShare);
+          const sharePrimary =
+            canShare && !canRetry && !canOpenBatch && !openPrimary;
+          const showDetails = !active && !canOpenBatch;
+          const toggleDetails = () => setExpandedJob(expanded ? null : job.id);
+          const openFile = (file?: TransferFileResult, index?: number) => {
+            restorePreviewFocus(job.id + ":open:" + (index ?? "primary"));
+            void handleJobPress(job, file);
+          };
+          const statusLabel = transferPhaseLabel(job);
+          const progressMatch = /^(Sending|Receiving) · (\d+)%$/.exec(
+            statusLabel,
+          );
+          const statusCopy = progressMatch
+            ? t(`${progressMatch[1]} · {progress}%`, {
+                progress: Number(progressMatch[2]),
+              })
+            : received && job.status === "completed"
+              ? language === "ur" ||
+                language === "ar" ||
+                language === "fa" ||
+                language === "ps"
+                ? t("File saved")
+                : t(statusLabel)
+              : t(statusLabel);
+          const progress = Math.min(100, Math.max(0, job.progress));
+          return (
+            <GlassCard padding={SPACING.md} accentBorder={active}>
+              <View style={S.item}>
+                <View
+                  style={[
+                    S.directionIcon,
+                    { backgroundColor: colors.accentHighlight },
+                  ]}
+                >
+                  {active ? (
+                    <TransferActivity job={job} size={23} />
+                  ) : job.status === "completed" ? (
+                    <TransferSuccessMark
+                      animate={Date.now() - job.updatedAt < 5000}
                     />
-                  </View>
-                )}
-                {job.errorMessage && (
-                  <Text style={[S.extraLine, routeAlign, { color: colors.textSecondary }]}>
-                    {t(transferErrorSummary(job.errorMessage))}
-                  </Text>
-                )}
-                {partial && !active && (
-                  <Text style={[S.extraLine, routeAlign, { color: colors.textSecondary }]}>
-                    {t(received ? "{committed} of {total} files saved" : "{committed} of {total} files sent", { committed: committedCount, total: fileCount })}
-                  </Text>
-                )}
-                <View style={S.rowActions}>
-                  {canRetry && (
-                    <HistoryAction
-                      label={partial ? "Retry remaining" : "Retry"}
-                      icon={RefreshCcw}
-                      tone="primary"
-                      onPress={() => onRetry?.(job.id)}
-                    />
-                  )}
-                  {canOpenBatch && (
-                    <HistoryAction
-                      label={expanded ? "Hide files" : "View files"}
-                      icon={expanded ? ChevronUp : Folder}
-                      expanded={expanded}
-                      tone={canRetry ? "secondary" : "primary"}
-                      onPress={toggleDetails}
-                    />
-                  )}
-                  {openPrimary && (
-                    <HistoryAction
-                      label="Open"
-                      icon={Folder}
-                      tone="primary"
-                      accessibilityLabel={
-                        t("Open {file}", { file: savedFiles[0]?.name ?? fileName })
-                      }
-                      preferredFocus={
-                        preferredControl === job.id + ":open:primary"
-                      }
-                      onPress={() => openFile(savedFiles[0])}
-                    />
-                  )}
-                  {canShare && (
-                    <HistoryAction
-                      label={
-                        received
-                          ? Platform.isTV
-                            ? "Send back"
-                            : "Send"
-                          : "Send again"
-                      }
-                      icon={Send}
-                      tone={sharePrimary ? "primary" : "secondary"}
-                      onPress={() => onSendReceivedFiles(shareFiles)}
-                    />
-                  )}
-                  {active && onCancel && (
-                    <HistoryAction
-                      label="Cancel"
-                      accessibilityLabel={t("Cancel transfer")}
-                      tone="danger"
-                      onPress={() => onCancel(job.id)}
-                    />
-                  )}
-                  {showDetails && (
-                    <HistoryAction
-                      label="Details"
-                      icon={expanded ? ChevronUp : ChevronDown}
-                      expanded={expanded}
-                      onPress={toggleDetails}
+                  ) : (
+                    <DirectionIcon
+                      size={19}
+                      color={colors.accentLight}
+                      strokeWidth={2.4}
                     />
                   )}
                 </View>
-                {expanded && !active && (
-                  <View style={[S.details, { borderColor: colors.border }]}>
-                    {verified && (
-                      <Text style={[S.metaText, { color: colors.success }]}>
-                        {t("SHA-256 verified")}
+                <View style={S.itemCopy}>
+                  <Text
+                    style={[
+                      S.name,
+                      {
+                        color: colors.textPrimary,
+                        writingDirection: "auto",
+                        textAlign: "auto",
+                      },
+                    ]}
+                    numberOfLines={2}
+                  >
+                    {fileName}
+                  </Text>
+                  <Text
+                    style={[
+                      S.route,
+                      routeAlign,
+                      { color: colors.textSecondary },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {routeCopy(job)}
+                  </Text>
+                  <View style={S.metadata}>
+                    {(received || job.status !== "completed") && (
+                      <Text style={[S.statusText, { color }]}>
+                        {statusCopy}
                       </Text>
                     )}
-                    {canOpen &&
-                      !openPrimary &&
-                      (savedFiles.length > 0 ? (
-                        savedFiles.map((file, index) => (
-                          <HistoryAction
-                            key={file.savedUri}
-                            label={file.name}
-                            literal
-                            icon={Folder}
-                            accessibilityLabel={t("Open {file}", { file: file.name })}
-                            preferredFocus={
-                              preferredControl === job.id + ":open:" + index
-                            }
-                            onPress={() => openFile(file, index)}
-                          />
-                        ))
-                      ) : (
+                    <Text style={[S.metaText, { color: colors.textMuted }]}>
+                      {[
+                        fileCount > 1 &&
+                          count("{count} files", fileCount, {}, "{count} file"),
+                        formatBytes(job.sizeBytes),
+                        localDate(job.updatedAt),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+              {job.status === "in-progress" && (
+                <View
+                  accessibilityRole="progressbar"
+                  accessibilityLabel={t("Transfer progress")}
+                  accessibilityValue={{ min: 0, max: 100, now: progress }}
+                  style={[
+                    S.progressTrack,
+                    LTR_LAYOUT,
+                    { backgroundColor: colors.surfaceHover },
+                  ]}
+                >
+                  <View
+                    style={[
+                      S.progressFill,
+                      {
+                        width: (progress + "%") as `${number}%`,
+                        backgroundColor: colors.accent,
+                      },
+                    ]}
+                  />
+                </View>
+              )}
+              {job.errorMessage && (
+                <Text
+                  style={[
+                    S.extraLine,
+                    routeAlign,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  {t(transferErrorSummary(job.errorMessage))}
+                </Text>
+              )}
+              {partial && !active && (
+                <Text
+                  style={[
+                    S.extraLine,
+                    routeAlign,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  {t(
+                    received
+                      ? "{committed} of {total} files saved"
+                      : "{committed} of {total} files sent",
+                    { committed: committedCount, total: fileCount },
+                  )}
+                </Text>
+              )}
+              <View style={S.rowActions}>
+                {canRetry && (
+                  <HistoryAction
+                    label={partial ? "Retry remaining" : "Retry"}
+                    icon={RefreshCcw}
+                    tone="primary"
+                    onPress={() => onRetry?.(job.id)}
+                  />
+                )}
+                {canOpenBatch && (
+                  <HistoryAction
+                    label={expanded ? "Hide files" : "View files"}
+                    icon={expanded ? ChevronUp : Folder}
+                    expanded={expanded}
+                    tone={canRetry ? "secondary" : "primary"}
+                    onPress={toggleDetails}
+                  />
+                )}
+                {openPrimary && (
+                  <HistoryAction
+                    label="Open"
+                    icon={Folder}
+                    tone="primary"
+                    accessibilityLabel={t("Open {file}", {
+                      file: savedFiles[0]?.name ?? fileName,
+                    })}
+                    preferredFocus={
+                      preferredControl === job.id + ":open:primary"
+                    }
+                    onPress={() => openFile(savedFiles[0])}
+                  />
+                )}
+                {canShare && (
+                  <HistoryAction
+                    label={
+                      received
+                        ? Platform.isTV
+                          ? "Send back"
+                          : "Send"
+                        : "Send again"
+                    }
+                    icon={Send}
+                    tone={sharePrimary ? "primary" : "secondary"}
+                    onPress={() => onSendReceivedFiles(shareFiles)}
+                  />
+                )}
+                {active && onCancel && (
+                  <HistoryAction
+                    label="Cancel"
+                    accessibilityLabel={t("Cancel transfer")}
+                    tone="danger"
+                    onPress={() => onCancel(job.id)}
+                  />
+                )}
+                {showDetails && (
+                  <HistoryAction
+                    label="Details"
+                    icon={expanded ? ChevronUp : ChevronDown}
+                    expanded={expanded}
+                    onPress={toggleDetails}
+                  />
+                )}
+              </View>
+              {expanded && !active && (
+                <View style={[S.details, { borderColor: colors.border }]}>
+                  {verified && (
+                    <Text style={[S.metaText, { color: colors.success }]}>
+                      {t("SHA-256 verified")}
+                    </Text>
+                  )}
+                  {canOpen &&
+                    !openPrimary &&
+                    (savedFiles.length > 0 ? (
+                      savedFiles.map((file, index) => (
                         <HistoryAction
-                          label="Open file"
+                          key={file.savedUri}
+                          label={file.name}
+                          literal
                           icon={Folder}
+                          accessibilityLabel={t("Open {file}", {
+                            file: file.name,
+                          })}
                           preferredFocus={
-                            preferredControl === job.id + ":open:primary"
+                            preferredControl === job.id + ":open:" + index
                           }
-                          onPress={() => openFile()}
+                          onPress={() => openFile(file, index)}
                         />
-                      ))}
-                    {!verified && (!canOpen || openPrimary) && (
-                      <Text
-                        style={[S.metaText, { color: colors.textSecondary }]}
-                      >
-                        {new Date(job.updatedAt).toLocaleString(language)}
-                      </Text>
-                    )}
-                  </View>
-                )}
-              </GlassCard>
-            );
-          }}
-        />
+                      ))
+                    ) : (
+                      <HistoryAction
+                        label="Open file"
+                        icon={Folder}
+                        preferredFocus={
+                          preferredControl === job.id + ":open:primary"
+                        }
+                        onPress={() => openFile()}
+                      />
+                    ))}
+                  {!verified && (!canOpen || openPrimary) && (
+                    <Text style={[S.metaText, { color: colors.textSecondary }]}>
+                      {new Date(job.updatedAt).toLocaleString(language)}
+                    </Text>
+                  )}
+                </View>
+              )}
+            </GlassCard>
+          );
+        }}
+      />
       {brandedRefresh.indicator}
     </View>
   );
@@ -962,7 +1089,11 @@ const S = StyleSheet.create({
     overflow: "hidden",
   },
   progressFill: { height: "100%", borderRadius: RADIUS.full },
-  extraLine: { alignSelf: "stretch", marginTop: SPACING.sm, fontSize: tvSize(FONT_SIZE.sm, 18) },
+  extraLine: {
+    alignSelf: "stretch",
+    marginTop: SPACING.sm,
+    fontSize: tvSize(FONT_SIZE.sm, 18),
+  },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.xs },
   rowActions: {
     flexDirection: "row",
@@ -980,7 +1111,11 @@ const S = StyleSheet.create({
     gap: SPACING.xs,
     maxWidth: "100%",
   },
-  actionText: { fontSize: tvSize(FONT_SIZE.sm, 18), fontWeight: "700", flexShrink: 1 },
+  actionText: {
+    fontSize: tvSize(FONT_SIZE.sm, 18),
+    fontWeight: "700",
+    flexShrink: 1,
+  },
   details: {
     alignItems: "flex-start",
     gap: SPACING.xs,
@@ -995,7 +1130,11 @@ const S = StyleSheet.create({
     alignItems: "center",
     gap: SPACING.xs,
   },
-  collectionName: { flex: 1, fontSize: tvSize(FONT_SIZE.base, 20), fontWeight: "800" },
+  collectionName: {
+    flex: 1,
+    fontSize: tvSize(FONT_SIZE.base, 20),
+    fontWeight: "800",
+  },
   collectionMeta: { fontSize: tvSize(FONT_SIZE.sm, 18), marginTop: SPACING.xs },
   date: { fontSize: tvSize(FONT_SIZE.xs, 15), marginTop: SPACING.xs },
   empty: {

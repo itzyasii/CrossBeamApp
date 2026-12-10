@@ -278,9 +278,11 @@ const DeviceRow = ({
               style={[S.routeStatus, { color: colors.textMuted }]}
               numberOfLines={2}
             >
-              {t(compact
-                ? deviceReadinessLabel(device)
-                : (device.statusMessage ?? stateLabel))}
+              {t(
+                compact
+                  ? deviceReadinessLabel(device)
+                  : (device.statusMessage ?? stateLabel),
+              )}
             </Text>
           </View>
           {!compact && <PulseDot active={Boolean(device.isTransferReady)} />}
@@ -446,15 +448,19 @@ export function NearbyDevicesSection({
                     },
                   ]}
                 >
-                  {t(discoveryError && !isRefreshing
-                    ? discoveryError
-                    : nearbyHint)}
+                  {t(
+                    discoveryError && !isRefreshing
+                      ? discoveryError
+                      : nearbyHint,
+                  )}
                 </Text>
               </View>
               <FocusablePressable
                 disabled={isRefreshing}
                 accessibilityState={{ busy: isRefreshing }}
-                onPress={() => { if (!isRefreshing) onRefresh(); }}
+                onPress={() => {
+                  if (!isRefreshing) onRefresh();
+                }}
                 style={[
                   S.compactSearch,
                   {
@@ -565,7 +571,9 @@ export function NearbyDevicesSection({
               </Text>
               <Text style={[S.emptySub, { color: colors.textSecondary }]}>
                 {discoveryEnabled
-                  ? t("Keep both devices nearby, unlocked, and open in CrossBeam.")
+                  ? t(
+                      "Keep both devices nearby, unlocked, and open in CrossBeam.",
+                    )
                   : t("Find phones, tablets, and TVs near you.")}
               </Text>
               {!discoveryEnabled && (

@@ -149,7 +149,10 @@ export const usePermissions = () => {
         if (Number(Platform.Version) < 33) return true;
         const permission = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS;
         if (await PermissionsAndroid.check(permission)) return true;
-        return (await PermissionsAndroid.request(permission)) === PermissionsAndroid.RESULTS.GRANTED;
+        return (
+          (await PermissionsAndroid.request(permission)) ===
+          PermissionsAndroid.RESULTS.GRANTED
+        );
       }
       const Notifications = await getNotifications();
       if (!Notifications) {
@@ -243,14 +246,34 @@ export const usePermissions = () => {
     const missing: string[] = [];
 
     if (Platform.OS === "android" && !shouldSkipNotifications()) {
-      if (Number(Platform.Version) >= 33 && !(await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS))) missing.push("Notifications");
+      if (
+        Number(Platform.Version) >= 33 &&
+        !(await PermissionsAndroid.check(
+          PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
+        ))
+      )
+        missing.push("Notifications");
     } else {
       const Notifications = await getNotifications();
-      if (Notifications && !(await Notifications.getPermissionsAsync()).granted) missing.push("Notifications");
+      if (Notifications && !(await Notifications.getPermissionsAsync()).granted)
+        missing.push("Notifications");
     }
 
-    if (!Platform.isTV && (await Camera.getCameraPermissionsAsync()).status !== "granted") missing.push("Camera");
-    if (Platform.OS === "android" && !Platform.isTV && Number(Platform.Version) < 29 && !isRunningInExpoGo() && !(await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE))) missing.push("Storage");
+    if (
+      !Platform.isTV &&
+      (await Camera.getCameraPermissionsAsync()).status !== "granted"
+    )
+      missing.push("Camera");
+    if (
+      Platform.OS === "android" &&
+      !Platform.isTV &&
+      Number(Platform.Version) < 29 &&
+      !isRunningInExpoGo() &&
+      !(await PermissionsAndroid.check(
+        PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE,
+      ))
+    )
+      missing.push("Storage");
 
     missing.push(...(await getMissingDiscoveryPermissions()));
 
@@ -304,9 +327,15 @@ export const usePermissions = () => {
     const attempted = new Set<string>();
     try {
       const stored = JSON.parse((await AsyncStorage.getItem(key)) ?? "[]");
-      if (Array.isArray(stored)) stored.forEach((item) => { if (typeof item === "string") attempted.add(item); });
+      if (Array.isArray(stored))
+        stored.forEach((item) => {
+          if (typeof item === "string") attempted.add(item);
+        });
     } catch (error) {
-      console.warn("[Permissions] Could not read startup permission history", error);
+      console.warn(
+        "[Permissions] Could not read startup permission history",
+        error,
+      );
     }
     const requests: [string, () => Promise<boolean>][] = [
       ["Notifications", requestNotificationPermissions],
@@ -320,11 +349,17 @@ export const usePermissions = () => {
     for (const [name, request] of requests) {
       if (!missing.includes(name) || attempted.has(name)) continue;
       attempted.add(name);
-      await AsyncStorage.setItem(key, JSON.stringify([...attempted])).catch((error) => console.warn("[Permissions] Could not save request history", error));
+      await AsyncStorage.setItem(key, JSON.stringify([...attempted])).catch(
+        (error) =>
+          console.warn("[Permissions] Could not save request history", error),
+      );
       await request();
     }
     const remaining = await getMissingPermissions();
-    console.log("[Permissions] Startup check completed:", remaining.length ? remaining.join(", ") : "all granted");
+    console.log(
+      "[Permissions] Startup check completed:",
+      remaining.length ? remaining.join(", ") : "all granted",
+    );
     return remaining;
   };
 

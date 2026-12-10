@@ -76,11 +76,25 @@ export function AppModal({
         <View style={S.header}>
           <Icon size={30} color={colors.accentLight} />
           <View style={S.headerText}>
-            <Message accessibilityRole="header" style={[S.title, { color: colors.textPrimary }]} message={title} />
-            {subtitle != null && <Text style={[S.subtitle, { color: colors.textSecondary }]}>{subtitle}</Text>}
+            <Message
+              accessibilityRole="header"
+              style={[S.title, { color: colors.textPrimary }]}
+              message={title}
+            />
+            {subtitle != null && (
+              <Text style={[S.subtitle, { color: colors.textSecondary }]}>
+                {subtitle}
+              </Text>
+            )}
           </View>
         </View>
-        <ScrollView key={contentKey} style={{ flex: 1 }} contentContainerStyle={S.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>
+        <ScrollView
+          key={contentKey}
+          style={{ flex: 1 }}
+          contentContainerStyle={S.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator
+        >
           {children}
         </ScrollView>
         {footer != null && <View style={S.footer}>{footer}</View>}
@@ -126,7 +140,8 @@ export function AppModal({
                   <Message
                     accessibilityRole="header"
                     style={[S.title, { color: colors.textPrimary }]}
-                   message={title} />
+                    message={title}
+                  />
                   {subtitle != null && (
                     <Text style={[S.subtitle, { color: colors.textMuted }]}>
                       {subtitle}
@@ -167,7 +182,13 @@ export function AppModal({
 import { tvSize } from "@/theme/tv";
 
 const S = StyleSheet.create({
-  inline: { flex: 1, minHeight: 0, gap: 16, paddingHorizontal: 8, paddingBottom: 12 },
+  inline: {
+    flex: 1,
+    minHeight: 0,
+    gap: 16,
+    paddingHorizontal: 8,
+    paddingBottom: 12,
+  },
   scrim: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)" },
   overlay: {
     flex: 1,

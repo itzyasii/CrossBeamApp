@@ -61,14 +61,23 @@ export const ProfileEditor = ({
       onPhotoChange(destination);
     } catch (error) {
       console.error("[Profile] Could not choose profile photo:", error);
-      Alert.alert(t("Photo unavailable"), t("Choose another image and try again."));
+      Alert.alert(
+        t("Photo unavailable"),
+        t("Choose another image and try again."),
+      );
     } finally {
       setIsPickingPhoto(false);
     }
   };
 
   return (
-    <View style={[S.content, { direction: rtl ? "rtl" : "ltr" }, compact && S.compactContent]}>
+    <View
+      style={[
+        S.content,
+        { direction: rtl ? "rtl" : "ltr" },
+        compact && S.compactContent,
+      ]}
+    >
       {!Platform.isTV && (
         <View style={S.photoRow}>
           <ProfileAvatar
@@ -96,11 +105,16 @@ export const ProfileEditor = ({
                 size={17}
                 color={compact ? colors.accentLight : colors.accent}
               />
-              <Message style={[S.photoButtonText, { color: colors.textPrimary }]} message={isPickingPhoto
-                  ? "Opening photos…"
-                  : photoUri
-                    ? "Change photo"
-                    : "Add photo"} />
+              <Message
+                style={[S.photoButtonText, { color: colors.textPrimary }]}
+                message={
+                  isPickingPhoto
+                    ? "Opening photos…"
+                    : photoUri
+                      ? "Change photo"
+                      : "Add photo"
+                }
+              />
             </FocusablePressable>
             {photoUri && (
               <FocusablePressable
@@ -108,7 +122,10 @@ export const ProfileEditor = ({
                 onPress={() => onPhotoChange(null)}
                 style={S.removeButton}
               >
-                <Message style={[S.removeText, { color: colors.textSecondary }]} message={"Remove photo"} />
+                <Message
+                  style={[S.removeText, { color: colors.textSecondary }]}
+                  message={"Remove photo"}
+                />
               </FocusablePressable>
             )}
           </View>
@@ -116,7 +133,10 @@ export const ProfileEditor = ({
       )}
 
       <View style={S.field}>
-        <Message style={[S.label, { color: colors.textPrimary }]} message={Platform.isTV ? "TV name" : "Display name"} />
+        <Message
+          style={[S.label, { color: colors.textPrimary }]}
+          message={Platform.isTV ? "TV name" : "Display name"}
+        />
         <TextInput
           accessibilityLabel={t(Platform.isTV ? "TV name" : "Display name")}
           value={name}
@@ -130,7 +150,15 @@ export const ProfileEditor = ({
             S.input,
             {
               color: colors.textPrimary,
-              textAlign: name.trim() ? (/^[\s\d\p{P}]*[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff]/u.test(name) ? "right" : "left") : rtl ? "right" : "left",
+              textAlign: name.trim()
+                ? /^[\s\d\p{P}]*[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff]/u.test(
+                    name,
+                  )
+                  ? "right"
+                  : "left"
+                : rtl
+                  ? "right"
+                  : "left",
               writingDirection: name.trim() ? "auto" : rtl ? "rtl" : "ltr",
               backgroundColor: colors.surfaceHover,
               borderColor: colors.border,
@@ -147,12 +175,20 @@ export const ProfileEditor = ({
         style={[S.visibilityRow, { borderTopColor: colors.border }]}
       >
         <View style={S.visibilityCopy}>
-          <Message style={[S.label, { color: colors.textPrimary }]} message={compact ? "Share profile" : "Show in nearby search"} />
-          <Message style={[S.description, { color: colors.textSecondary }]} message={Platform.isTV
-              ? "Nearby devices can see your TV profile."
-              : compact
-                ? "Show your name and photo to nearby devices."
-                : "Nearby devices on your local network can see your name and a small profile photo."} />
+          <Message
+            style={[S.label, { color: colors.textPrimary }]}
+            message={compact ? "Share profile" : "Show in nearby search"}
+          />
+          <Message
+            style={[S.description, { color: colors.textSecondary }]}
+            message={
+              Platform.isTV
+                ? "Nearby devices can see your TV profile."
+                : compact
+                  ? "Show your name and photo to nearby devices."
+                  : "Nearby devices on your local network can see your name and a small profile photo."
+            }
+          />
         </View>
         <View
           pointerEvents="none"
@@ -186,7 +222,12 @@ const S = StyleSheet.create({
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
   },
-  photoButtonText: { fontSize: FONT_SIZE.sm, lineHeight: 24, fontWeight: "700", textAlign: "center" },
+  photoButtonText: {
+    fontSize: FONT_SIZE.sm,
+    lineHeight: 24,
+    fontWeight: "700",
+    textAlign: "center",
+  },
   removeButton: { paddingVertical: 4 },
   removeText: { fontSize: FONT_SIZE.xs, fontWeight: "700" },
   field: { gap: SPACING.xs },

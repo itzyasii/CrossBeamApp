@@ -71,7 +71,7 @@ export const DevicePairingCode = ({
   mobile?: boolean;
   hidden?: boolean;
 }) => {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { t, rtl } = useLanguage();
   const [qrData, setQrData] = useState<string | null>(null);
   const [qrGeneration, setQrGeneration] = useState(0);
@@ -264,6 +264,10 @@ export const DevicePairingCode = ({
           {
             backgroundColor: colors.surface,
             borderColor: qrData && !hidden ? colors.accent : colors.borderAccent,
+            ...(isDark && {
+              shadowOpacity: 0,
+              elevation: 0,
+            }),
           },
         ]}
       >

@@ -300,7 +300,14 @@ const SettingsScreenImpl = ({
             <ShieldCheck size={30} color={colors.accent} strokeWidth={2.2} />
           </View>
           <View style={S.nodeCopy}>
-            <Message style={[S.nodeTitle, { color: colors.textPrimary }]} message={Platform.isTV ? "This TV" : "This Device"} />
+            <View style={{ flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", gap: 6 }}>
+              <Message style={[S.nodeTitle, { color: colors.textPrimary }]} message={Platform.isTV ? "This TV" : "This Device"} />
+              {Platform.isTV && (
+                <Text style={[S.nodeTitle, { color: colors.textSecondary, fontWeight: "600" }]}>
+                  · {getDefaultDeviceName()}
+                </Text>
+              )}
+            </View>
             <Message style={[S.nodeMeta, { color: colors.textSecondary }]} message="Files stay between your devices" />
           </View>
           <View

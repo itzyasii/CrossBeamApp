@@ -59,7 +59,7 @@ export function BugReportModal({
   fallbackVersion: string;
   inline?: boolean;
 }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { t } = useLanguage();
   const [selected, setSelected] = useState<ReportType | null>(null);
   const [opening, setOpening] = useState(false);
@@ -147,7 +147,11 @@ export function BugReportModal({
                   selected === type ? colors.accentHighlight : colors.surface,
               },
             ]}
-            focusedStyle={{ borderColor: colors.accentLight, borderWidth: 3 }}
+            focusedStyle={{
+              borderColor: colors.accentLight,
+              borderWidth: 3,
+              ...(isDark ? { shadowOpacity: 0, elevation: 0 } : {}),
+            }}
           >
             <Message
               style={{

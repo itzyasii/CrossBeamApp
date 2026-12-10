@@ -2090,6 +2090,7 @@ export default function App({ launchSplashVisible = false }: { launchSplashVisib
                         setShowBugReport(true);
                       })}
                       style={S.drawerItem}
+                      focusedStyle={isDark ? { shadowOpacity: 0, elevation: 0 } : undefined}
                     >
                       <View
                         style={[

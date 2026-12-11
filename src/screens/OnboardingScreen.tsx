@@ -343,6 +343,7 @@ export const OnboardingScreen = () => {
               { color: colors.textPrimary },
               (wide || compact) && { textAlign: rtl ? "right" : "left" },
               compact && S.compactTitle,
+              Platform.isTV && S.tvTitle,
               welcome && S.welcomeTitle,
             ]}
             message={
@@ -359,6 +360,7 @@ export const OnboardingScreen = () => {
               { color: colors.textSecondary },
               (wide || compact) && { textAlign: rtl ? "right" : "left" },
               compact && S.compactSubtitle,
+              Platform.isTV && S.tvSubtitle,
             ]}
             message={
               profileStep
@@ -633,6 +635,7 @@ export const OnboardingScreen = () => {
               S.features,
               wide && S.wideColumn,
               compact && S.compactFeatures,
+              Platform.isTV && S.tvFeatures,
             ]}
           >
             {page.features.map(({ icon: Icon, title, detail }) => (
@@ -645,6 +648,7 @@ export const OnboardingScreen = () => {
                     borderColor: colors.border,
                   },
                   compact && S.compactFeature,
+                  Platform.isTV && S.tvFeature,
                 ]}
               >
                 <View
@@ -652,17 +656,26 @@ export const OnboardingScreen = () => {
                     S.featureIcon,
                     { backgroundColor: colors.accentHighlight },
                     compact && S.compactFeatureIcon,
+                    Platform.isTV && S.tvFeatureIcon,
                   ]}
                 >
                   <Icon size={23} color={colors.accentLight} />
                 </View>
                 <View style={S.featureCopy}>
                   <Message
-                    style={[S.featureTitle, { color: colors.textPrimary }]}
+                    style={[
+                      S.featureTitle,
+                      { color: colors.textPrimary },
+                      Platform.isTV && S.tvFeatureTitle,
+                    ]}
                     message={title}
                   />
                   <Message
-                    style={[S.featureDetail, { color: colors.textSecondary }]}
+                    style={[
+                      S.featureDetail,
+                      { color: colors.textSecondary },
+                      Platform.isTV && S.tvFeatureDetail,
+                    ]}
                     message={detail}
                   />
                 </View>
@@ -703,13 +716,9 @@ export const OnboardingScreen = () => {
         </FocusablePressable>
       </View>
       {Platform.isTV ? (
-        <ScrollView
-          ref={scroll}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[S.content, S.wideContent]}
-        >
+        <View style={S.tvContent}>
           <React.Fragment key={step}>{renderPage(step)}</React.Fragment>
-        </ScrollView>
+        </View>
       ) : (
         <ScrollView
           ref={pager}
@@ -921,10 +930,13 @@ const S = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     maxWidth: 1080,
-    gap: 32,
+    gap: 24,
   },
   wideColumn: { flex: 1, minWidth: 0, alignItems: undefined },
   intro: { gap: 10, alignItems: "center" },
+  tvIntro: { gap: 6 },
+  tvTitle: { fontSize: 30, lineHeight: 36 },
+  tvSubtitle: { fontSize: 17, lineHeight: 22 },
   profileIcon: {
     width: 72,
     height: 72,
@@ -966,6 +978,11 @@ const S = StyleSheet.create({
   },
   preferenceChipText: { fontSize: tvSize(FONT_SIZE.sm, 18), fontWeight: "700" },
   features: { gap: 10 },
+  tvFeatures: { gap: 8 },
+  tvFeature: { padding: 9, gap: 10 },
+  tvFeatureIcon: { width: 38, height: 38, borderRadius: 12 },
+  tvFeatureTitle: { fontSize: 17, lineHeight: 21 },
+  tvFeatureDetail: { fontSize: 15, lineHeight: 20 },
   feature: {
     flexDirection: "row",
     alignItems: "center",
@@ -988,7 +1005,7 @@ const S = StyleSheet.create({
     lineHeight: tvSize(19, 26),
   },
   footer: { paddingHorizontal: 24, paddingVertical: 12, gap: 12 },
-  tvFooter: { paddingBottom: 32, paddingTop: 12, gap: 14 },
+  tvFooter: { paddingHorizontal: 40, paddingBottom: 12, paddingTop: 6, gap: 8 },
   compactContent: {
     justifyContent: "flex-start",
     paddingTop: 16,

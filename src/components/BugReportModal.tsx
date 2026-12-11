@@ -184,7 +184,16 @@ export function BugReportModal({
           {Platform.isTV && (
             <View style={S.qrRow}>
               <View style={S.qr}>
-                <QRCode value={report.url} size={Platform.isTV ? 220 : 148} />
+                <QRCode
+                  value={report.url}
+                  size={Platform.isTV ? 220 : 148}
+                  color="#087DCE"
+                  backgroundColor="#FFFFFF"
+                  enableLinearGradient
+                  linearGradient={["#087DCE", "#13C8E8"]}
+                  quietZone={12}
+                  ecl="H"
+                />
               </View>
               <Message
                 style={{ flex: 1, color: colors.textSecondary }}
@@ -246,7 +255,13 @@ const S = StyleSheet.create({
     gap: 8,
   },
   qrRow: { flexDirection: "row", alignItems: "center", gap: 16 },
-  qr: { backgroundColor: "#FFFFFF", padding: 10, borderRadius: 8 },
+  qr: {
+    backgroundColor: "#FFFFFF",
+    padding: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#D7EEF8",
+  },
   studioFootnote: {
     fontSize: 11,
     fontWeight: "700",

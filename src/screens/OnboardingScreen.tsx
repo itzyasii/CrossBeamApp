@@ -5,6 +5,7 @@ import {
   logicalPage,
 } from "@/i18n/rtl";
 import { useLanguage } from "@/i18n/useLanguage";
+import { LANGUAGES } from "@/i18n/catalog";
 import { Message } from "@/i18n/Message";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -157,6 +158,10 @@ export const OnboardingScreen = () => {
   const { colors, isDark } = useTheme();
   const { t, rtl } = useLanguage();
   const saveProfile = useAppStore((state) => state.saveProfile);
+  const themePreference = useAppStore((state) => state.themePreference);
+  const setThemePreference = useAppStore((state) => state.setThemePreference);
+  const languagePreference = useAppStore((state) => state.languagePreference);
+  const setLanguagePreference = useAppStore((state) => state.setLanguagePreference);
   const currentName = useAppStore((state) => state.profileName);
   const currentPhotoUri = useAppStore((state) => state.profilePhotoUri);
   const currentVisibility = useAppStore((state) => state.profileVisible);
@@ -364,6 +369,122 @@ export const OnboardingScreen = () => {
             }
           />
         </View>
+        {index === 0 && (
+          <View
+            style={[
+              S.preferences,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <View style={S.preferenceGroup}>
+              <Message
+                style={[S.preferenceTitle, { color: colors.textPrimary }]}
+                message="Appearance"
+              />
+              <View style={S.preferenceOptions}>
+                {(["system", "light", "dark"] as const).map((option) => (
+                  <FocusablePressable
+                    key={option}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: themePreference === option }}
+                    onPress={() => void setThemePreference(option)}
+                    style={[
+                      S.preferenceChip,
+                      {
+                        backgroundColor:
+                          themePreference === option
+                            ? colors.accentHighlight
+                            : colors.surfaceHover,
+                        borderColor:
+                          themePreference === option
+                            ? colors.accent
+                            : colors.border,
+                      },
+                    ]}
+                  >
+                    <Message
+                      style={[
+                        S.preferenceChipText,
+                        {
+                          color:
+                            themePreference === option
+                              ? colors.accentLight
+                              : colors.textSecondary,
+                        },
+                      ]}
+                      message={
+                        option === "system"
+                          ? "System"
+                          : option === "light"
+                            ? "Light"
+                            : "Dark"
+                      }
+                    />
+                  </FocusablePressable>
+                ))}
+              </View>
+            </View>
+            {!Platform.isTV && (
+              <View style={S.preferenceGroup}>
+                <Message
+                  style={[S.preferenceTitle, { color: colors.textPrimary }]}
+                  message="Language"
+                />
+                <ScrollView
+                  horizontal
+                  nestedScrollEnabled
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={S.languageOptions}
+                >
+                  {LANGUAGES.map((option) => {
+                    const selected = languagePreference === option.id;
+                    return (
+                      <FocusablePressable
+                        key={option.id}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        accessibilityLabel={
+                          option.id === "system"
+                            ? "System language"
+                            : option.englishName
+                        }
+                        onPress={() =>
+                          void setLanguagePreference(option.id)
+                        }
+                        style={[
+                          S.preferenceChip,
+                          {
+                            backgroundColor: selected
+                              ? colors.accentHighlight
+                              : colors.surfaceHover,
+                            borderColor: selected
+                              ? colors.accent
+                              : colors.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            S.preferenceChipText,
+                            {
+                              color: selected
+                                ? colors.accentLight
+                                : colors.textSecondary,
+                            },
+                          ]}
+                        >
+                          {option.id === "system"
+                            ? "System"
+                            : option.name}
+                        </Text>
+                      </FocusablePressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            )}
+          </View>
+        )}
         {profileStep ? (
           compact ? (
             <ProfileEditor
@@ -708,6 +829,26 @@ const S = StyleSheet.create({
     textAlign: "center",
     maxWidth: 420,
   },
+  preferences: {
+    width: "100%",
+    gap: 14,
+    padding: 14,
+    borderRadius: RADIUS.md,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  preferenceGroup: { gap: 8 },
+  preferenceTitle: { fontSize: tvSize(FONT_SIZE.sm, 18), fontWeight: "800" },
+  preferenceOptions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  languageOptions: { flexDirection: "row", gap: 8, paddingRight: 8 },
+  preferenceChip: {
+    minHeight: tvSize(38, 46),
+    paddingHorizontal: 13,
+    borderRadius: 999,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  preferenceChipText: { fontSize: tvSize(FONT_SIZE.sm, 18), fontWeight: "700" },
   features: { gap: 10 },
   feature: {
     flexDirection: "row",

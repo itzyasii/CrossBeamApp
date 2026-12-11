@@ -369,7 +369,7 @@ export const OnboardingScreen = () => {
             }
           />
         </View>
-        {index === 0 && (
+        {!Platform.isTV && index === 0 && (
           <View
             style={[
               S.preferences,
@@ -501,6 +501,122 @@ export const OnboardingScreen = () => {
               padding={SPACING.lg}
               style={wide ? S.wideColumn : undefined}
             >
+        {Platform.isTV && profileStep && (
+          <View
+            style={[
+              S.preferences,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <View style={S.preferenceGroup}>
+              <Message
+                style={[S.preferenceTitle, { color: colors.textPrimary }]}
+                message="Appearance"
+              />
+              <View style={S.preferenceOptions}>
+                {(["system", "light", "dark"] as const).map((option) => (
+                  <FocusablePressable
+                    key={option}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: themePreference === option }}
+                    onPress={() => void setThemePreference(option)}
+                    style={[
+                      S.preferenceChip,
+                      {
+                        backgroundColor:
+                          themePreference === option
+                            ? colors.accentHighlight
+                            : colors.surfaceHover,
+                        borderColor:
+                          themePreference === option
+                            ? colors.accent
+                            : colors.border,
+                      },
+                    ]}
+                  >
+                    <Message
+                      style={[
+                        S.preferenceChipText,
+                        {
+                          color:
+                            themePreference === option
+                              ? colors.accentLight
+                              : colors.textSecondary,
+                        },
+                      ]}
+                      message={
+                        option === "system"
+                          ? "System"
+                          : option === "light"
+                            ? "Light"
+                            : "Dark"
+                      }
+                    />
+                  </FocusablePressable>
+                ))}
+              </View>
+            </View>
+            {!Platform.isTV && (
+              <View style={S.preferenceGroup}>
+                <Message
+                  style={[S.preferenceTitle, { color: colors.textPrimary }]}
+                  message="Language"
+                />
+                <ScrollView
+                  horizontal
+                  nestedScrollEnabled
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={S.languageOptions}
+                >
+                  {LANGUAGES.map((option) => {
+                    const selected = languagePreference === option.id;
+                    return (
+                      <FocusablePressable
+                        key={option.id}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        accessibilityLabel={
+                          option.id === "system"
+                            ? "System language"
+                            : option.englishName
+                        }
+                        onPress={() =>
+                          void setLanguagePreference(option.id)
+                        }
+                        style={[
+                          S.preferenceChip,
+                          {
+                            backgroundColor: selected
+                              ? colors.accentHighlight
+                              : colors.surfaceHover,
+                            borderColor: selected
+                              ? colors.accent
+                              : colors.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            S.preferenceChipText,
+                            {
+                              color: selected
+                                ? colors.accentLight
+                                : colors.textSecondary,
+                            },
+                          ]}
+                        >
+                          {option.id === "system"
+                            ? "System"
+                            : option.name}
+                        </Text>
+                      </FocusablePressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            )}
+          </View>
+        )}
               <ProfileEditor
                 name={name}
                 photoUri={photoUri}

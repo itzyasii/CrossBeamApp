@@ -129,7 +129,11 @@ class ShareReceiverActivity : Activity() {
   override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
     super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     if (requestCode != PERMISSION_REQUEST) return
-    if (grantResults.isNotEmpty() && grantResults.all { it == android.content.pm.PackageManager.PERMISSION_GRANTED }) {
+    val essential = buildList {
+      if (android.os.Build.VERSION.SDK_INT >= 33) add(android.Manifest.permission.NEARBY_WIFI_DEVICES)
+      add(android.Manifest.permission.ACCESS_FINE_LOCATION)
+    }
+    if (essential.all { checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) {
       startNativeDiscovery()
     } else {
       summary.text = "Nearby access wasn't granted. You can still open CrossBeam to manage permissions."
@@ -203,6 +207,15 @@ class ShareReceiverActivity : Activity() {
       startActivity(it)
     }
     finish()
+  }
+
+  @Deprecated("Deprecated in Android API; retained for compatibility with the share Activity back gesture")
+  override fun onBackPressed() {
+    if (sending) {
+      android.widget.Toast.makeText(this, "Keep Quick Share open until the transfer finishes.", android.widget.Toast.LENGTH_SHORT).show()
+      return
+    }
+    super.onBackPressed()
   }
 
   override fun onDestroy() {

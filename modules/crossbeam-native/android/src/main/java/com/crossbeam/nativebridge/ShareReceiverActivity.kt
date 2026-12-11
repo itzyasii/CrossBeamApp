@@ -105,11 +105,17 @@ class ShareReceiverActivity : Activity() {
 
   private fun startNativeDiscovery() {
     CrossBeamEngine.initialize(applicationContext)
-    val permission = if (android.os.Build.VERSION.SDK_INT >= 33)
-      android.Manifest.permission.NEARBY_WIFI_DEVICES
-    else android.Manifest.permission.ACCESS_FINE_LOCATION
-    if (checkSelfPermission(permission) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-      summary.text = "Nearby-device access is needed. Open CrossBeam to enable it."
+    val requiredPermissions = buildList {
+      if (android.os.Build.VERSION.SDK_INT >= 33) add(android.Manifest.permission.NEARBY_WIFI_DEVICES)
+      add(android.Manifest.permission.ACCESS_FINE_LOCATION)
+      if (android.os.Build.VERSION.SDK_INT >= 31) {
+        add(android.Manifest.permission.BLUETOOTH_SCAN)
+        add(android.Manifest.permission.BLUETOOTH_CONNECT)
+      }
+    }.filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+    if (requiredPermissions.isNotEmpty()) {
+      summary.text = "Allow nearby-device access to find CrossBeam devices."
+      requestPermissions(requiredPermissions.toTypedArray(), PERMISSION_REQUEST)
       return
     }
     runCatching {
@@ -126,6 +132,16 @@ class ShareReceiverActivity : Activity() {
     startedAt = System.currentTimeMillis()
     handler.removeCallbacks(refresh)
     handler.post(refresh)
+  }
+
+  override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    if (requestCode != PERMISSION_REQUEST) return
+    if (grantResults.isNotEmpty() && grantResults.all { it == android.content.pm.PackageManager.PERMISSION_GRANTED }) {
+      startNativeDiscovery()
+    } else {
+      summary.text = "Nearby access wasn't granted. You can still open CrossBeam to manage permissions."
+    }
   }
 
   private fun renderPeers() {
@@ -203,4 +219,6 @@ class ShareReceiverActivity : Activity() {
   }
 
   private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+  private companion object { const val PERMISSION_REQUEST = 7402 }
 }

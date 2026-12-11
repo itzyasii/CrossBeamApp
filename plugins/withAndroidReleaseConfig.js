@@ -138,11 +138,11 @@ const withAndroidReleaseConfig = (config) => {
       let styles = await fs.readFile(stylesPath, "utf8");
 
       styles = styles.replace(
-        /<item name="windowSplashScreenAnimatedIcon">[^<]*<\\/item>/,
+        /<item name="windowSplashScreenAnimatedIcon">[^<]*[<][/]item>/,
         '<item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>',
       );
       styles = styles.replace(
-        /<item name="android:windowSplashScreenBehavior"(?:\\s+tools:targetApi="[^"]+")?>([^<]*)<\\/item>/,
+        /<item name="android:windowSplashScreenBehavior"[^>]*>([^<]*)[<][/]item>/,
         '<item name="android:windowSplashScreenBehavior" tools:targetApi="33">$1</item>',
       );
 

@@ -281,8 +281,12 @@ export const DevicePairingCode = ({
           S.tvStatusPill,
           {
             backgroundColor: colors.surface,
-            borderColor:
-              qrData && !hidden ? colors.accent : colors.borderAccent,
+            borderColor: isDark
+              ? qrData && !hidden
+                ? colors.accent
+                : colors.borderAccent
+              : "transparent",
+            borderWidth: isDark ? 1.5 : 0,
             ...(isDark && {
               shadowOpacity: 0,
               elevation: 0,

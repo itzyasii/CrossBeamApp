@@ -795,6 +795,7 @@ export const OnboardingScreen = () => {
           S.footer,
           wide && S.wideTop,
           Platform.isTV && S.tvFooter,
+          Platform.isTV && step >= 2 && S.tvFooterLower,
           compact && S.mobileFooter,
         ]}
       >
@@ -989,6 +990,7 @@ const S = StyleSheet.create({
   },
   footer: { paddingHorizontal: 24, paddingVertical: 12, gap: 12 },
   tvFooter: { paddingBottom: 20, paddingTop: 8, gap: 10 },
+  tvFooterLower: { paddingBottom: 14 },
   compactContent: {
     justifyContent: "flex-start",
     paddingTop: 16,

@@ -118,15 +118,7 @@ class ShareReceiverActivity : Activity() {
       requestPermissions(requiredPermissions.toTypedArray(), PERMISSION_REQUEST)
       return
     }
-    runCatching {
-      CrossBeamEngine.discoveryActive = true
-      CrossBeamEngine.startTransferServer()
-      CrossBeamEngine.registerLocalService()
-      CrossBeamEngine.startNsdDiscovery()
-      CrossBeamEngine.initWifiP2p()
-      CrossBeamEngine.startWifiP2pDiscovery()
-      CrossBeamEngine.startBleDiscovery()
-    }.onFailure {
+    runCatching { CrossBeamEngine.startDiscovery() }.onFailure {
       summary.text = "Nearby discovery couldn't start. Open CrossBeam to check permissions."
     }
     startedAt = System.currentTimeMillis()

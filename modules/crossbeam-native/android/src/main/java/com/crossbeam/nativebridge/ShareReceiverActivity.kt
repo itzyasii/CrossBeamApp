@@ -106,8 +106,15 @@ class ShareReceiverActivity : Activity() {
   private fun startNativeDiscovery() {
     CrossBeamEngine.initialize(applicationContext)
     val requiredPermissions = buildList {
-      if (android.os.Build.VERSION.SDK_INT >= 33) add(android.Manifest.permission.NEARBY_WIFI_DEVICES)
-      add(android.Manifest.permission.ACCESS_FINE_LOCATION)
+      // Android 13+ uses the Nearby Wi-Fi permission instead of location
+      // for Wi-Fi Direct discovery. Location remains required on Android 12L
+      // and earlier.
+      if (android.os.Build.VERSION.SDK_INT >= 33) {
+        add(android.Manifest.permission.NEARBY_WIFI_DEVICES)
+      } else {
+        add(android.Manifest.permission.ACCESS_FINE_LOCATION)
+      }
+      // Bluetooth discovery permissions are runtime permissions on Android 12+.
       if (android.os.Build.VERSION.SDK_INT >= 31) {
         add(android.Manifest.permission.BLUETOOTH_SCAN)
         add(android.Manifest.permission.BLUETOOTH_CONNECT)
@@ -130,8 +137,15 @@ class ShareReceiverActivity : Activity() {
     super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     if (requestCode != PERMISSION_REQUEST) return
     val essential = buildList {
-      if (android.os.Build.VERSION.SDK_INT >= 33) add(android.Manifest.permission.NEARBY_WIFI_DEVICES)
-      add(android.Manifest.permission.ACCESS_FINE_LOCATION)
+      if (android.os.Build.VERSION.SDK_INT >= 33) {
+        add(android.Manifest.permission.NEARBY_WIFI_DEVICES)
+      } else {
+        add(android.Manifest.permission.ACCESS_FINE_LOCATION)
+      }
+      if (android.os.Build.VERSION.SDK_INT >= 31) {
+        add(android.Manifest.permission.BLUETOOTH_SCAN)
+        add(android.Manifest.permission.BLUETOOTH_CONNECT)
+      }
     }
     if (essential.all { checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) {
       startNativeDiscovery()

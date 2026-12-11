@@ -152,13 +152,10 @@ export const DevicePairingCode = ({
               size={matrixSize}
               color={QR_DARK_MODULE}
               backgroundColor={QR_LIGHT_SURFACE}
-              enableLinearGradient
-              linearGradient={["#087DCE", "#13C8E8"]}
               logo={qrCenterBadge}
               logoSize={Math.round(matrixSize * 0.13)}
-              logoBackgroundColor={QR_LIGHT_SURFACE}
-              logoMargin={Math.max(3, Math.round(matrixSize * 0.012))}
-              logoBorderRadius={Math.round(matrixSize * 0.075)}
+              logoMargin={Math.max(2, Math.round(matrixSize * 0.01))}
+              logoBorderRadius={Math.round(matrixSize * 0.065)}
               quietZone={quietZone}
               ecl="H"
             />

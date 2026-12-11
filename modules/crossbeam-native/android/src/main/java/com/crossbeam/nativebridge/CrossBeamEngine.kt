@@ -101,6 +101,21 @@ internal object CrossBeamEngine {
     runCatching { bleAdvertiser = bluetoothAdapter?.bluetoothLeAdvertiser; bleScanner = bluetoothAdapter?.bluetoothLeScanner }
   }
 
+  /** Shared discovery entry point for the full app and lightweight Android entry points. */
+  @Synchronized internal fun startDiscovery() {
+    val context = runtimeContext() ?: return
+    discoveryActive = true
+    startTransferServer()
+    runCatching { registerLocalService() }
+      .onFailure { Log.e("CrossBeamNative", "Failed to register local service", it) }
+    runCatching { startNsdDiscovery() }
+      .onFailure { Log.e("CrossBeamNative", "Failed to start NSD discovery", it) }
+    runCatching { initWifiP2p(); startWifiP2pDiscovery() }
+      .onFailure { Log.w("CrossBeamNative", "Wi-Fi Direct discovery unavailable", it) }
+    runCatching { startBleDiscovery() }
+      .onFailure { Log.w("CrossBeamNative", "BLE discovery unavailable", it) }
+  }
+
   @Synchronized fun attach(owner: Any, context: Context, sink: (String, Map<String, Any?>) -> Unit) {
     initialize(context)
     eventOwner = owner

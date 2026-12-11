@@ -313,18 +313,7 @@ class CrossBeamNativeModule : Module() {
 
     AsyncFunction("startDiscovery") {
       Log.i("CrossBeamNative", "startDiscovery invoked; active=$discoveryActive")
-      discoveryActive = true
-      startTransferServer()
-      runCatching { registerLocalService() }.onFailure { Log.e("CrossBeamNative", "Failed to register local service", it) }
-      runCatching { startNsdDiscovery() }.onFailure { Log.e("CrossBeamNative", "Failed to start NSD discovery", it) }
-      runCatching {
-        initWifiP2p()
-        startWifiP2pDiscovery()
-      }.onFailure { Log.w("CrossBeamNative", "Wi-Fi Direct discovery unavailable", it) }
-      runCatching {
-        startBleDiscovery()
-      }.onFailure { Log.w("CrossBeamNative", "BLE discovery unavailable", it) }
-      // Expo Modules must receive a bridge-compatible return value, not kotlin.Result.
+      startDiscovery()
       Unit
     }
 

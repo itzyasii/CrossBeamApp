@@ -94,6 +94,12 @@ const withAndroidReleaseConfig = (config) => {
       const mainActivity = AndroidConfig.Manifest.getMainActivityOrThrow(
         manifestConfig.modResults,
       );
+      // Shares belong to the dedicated native Quick Share Activity, not React Native MainActivity.
+      mainActivity["intent-filter"] = (mainActivity["intent-filter"] ?? []).filter((filter) => {
+        const actions = (filter.action ?? []).map((item) => item.$?.["android:name"]);
+        return !actions.includes("android.intent.action.SEND") &&
+          !actions.includes("android.intent.action.SEND_MULTIPLE");
+      });
       AndroidConfig.Manifest.addMetaDataItemToMainApplication(
         mainActivity,
         "android.app.shortcuts",

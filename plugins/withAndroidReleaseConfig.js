@@ -2,7 +2,7 @@ const {
   AndroidConfig,
   withAppBuildGradle,
   withAndroidManifest,
-  withAndroidStyles,
+  withDangerousMod,
 } = require("expo/config-plugins");
 
 const REMOVE_PERMISSIONS = new Set([
@@ -123,34 +123,35 @@ const withAndroidReleaseConfig = (config) => {
     return manifestConfig;
   });
 
-  return withAndroidStyles(config, (stylesConfig) => {
-    stylesConfig.modResults = AndroidConfig.Styles.assignStylesValue(
-      stylesConfig.modResults,
-      {
-        add: true,
-        name: "android:windowSplashScreenBehavior",
-        value: "icon_preferred",
-        targetApi: "33",
-        parent: {
-          name: "Theme.App.SplashScreen",
-          parent: "Theme.SplashScreen",
-        },
-      },
-    );
-    stylesConfig.modResults = AndroidConfig.Styles.assignStylesValue(
-      stylesConfig.modResults,
-      {
-        add: true,
-        name: "windowSplashScreenAnimatedIcon",
-        value: "@mipmap/ic_launcher",
-        parent: {
-          name: "Theme.App.SplashScreen",
-          parent: "Theme.SplashScreen",
-        },
-      },
-    );
-    return stylesConfig;
-  });
+  // Keep the existing launcher-icon splash asset and Android 13 API-scoped
+  // behavior entry. expo-splash-screen rewrites these style values during
+  // prebuild, so normalize only these two entries after all config mods run.
+  config = withDangerousMod(config, [
+    "android",
+    async (modConfig) => {
+      const fs = require("node:fs/promises");
+      const path = require("node:path");
+      const stylesPath = path.join(
+        modConfig.modRequest.platformProjectRoot,
+        "app/src/main/res/values/styles.xml",
+      );
+      let styles = await fs.readFile(stylesPath, "utf8");
+
+      styles = styles.replace(
+        /<item name="windowSplashScreenAnimatedIcon">[^<]*<\\/item>/,
+        '<item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>',
+      );
+      styles = styles.replace(
+        /<item name="android:windowSplashScreenBehavior"(?:\\s+tools:targetApi="[^"]+")?>([^<]*)<\\/item>/,
+        '<item name="android:windowSplashScreenBehavior" tools:targetApi="33">$1</item>',
+      );
+
+      await fs.writeFile(stylesPath, styles);
+      return modConfig;
+    },
+  ]);
+
+  return config;
 };
 
 module.exports = withAndroidReleaseConfig;
